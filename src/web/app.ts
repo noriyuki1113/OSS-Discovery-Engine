@@ -291,6 +291,25 @@ const b64ToBytes = (s: string) => {
   const t = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
   return Uint8Array.from(t, (c) => c.charCodeAt(0));
 };
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`${what}が${Math.round(ms / 1000)}秒以内に終わりませんでした`)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+function waitActive(r: ServiceWorkerRegistration): Promise<void> {
+  if (r.active) return Promise.resolve();
+  const w = r.installing ?? r.waiting;
+  return new Promise((resolve, reject) => {
+    if (!w) { reject(new Error('インストール中の Service Worker がありません')); return; }
+    w.addEventListener('statechange', () => { if (w.state === 'activated') resolve(); else if (w.state === 'redundant') reject(new Error('インストールに失敗しました')); });
+  });
+}
+function swDiagnostics(r: ServiceWorkerRegistration | undefined): string {
+  const st = (w: ServiceWorker | null | undefined) => (w ? w.state : 'なし');
+  return `診断: 登録=${r ? 'あり' : 'なし'} / 有効=${st(r?.active)} / インストール中=${st(r?.installing)} / 待機中=${st(r?.waiting)} / 制御中=${navigator.serviceWorker.controller ? 'あり' : 'なし'} / 通知の許可=${'Notification' in window ? Notification.permission : '非対応'}`;
+}
+
 async function notificationSection(): Promise<HTMLElement> {
   const box = h('section', { class: 'card', 'aria-live': 'polite' });
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -301,16 +320,31 @@ async function notificationSection(): Promise<HTMLElement> {
     return box;
   }
   const info = await api<{ publicKey: string; devices: Array<{ id: number; label: string | null; created_at: string; last_success_at: string | null; last_error: string | null; endpoint_host: string }> }>('/api/push');
-  const reg = await navigator.serviceWorker.ready;
-  const current = await reg.pushManager.getSubscription();
+  // never wait forever: a service worker that failed to install leaves `ready` pending indefinitely
+  const reg = await withTimeout(navigator.serviceWorker.getRegistration('/'), 5000, 'Service Worker の確認').catch(() => undefined);
+  if (!reg?.active) {
+    box.append(
+      h('p', { style: 'margin-top:0' }, '通知を使うための Service Worker が有効になっていません。'),
+      h('p', { class: 'small muted' }, swDiagnostics(reg)),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: async () => {
+        try {
+          const r = await withTimeout(navigator.serviceWorker.register('/sw.js'), 10_000, '登録');
+          await withTimeout(waitActive(r), 15_000, '有効化');
+          await refresh();
+        } catch (e) { toast(`Service Worker を有効にできませんでした: ${String(e instanceof Error ? e.message : e)}`); await refresh(); }
+      } }, '再試行')),
+    );
+    return box;
+  }
+  const current = await withTimeout(reg.pushManager.getSubscription(), 5000, '通知の登録状態の確認').catch(() => null);
   const refresh = async () => box.replaceWith(await notificationSection());
   const enable = async () => {
     try {
       const perm = await Notification.requestPermission(); // first await: must run inside the tap (iOS)
       if (perm !== 'granted') { toast('通知が許可されませんでした（端末の設定 → 通知 から変更できます）'); return; }
-      const old = await reg.pushManager.getSubscription();
+      const old = await withTimeout(reg.pushManager.getSubscription(), 5000, '登録状態の確認').catch(() => null);
       if (old) await old.unsubscribe();
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(info.publicKey) });
+      const sub = await withTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(info.publicKey) }), 20_000, '通知の登録');
       await api('/api/push/subscribe', sub.toJSON());
       toast('この端末で通知を受け取ります');
       await refresh();

@@ -6,10 +6,12 @@ const CACHE = `atlas-shell-${VERSION}`;
 const SHELL = ['/', '/app.js', '/styles.css', '/manifest.webmanifest', '/icon.svg', '/offline.html', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  // `redirect: 'error'` so an expired Cloudflare Access session (redirect to the login page) is never cached as the app
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(u, { redirect: 'error', cache: 'no-cache' }).then((r) => {
-    if (!r.ok) throw new Error(`${u}: ${r.status}`);
-    return c.put(u, r);
+  // Same-origin redirects are followed (Workers Static Assets serves /offline.html at /offline). A redirect to another
+  // origin - an expired Cloudflare Access session sending us to the login page - is never cached as the app.
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => {
+    if (!r.ok || new URL(r.url).origin !== location.origin) throw new Error(`${u}: ${r.status} ${r.url}`);
+    // a redirected response cannot answer a navigation: store a plain copy
+    return c.put(u, r.redirected ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
   })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {

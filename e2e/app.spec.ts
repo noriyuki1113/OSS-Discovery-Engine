@@ -112,6 +112,11 @@ test('PWA: manifest, PNG icons, versioned service worker, offline page', async (
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
   expect(scope).toMatch(/\/$/);
   await expect(page.locator('main h1').first()).toHaveText('全体状況');
+  // offline: the cached shell opens and says so (no data is served from cache)
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(page.locator('main h1').first()).toHaveText('オフラインです');
+  await page.context().setOffline(false);
 });
 
 test('automation page shows schedule and the deep-dive queue; passport offers 優先再調査', async ({ page }) => {

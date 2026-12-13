@@ -1,6 +1,6 @@
 // WEB OPPORTUNITY ATLAS CLI
 //   node --experimental-strip-types src/cli.ts <command> [--db data/atlas.db]
-// commands: init | collect github|seeds|ventures|datasets|all | verify web | evaluate | report | export | ventures | status | kill on|off
+// commands: init | collect github|seeds|ventures|datasets|all | verify web | rebirth domains | evaluate | report | export | ventures | status | kill on|off
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { openSqlite, migrate } from './db/sqlite.ts';
@@ -11,6 +11,7 @@ import { evaluateAll } from './pipeline/evaluate.ts';
 import { buildDailyReport, saveReport } from './pipeline/report.ts';
 import { importVentures } from './pipeline/ventures.ts';
 import { verifyWeb } from './pipeline/verify-web.ts';
+import { domainRebirth } from './pipeline/domain-rebirth.ts';
 import { d1AsDb, d1Http, pullFromD1, pushToD1, settleDeepDives } from './sync/d1.ts';
 import { broadcast, dailyMessage } from './core/notify.ts';
 import { candidateAnnotations, candidateDigest, candidateMarkdown, dailyFacts, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
@@ -81,6 +82,18 @@ async function main() {
         out({ verify: { ...r, errors: r.errors.slice(0, 20), errorCount: r.errors.length } });
       });
       console.error(`job verify:web -> ${status}`);
+      if (status === 'failed' || status === 'dead') process.exitCode = 1;
+      break;
+    }
+    case 'rebirth': {
+      if (sub !== 'domains') throw new Error('usage: rebirth domains [--limit n] [--spam-limit n]');
+      const status = await runJob(db, 'rebirth:domains', async (ctx) => {
+        const r = await domainRebirth(db, { limit: Number(flag('limit', '150')), spamLimit: Number(flag('spam-limit', '15')), log: (m) => console.error(m) });
+        await ctx.log('info', JSON.stringify({ ...r, errors: r.errors.length }));
+        out({ rebirth: { ...r, errors: r.errors.slice(0, 20), errorCount: r.errors.length } });
+        for (const c of r.changes) console.log(`::notice title=DOMAIN REBIRTH::${c.domain}: ${c.from} -> ${c.to}`);
+      });
+      console.error(`job rebirth:domains -> ${status}`);
       if (status === 'failed' || status === 'dead') process.exitCode = 1;
       break;
     }
@@ -168,6 +181,7 @@ async function main() {
         await appendAudit(db, 'pipeline', 'd1.pushed', null, { upserts: r.upserts, deletes: r.deletes, requests: r.requests });
         const top = Object.entries(r.byTable).filter(([, n]) => n > 0).map(([t, n]) => `${t}=${n}`).join(' ');
         console.log(`::notice title=ATLAS d1 push::upserts=${r.upserts} deletes=${r.deletes} requests=${r.requests} ${top}`);
+        if (r.skippedTables.length) console.log(`::warning title=ATLAS d1 push::not in D1 yet (run Deploy dashboard to apply migrations): ${r.skippedTables.join(', ')}`);
       }
       break;
     }

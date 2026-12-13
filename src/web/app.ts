@@ -115,7 +115,7 @@ const STATE_JA: Record<string, string> = {
   allowed: '商用可', allowed_with_conditions: '条件付きで商用可', prohibited: '商用不可', unclear: '商用可否不明',
 };
 const STATUS_JA: Record<string, string> = { DISCOVERED: '発見', VERIFIED: '検証済み', EVALUATED: '評価済み', SHORTLISTED: '候補入り', ON_HOLD: '保留', REJECTED: '却下' };
-const APPROVAL_JA: Record<string, string> = { none: 'なし', pending: '承認待ち', approved: '承認済み', rejected: '却下' };
+const APPROVAL_JA: Record<string, string> = { none: 'なし', pending: '承認待ち', approved: '承認済み', rejected: '却下', executed: '実行済み' };
 const stateJa = (v: unknown) => OSS_JA[String(v)] ?? STATE_JA[String(v)] ?? str(v);
 const OSS_JA: Record<string, string> = { ACTIVE: '活発', STABLE_COMPLETE: '安定・完成', LOW_ACTIVITY: '低活動', DORMANT: '休眠', ABANDONED: '放置', ARCHIVED: 'アーカイブ', SUCCESSOR_EXISTS: '後継あり', MAINTAINER_WANTED: 'メンテナー募集', RIGHTS_UNCLEAR: '権利不明確', SECURITY_RISK: 'セキュリティ' };
 const CLAIM_JA: Record<string, string> = { measured: '実測', verified: '検証済み', reported_by_operator: '運営者の自己申告', third_party_estimate: '第三者推定', unverified: '未確認' };
@@ -282,9 +282,10 @@ const ROUTES: Record<string, () => Promise<void>> = {
   '/websites': () => listPage({ title: '優良Webサイト', lead: '参考事例。模倣ではなく差別化要素を抽出するための調査対象です。', type: 'website' }),
   '/businesses': businessesPage,
   '/acquisitions': () => listPage({ title: 'サイト買収・事業譲渡候補', lead: '取得ルート A:正式譲渡 B:無償継承交渉 C:ドメインのみ D:独自再構築 E:対象外。外部連絡・購入は承認ゲート対象です。', type: 'acquisition' }),
-  '/domains': () => listPage({ title: '中古・期限切れドメイン', lead: 'ドメインを取得しても旧サイトの著作権は移転しません。RDAP/Wayback確認は収集ジョブで実施。', type: 'domain' }),
+  '/domains': () => listPage({ title: '中古・期限切れドメイン', lead: 'ドメインを取得しても旧サイトの著作権は移転しません。登録状態・運営履歴・権利の判定は「ドメイン再生（DOMAIN REBIRTH）」ページで確認できます。', type: 'domain' }),
   '/repositories': () => listPage({ title: '有望なGitHubリポジトリ', lead: 'GitHub公式APIで取得。スター数だけで評価していません。', type: 'repository', states: Object.keys(OSS_JA) }),
   '/oss-rebirth': () => listPage({ title: '休眠OSS再生候補', lead: 'アーカイブ済み・6か月以上活動のない・メンテナー募集中のリポジトリを「再生スコア」順に表示します。本スコアは現在の需要を重視するため休眠OSSは低くなります。再生スコアは過去の利用実績・取り残された利用者・Fork可否・引き継ぎやすさで別に評価した推定値です。Forkは開発継続の手段であり、正式譲渡とは異なります。', type: 'repository', preset: { revival: '1' }, states: Object.keys(OSS_JA), sorts: [['revival', '再生スコア順']], defaultSort: 'revival' }),
+  '/domain-rebirth': domainRebirthPage,
   '/datasets': () => listPage({ title: 'オープンデータ・API', lead: '商用利用・再配布・帰属表示の条件を個別に確認してください。', type: 'dataset' }),
   '/portfolio': portfolioPage,
   '/evolution': evolutionPage,
@@ -506,7 +507,7 @@ async function approvalsPage() {
   render(h('h1', {}, '承認待ち案件'), h('p', { class: 'lead' }, '以下の操作はオーナーの明示的な承認なしに実行されません。AIは承認できません。'),
     h('details', {}, h('summary', {}, '承認ゲート対象の操作一覧'), h('ul', { class: 'small' }, Object.values(d.actions).map((a) => h('li', {}, a)))),
     h('ul', { class: 'list' }, d.items.length ? d.items.map((a) => h('li', { class: 'card' },
-      h('div', { class: 'item' }, h('div', {}, h('span', { class: 'title' }, d.actions[String(a.action)] ?? str(a.action)), h('div', { class: 'sub' }, `対象: ${str(a.target)}`)), h('span', { class: `chip ${a.status === 'pending' ? 'warn' : a.status === 'approved' ? 'good' : ''}` }, str(a.status))),
+      h('div', { class: 'item' }, h('div', {}, h('span', { class: 'title' }, d.actions[String(a.action)] ?? str(a.action)), h('div', { class: 'sub' }, `対象: ${str(a.target)}`)), h('span', { class: `chip ${a.status === 'pending' ? 'warn' : a.status === 'approved' ? 'good' : ''}` }, APPROVAL_JA[String(a.status)] ?? str(a.status))),
       h('dl', { class: 'small' }, ...[['必要性', a.necessity], ['費用', a.cost], ['効果', a.effect], ['リスク', a.risk], ['代替案', a.alternatives]].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600' }, String(k)), h('dd', { style: 'margin:0 0 4px' }, str(v))])),
       a.status === 'pending' ? h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => decide(a.id, 'approved') }, '承認'), h('button', { type: 'button', class: 'danger', onclick: () => decide(a.id, 'rejected') }, '却下')) : h('p', { class: 'small muted' }, `${str(a.decided_by)} ${str(a.decided_at)}`),
     )) : [h('li', { class: 'card muted' }, '承認待ちの案件はありません')]));
@@ -562,7 +563,7 @@ async function comparePage() {
 }
 
 function menuPage() {
-  const items: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/radar', '世界の注目事業', '技術スカウト'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/acquisitions', '買収・譲渡候補', 'DIGITAL TREASURE'], ['/domains', 'ドメイン', '中古・期限切れ'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS再生', 'OSS REBIRTH'], ['/datasets', 'オープンデータ', 'DATA DISCOVERY'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/evolution', '改善提案', 'BUSINESS EVOLUTION'], ['/reports', 'レポート', '日次・週次・月次'], ['/candidates', '検討候補以上', 'CANDIDATES'], ['/automation', '自動化の状況', '日次実行・再調査'], ['/approvals', '承認待ち', '承認ゲート'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ'], ['/compare', '候補比較', '最大4件']];
+  const items: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/radar', '世界の注目事業', '技術スカウト'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/acquisitions', '買収・譲渡候補', 'DIGITAL TREASURE'], ['/domains', 'ドメイン', '中古・期限切れ'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS再生', 'OSS REBIRTH'], ['/domain-rebirth', 'ドメイン再生', 'DOMAIN REBIRTH'], ['/datasets', 'オープンデータ', 'DATA DISCOVERY'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/evolution', '改善提案', 'BUSINESS EVOLUTION'], ['/reports', 'レポート', '日次・週次・月次'], ['/candidates', '検討候補以上', 'CANDIDATES'], ['/automation', '自動化の状況', '日次実行・再調査'], ['/approvals', '承認待ち', '承認ゲート'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ'], ['/compare', '候補比較', '最大4件']];
   render(h('h1', {}, 'メニュー'), h('nav', { class: 'menu-grid', 'aria-label': '全ページ' }, items.map(([href, l, s]) => link(href, l, h('small', {}, s)))));
   return Promise.resolve();
 }
@@ -626,8 +627,97 @@ function outreachForm(id: string, purposes: Array<[string, string]>, out: HTMLEl
     h('div', { class: 'actions' }, h('label', { for: 'outreach-purpose', class: 'small' }, '目的'), sel, h('button', { type: 'button', onclick: make }, '下書きを作成')));
 }
 
+
+// ---------------------------------------------------------------- DOMAIN REBIRTH
+const AV_JA: Record<string, string> = { available_maybe: '取得可能の可能性', pending_delete: '削除待ち', redemption: '請戻し期間', expired_grace: '期限切れ（猶予期間）', expiring_soon: '期限間近', registered: '登録中', restricted: '照会制限', unknown: '未確認' };
+const avClass = (a: unknown) => (a === 'available_maybe' || a === 'pending_delete' ? 'good' : a === 'registered' || a === 'restricted' ? '' : 'warn');
+const SPAM_STATUS_JA: Record<string, string> = { clean: '履歴: 問題なし', suspicious: '履歴: 要注意', spam: '履歴: スパム', unknown: '履歴: 未確認' };
+const spamClass = (x: unknown) => (x === 'clean' ? 'good' : x === 'spam' ? 'bad' : 'warn');
+const RIGHT_JA: Record<string, string> = { ok: '利用可', conditional: '条件付き', blocked: '不可', unknown: '未確認' };
+const rightClass = (x: unknown) => (x === 'ok' ? 'good' : x === 'blocked' ? 'bad' : 'warn');
+const LINK_JA: Record<string, string> = { backlink: '相互リンク確認済み', homepage: 'GitHubのホームページ欄', readme: 'READMEの記載', none: '関連リポジトリなし', readme_site: 'READMEの記載', same_site: '同じサイト' };
+interface Right { key: string; label: string; status: string; summary: string; holder: string; checks: string[] }
+const PROHIBITED = '旧サービスの無断復元、なりすまし、検索順位操作を目的とした期限切れドメインの利用は禁止です。ドメインを取得しても、旧サイトの著作権・商標は移りません。';
+
+async function domainRebirthPage() {
+  const view = new URLSearchParams(location.search).get('view') ?? 'watch';
+  const d = await api<{ view: string; total: number; items: Row[]; counts: Array<{ availability: string; n: number }> }>(`/api/domain-rebirth?view=${encodeURIComponent(view)}&limit=100`);
+  const tab = (v: string, label: string) => link(`/domain-rebirth?view=${v}`, h('span', { class: `chip ${d.view === v ? 'good' : ''}`, 'aria-current': d.view === v ? 'page' : null }, label));
+  render(
+    h('h1', {}, 'ドメイン再生'),
+    h('p', { class: 'lead' }, '休眠・アーカイブ済みリポジトリや過去のサイトが使っていたドメインを、登録状態（RDAP）・運営履歴（Wayback）・スパム履歴・権利の4区分で照合します。中古ドメイン探しではなく、過去に実績のある事業を新しい名称と独自の内容で適法に作り直すための一覧です。'),
+    h('p', { class: 'notice' }, PROHIBITED, ' 購入・取得予約・入札・所有者への連絡はオーナー承認が必要で、ATLAS は自動では行いません。'),
+    h('div', { class: 'chips', style: 'margin:10px 0' }, tab('watch', '取得可能性あり'), tab('all', 'すべて'), tab('excluded', '対象外')),
+    h('p', { class: 'small muted' }, `${d.total}件 ・ 状態別: ${d.counts.map((c) => `${AV_JA[c.availability] ?? c.availability} ${c.n}`).join('、') || 'まだ確認していません（次回の日次実行で確認）'}`),
+    d.items.length
+      ? h('ul', { class: 'list' }, d.items.map((r) => {
+          const rights = JSON.parse(String(r.rights ?? '[]')) as Right[];
+          return h('li', { class: 'card item' },
+            h('div', {},
+              link(`/asset/${r.id}`, h('span', { class: 'title' }, str(r.domain))),
+              r.repo ? h('div', { class: 'sub' }, `関連: ${r.repo}（${LINK_JA[String(r.linkage)] ?? ''}）`) : null,
+              h('div', { class: 'chips' },
+                h('span', { class: `chip ${avClass(r.availability)}` }, AV_JA[String(r.availability)] ?? str(r.availability)),
+                h('span', { class: `chip ${spamClass(r.spam_status)}` }, SPAM_STATUS_JA[String(r.spam_status)] ?? ''),
+                ...rights.map((x) => h('span', { class: `chip ${rightClass(x.status)}`, title: x.summary }, `${x.label.replace(/（.*/, '')}: ${RIGHT_JA[x.status] ?? x.status}`))),
+              r.excluded ? h('div', { class: 'sub' }, `対象外: ${r.excluded}`) : null),
+            h('div', { class: `score ${r.score == null ? 'held' : Number(r.score) >= 70 ? 'top' : Number(r.score) >= 50 ? 'candidate' : 'watch'}`, 'aria-label': r.score == null ? '再生スコアなし' : `再生スコア ${r.score}点` }, r.score == null ? '—' : String(r.score), h('small', {}, '再生')));
+        }))
+      : h('p', { class: 'card small muted' }, d.view === 'watch' ? '取得可能性のあるドメインはまだ見つかっていません。毎朝の実行で確認し、見つかったら通知します。' : '該当なし'),
+  );
+}
+
+function rebirthSection(id: string, r: Row, links: Row[], out: HTMLElement): HTMLElement {
+  const rights = JSON.parse(String(r.rights ?? '[]')) as Right[];
+  const parts = JSON.parse(String(r.parts ?? '[]')) as Array<{ label: string; max: number; points: number; reason: string }>;
+  const notes = JSON.parse(String(r.notes ?? '[]')) as string[];
+  const cost = JSON.parse(String(r.cost ?? 'null')) as { registration: { amount: string; renewal: string; currency: string; basis: string; asOf: string } | null; registrationNote: string; rebuild: string; monetization: string[]; monetizationNote: string } | null;
+  const wb = r.wayback ? (JSON.parse(String(r.wayback)) as { first: string | null; last: string | null; captures: number; activeYears: number }) : null;
+  const spam = r.spam ? (JSON.parse(String(r.spam)) as { findings: Array<{ timestamp: string; archiveUrl: string; detail: string }>; pages: Array<{ timestamp: string; title: string | null; archiveUrl: string }> }) : null;
+  const kind = h('select', { id: 'domain-request-kind' }, [['purchase', '購入（登録）'], ['backorder', '取得予約'], ['bid', '入札'], ['contact', '所有者・旧運営者への連絡']].map(([k, l]) => h('option', { value: k }, l))) as HTMLSelectElement;
+  const run = async (body: Record<string, unknown>, title: string) => {
+    try {
+      const x = await api<{ output: string }>(`/api/assets/${id}/action`, body);
+      out.replaceChildren(h('h3', { class: 'outreach-title' }, title), copyable(x.output));
+      out.querySelector('.outreach-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) { toast(String(err)); }
+  };
+  const year = (t: string | null | undefined) => (t ? t.slice(0, 4) : '?');
+  return h('section', { class: 'rebirth' },
+    h('h2', {}, 'ドメイン再生（DOMAIN REBIRTH）'),
+    h('p', { class: 'notice' }, PROHIBITED),
+    h('div', { class: 'card' },
+      h('div', { class: 'chips' }, h('span', { class: `chip ${avClass(r.availability)}` }, AV_JA[String(r.availability)] ?? str(r.availability)), h('span', { class: `chip ${spamClass(r.spam_status)}` }, SPAM_STATUS_JA[String(r.spam_status)] ?? ''), h('span', { class: 'chip' }, LINK_JA[String(r.linkage)] ?? str(r.linkage))),
+      h('p', { class: 'small' }, str(r.availability_reason), r.availability_checked_at ? h('span', { class: 'muted' }, `（${fmtTime(r.availability_checked_at)} 確認・RDAP）`) : null),
+      h('p', { class: 'small' }, wb ? `運営履歴: Wayback ${year(wb.first)}年〜${year(wb.last)}年、${wb.activeYears}年分・${wb.captures}回の保存` : '運営履歴: 未確認'),
+      r.score != null ? h('p', {}, h('b', {}, `再生スコア ${r.score}/100`), h('span', { class: 'small muted' }, '（本スコアとは別の推定値。成功確率ではありません）')) : r.excluded ? h('p', { class: 'small' }, h('b', {}, '対象外: '), String(r.excluded)) : null),
+    links.length ? h('div', { class: 'card small' }, h('b', {}, '関連する資産'), h('ul', {}, links.map((l) => h('li', {}, link(`/asset/${l.id}`, str(l.name)), ` — ${LINK_JA[String(l.relation)] ?? str(l.relation)}`, l.verified ? h('span', { class: 'chip good' }, '相互リンク確認済み') : null)))) : null,
+    h('h3', {}, '権利（個別に判断）'),
+    h('ul', { class: 'list rights' }, rights.map((x) => h('li', { class: 'card small' },
+      h('div', {}, h('b', {}, x.label), ' ', h('span', { class: `chip ${rightClass(x.status)}` }, RIGHT_JA[x.status] ?? x.status)),
+      h('p', {}, x.summary),
+      h('p', { class: 'muted' }, `譲渡できる人: ${x.holder}`),
+      x.checks.length ? h('p', {}, '確認先: ', ...x.checks.flatMap((u, i) => [i ? ' ・ ' : '', ext(u, new URL(u).hostname)])) : null))),
+    parts.length ? h('div', { class: 'card' }, parts.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label), h('b', {}, `${c.points}/${c.max}`), h('div', { class: 'bar', role: 'img', 'aria-label': `${c.label} ${c.points}/${c.max}` }, h('i', { style: `width:${Math.round((c.points / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason)))) : null,
+    notes.length ? h('ul', { class: 'small muted' }, notes.map((n) => h('li', {}, n))) : null,
+    spam ? h('details', { class: 'card small' }, h('summary', {}, `スパム・転用履歴の確認（保存ページ ${spam.pages.length}件）`),
+      spam.findings.length ? h('ul', {}, spam.findings.map((f) => h('li', {}, `${f.timestamp.slice(0, 4)}年: ${f.detail} `, ext(f.archiveUrl, '保存ページ')))) : h('p', {}, '問題は見つかりませんでした。'),
+      h('ul', { class: 'muted' }, spam.pages.map((pg) => h('li', {}, `${pg.timestamp.slice(0, 4)}年の題名: ${pg.title ?? '（なし）'} `, ext(pg.archiveUrl, '保存ページ'))))) : null,
+    cost ? h('div', { class: 'card small' }, h('b', {}, '費用と収益化（参考）'), h('ul', {},
+      h('li', {}, `ドメイン登録: ${cost.registration ? `${cost.registration.amount} ${cost.registration.currency}/年・更新 ${cost.registration.renewal} ${cost.registration.currency}（${cost.registration.basis}・${cost.registration.asOf}）` : '未確認'}`),
+      h('li', {}, cost.registrationNote),
+      h('li', {}, `再開発: ${cost.rebuild}`),
+      ...cost.monetization.map((m) => h('li', {}, `収益化の仮説: ${m}`)),
+      h('li', { class: 'muted' }, cost.monetizationNote))) : null,
+    h('div', { class: 'actions', style: 'margin:10px 0' },
+      h('button', { type: 'button', onclick: () => run({ action: 'gen_rebirth_plan' }, '再生計画ドラフト') }, '再生計画を作る')),
+    h('div', { class: 'card small' }, h('b', {}, '承認依頼を作る'), h('p', { class: 'muted' }, '依頼を作るだけで、購入・予約・入札・連絡は行いません。承認後もオーナーご自身で手続きします。'),
+      h('div', { class: 'actions' }, h('label', { for: 'domain-request-kind' }, '内容'), kind, h('button', { type: 'button', onclick: () => run({ action: 'request_domain_approval', kind: kind.value }, '承認依頼') }, '承認依頼を作成'))),
+  );
+}
+
 async function passportPage(id: string) {
-  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[]; outreach?: Array<[string, string]> }>(`/api/assets/${encodeURIComponent(id)}`);
+  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[]; outreach?: Array<[string, string]>; rebirth?: Row | null; links?: Row[] }>(`/api/assets/${encodeURIComponent(id)}`);
   const a = p.asset;
   const e = p.evaluations[0];
   const bd = e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ label: string; points: number | null; max: number; reason: string; basis: string }>; measuredScore: number; unmeasuredWeight: number; revival?: { score: number | null; excluded: string | null; parts: Array<{ label: string; max: number; points: number; reason: string }>; notes: string[] } }) : null;
@@ -658,6 +748,8 @@ async function passportPage(id: string) {
     deepDiveStatus(p.deepDives ?? []),
     p.outreach?.length ? outreachForm(id, p.outreach, out) : null,
     out,
+    p.rebirth ? rebirthSection(id, p.rebirth, p.links ?? [], out) : null,
+    !p.rebirth && p.links?.length ? h('section', {}, h('h2', {}, '関連するドメイン・サイト'), h('ul', { class: 'small' }, p.links.map((l) => h('li', {}, link(`/asset/${l.id}`, str(l.name)), ` — ${LINK_JA[String(l.relation)] ?? str(l.relation)}`, l.verified ? h('span', { class: 'chip good' }, '相互リンク確認済み') : null)))) : null,
     bd ? h('section', {}, h('h2', {}, `評価内訳（${str(e?.rubric)}・実測 ${bd.measuredScore}点・未確認配点 ${bd.unmeasuredWeight}点）`), h('p', { class: 'small muted' }, 'スコアは成功確率ではありません。「推定」は代理指標・ルールに基づく値です。'),
       h('div', { class: 'card' }, bd.criteria.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label, ' ', h('span', { class: 'chip' }, c.basis === 'measured' ? '実測' : c.basis === 'heuristic' ? '推定' : '未確認')), h('b', {}, c.points == null ? '未確認' : `${c.points}/${c.max}`), h('div', { class: `bar ${c.points == null ? 'null' : ''}`, role: 'img', 'aria-label': `${c.label} ${c.points ?? 0}/${c.max}` }, h('i', { style: `width:${Math.round(((c.points ?? 0) / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason))))) : null,
     rv ? h('section', {}, h('h2', {}, rv.score == null ? '再生スコア: 対象外' : `再生スコア ${rv.score}/100（休眠・アーカイブ済みOSS向け）`),

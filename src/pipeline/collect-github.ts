@@ -2,6 +2,7 @@ import type { Db } from '../db/db.ts';
 import { addEvidence, addSnapshot, finishSourceRun, startSourceRun, upsertAsset, upsertRow } from '../db/store.ts';
 import { enrichRepoViaGit } from '../collectors/github-git.ts';
 import { enrichRepo, getRepo, githubClient, searchRepos, RestUnavailableError, type GhSearchItem, type QuerySpec, type RepoEnrichment } from '../collectors/github.ts';
+import { readmeSiteUrls } from '../core/domain-rebirth.ts';
 import { classifyRepository, readmeSignalsFrom, SIGNALS_VERSION } from '../core/oss-classify.ts';
 import { judgeLicense } from '../core/license.ts';
 import { cleanExternalText } from '../core/sanitize.ts';
@@ -242,6 +243,9 @@ export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | n
     security_checked: enr ? (enr.securityChecked ? 1 : 0) : (kept?.security_checked ?? 0),
     enriched_at: enr ? at : (kept?.enriched_at ?? null),
   });
+
+  // official site URLs written in the README (for DOMAIN REBIRTH discovery); the README itself is not stored
+  if (enr?.readmeText) for (const u of readmeSiteUrls(enr.readmeText)) await db.run('INSERT OR IGNORE INTO repo_site_urls(asset_id, url, source, found_at) VALUES (?,?,?,?)', [id, u, 'readme', at]);
 
   // ---- evidence (measured from GitHub API => high confidence)
   const api = `https://api.github.com/repos/${it.full_name}`;

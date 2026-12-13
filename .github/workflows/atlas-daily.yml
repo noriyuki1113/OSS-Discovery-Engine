@@ -1,7 +1,7 @@
 name: ATLAS daily
 # Runs only after this file is on the default branch (merging = owner approval to start operations).
-# Read-only against external services: GitHub search/REST, anonymous git clone, Wayback CDX, RDAP and
-# public data-catalog search APIs (all free, unauthenticated, rate-limited politely). No posting, no purchases.
+# Read-only against external services: GitHub search/REST, anonymous git clone, Wayback CDX, RDAP, IANA RDAP
+# bootstrap, Porkbun public price list and public data-catalog search APIs (all free, unauthenticated, rate-limited politely). No posting, no purchases.
 on:
   schedule:
     - cron: '5 21 * * *' # 06:05 JST
@@ -11,8 +11,11 @@ on:
         description: 'repositories to enrich this run (daily rotation: never-enriched first, then stalest)'
         default: '300'
       verify_limit:
-        description: 'websites/domains to verify with Wayback + RDAP this run'
+        description: 'websites / dormant sites to verify with Wayback + RDAP this run'
         default: '120'
+      rebirth_limit:
+        description: 'DOMAIN REBIRTH: domains to check with RDAP this run (watch-list daily, others weekly)'
+        default: '150'
 permissions:
   contents: read
   actions: read # read the previous run's atlas-db artifact (fallback when the cache misses)
@@ -82,7 +85,7 @@ jobs:
         run: |
           npm run -s atlas -- collect seeds
           npm run -s atlas -- collect ventures
-      - name: Verify websites and domains (Wayback CDX + RDAP)
+      - name: Verify websites (Wayback CDX + RDAP)
         id: verify
         if: env.KILLED != '1'
         continue-on-error: true
@@ -95,6 +98,11 @@ jobs:
       - name: Evaluate
         if: env.KILLED != '1'
         run: npm run -s atlas -- evaluate
+      - name: DOMAIN REBIRTH (RDAP + Wayback + reference prices; read-only)
+        id: rebirth
+        if: env.KILLED != '1'
+        continue-on-error: true
+        run: npm run -s atlas -- rebirth domains --limit "${{ inputs.rebirth_limit || '150' }}"
       - name: Daily report (07:00 JST)
         if: env.KILLED != '1'
         run: npm run -s atlas -- report

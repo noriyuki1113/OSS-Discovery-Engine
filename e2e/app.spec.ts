@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const PAGES = ['/dashboard', '/radar', '/websites', '/businesses', '/acquisitions', '/domains', '/repositories', '/oss-rebirth', '/datasets', '/portfolio', '/evolution', '/reports', '/approvals', '/sources', '/audit', '/settings', '/compare', '/menu', '/automation', '/candidates', '/new?since=2026-01-01T00:00:00Z'];
+const PAGES = ['/dashboard', '/radar', '/websites', '/businesses', '/acquisitions', '/domains', '/repositories', '/oss-rebirth', '/domain-rebirth', '/datasets', '/portfolio', '/evolution', '/reports', '/approvals', '/sources', '/audit', '/settings', '/compare', '/menu', '/automation', '/candidates', '/new?since=2026-01-01T00:00:00Z'];
 
 async function noHorizontalScroll(page: Page) {
   const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
@@ -66,7 +66,7 @@ test('API refuses non-allowlisted settings and accepts kill switch with CSRF', a
 test('accessibility: no serious/critical axe violations on key pages', async ({ page }) => {
   // the workflow-run list comes from GitHub; mock it so the populated state is always audited
   await page.route('**/api/automation/runs', (r) => r.fulfill({ json: { items: [{ id: 1, status: 'completed', conclusion: 'success', event: 'schedule', created_at: '2026-12-12T21:05:00Z', html_url: 'https://github.com/x/y/actions/runs/1' }] } }));
-  for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
+  for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/domain-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
     await page.goto(p);
     if (p === '/automation') await expect(page.getByRole('link', { name: 'GitHubで開く' })).toBeVisible();
     await expect(page.locator('main h1').first()).toBeVisible();
@@ -198,4 +198,33 @@ test('outreach draft is generated on the passport and is never sent', async ({ p
   await expect(page.locator('section.letter[lang=en]')).toContainText('[Your name]');
   await expect(page.locator('section.letter[lang=ja]')).toContainText('［お名前］');
   await noHorizontalScroll(page);
+});
+
+test('DOMAIN REBIRTH: list, four separate rights, rebirth plan and an approval request that executes nothing', async ({ page }) => {
+  await page.goto('/domain-rebirth');
+  await expect(page.getByRole('heading', { name: 'ドメイン再生' })).toBeVisible();
+  await expect(page.getByText(/検索順位操作を目的とした期限切れドメインの利用は禁止/)).toBeVisible();
+  await page.getByRole('link', { name: 'test-fixture-tool.example' }).click();
+  const sec = page.locator('section.rebirth');
+  await expect(sec.getByText('削除待ち').first()).toBeVisible();
+  const rights = sec.locator('ul.rights > li');
+  await expect(rights).toHaveCount(4);
+  await expect(rights.nth(1)).toContainText('不可'); // site content: never transferred with the domain
+  await expect(rights.nth(3)).toContainText('未確認'); // brand: trademark not checked automatically
+  await sec.getByRole('button', { name: '再生計画を作る' }).click();
+  await expect(page.locator('main pre').filter({ hasText: '再生計画ドラフト' })).toContainText('旧サービスを無断で復元すること');
+  await sec.locator('#domain-request-kind').selectOption('backorder');
+  await sec.getByRole('button', { name: '承認依頼を作成' }).click();
+  await expect(page.locator('main pre').filter({ hasText: '承認依頼 #' })).toContainText('ATLAS は購入・予約・入札・連絡を実行しません');
+  await page.goto('/approvals');
+  await expect(page.locator('main .title', { hasText: 'ドメインの取得予約（バックオーダー）' }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+});
+
+test('DOMAIN REBIRTH passport has no accessibility violations', async ({ page }) => {
+  await page.goto('/domain-rebirth');
+  await page.getByRole('link', { name: 'test-fixture-tool.example' }).click();
+  await expect(page.locator('section.rebirth')).toBeVisible();
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
 });

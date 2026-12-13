@@ -38,3 +38,14 @@ export function isSafeHttpUrl(s: unknown): s is string {
     return false;
   }
 }
+
+const MULTI_PART_SUFFIX = new Set(['co.jp', 'ne.jp', 'or.jp', 'ac.jp', 'go.jp', 'co.uk', 'org.uk', 'ac.uk', 'com.au', 'net.au', 'org.au', 'co.nz', 'com.br', 'co.kr', 'com.cn', 'com.tw', 'co.in']);
+
+/** eTLD+1 approximation (no public-suffix list dependency); good enough for RDAP lookups of well-known suffixes. */
+export function registrableDomain(host: string): string {
+  const parts = host.toLowerCase().replace(/^www\./, '').split('.').filter(Boolean);
+  if (parts.length <= 2) return parts.join('.');
+  const last2 = parts.slice(-2).join('.');
+  return MULTI_PART_SUFFIX.has(last2) ? parts.slice(-3).join('.') : last2;
+}
+

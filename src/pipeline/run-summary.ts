@@ -160,6 +160,22 @@ export async function dailyFacts(db: Db, since: string, pendingApprovals: number
     pendingApprovals,
     failedSources: [...new Set(s.sourceRuns.filter((r) => r.status === 'failed').map((r) => r.source_id))],
     deepDivesDone: done,
+    domainAlerts: await domainAlerts(db, since),
     killed,
   };
+}
+
+/** availability changes recorded by DOMAIN REBIRTH since a time, into a state worth acting on (from history rows) */
+export async function domainAlerts(db: Db, since: string): Promise<Array<{ domain: string; to: string }>> {
+  const watch = ['取得可能の可能性', '削除待ち', '請戻し期間', '期限切れ（猶予期間）', '期限間近'];
+  const rows = await db.all<{ name: string; to_state: string; from_state: string | null }>(
+    `SELECT a.name, json_extract(s.raw_json,'$.to') AS to_state, json_extract(s.raw_json,'$.from') AS from_state FROM asset_snapshots s JOIN assets a ON a.id=s.asset_id
+     WHERE s.source_id='history' AND json_extract(s.raw_json,'$.kind')='availability' AND s.captured_at >= ? ORDER BY s.id`,
+    [since],
+  );
+  // a change between known states into the watch-list, or a newly found domain that is already obtainable
+  const firstCheck = (r: { from_state: string | null }) => !r.from_state || r.from_state === '未確認';
+  return rows
+    .filter((r) => (firstCheck(r) ? ['取得可能の可能性', '削除待ち'].includes(r.to_state) : watch.includes(r.to_state)))
+    .map((r) => ({ domain: r.name, to: r.to_state }));
 }

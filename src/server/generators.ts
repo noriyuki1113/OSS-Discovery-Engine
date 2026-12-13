@@ -4,6 +4,7 @@
 import type { Db } from '../db/db.ts';
 import { assetPassport } from './queries.ts';
 import { nowIso } from '../core/util.ts';
+import { AVAILABILITY_JA, LINKAGE_JA, PROHIBITED_USES, RIGHT_STATUS_JA, SPAM_JA, type AvailabilityState, type Linkage, type RightAssessment, type SpamStatus } from '../core/domain-rebirth.ts';
 
 type P = NonNullable<Awaited<ReturnType<typeof assetPassport>>>;
 interface Ev { url: string; claim: string; confidence: string; claim_type: string; period: string }
@@ -263,5 +264,105 @@ export function outreachDraft(p: P, purpose: OutreachPurpose): OutreachDraft {
       { lang: 'en', label: '英語版', subject: letter.subjectEn, body: letter.en.join('\n') },
       { lang: 'ja', label: '日本語版', subject: letter.subjectJa, body: letter.ja.join('\n') },
     ],
+  };
+}
+
+// ---------------------------------------------------------------- DOMAIN REBIRTH: rebirth plan & approval requests
+
+interface RebirthRow { domain: string; availability: string; availability_reason: string | null; spam_status: string; spam: string | null; linkage: string; rights: string | null; cost: string | null; score: number | null; excluded: string | null; parts: string | null; notes: string | null; wayback: string | null }
+interface Cost { registration: { amount: string; renewal: string; currency: string; basis: string; asOf: string } | null; registrationNote: string; rebuild: string; monetization: string[]; monetizationNote: string }
+type LinkRow = { relation: string; verified: number; id: string; name: string; asset_type: string; dir: string };
+
+const rebirthOf = (p: P) => (p as unknown as { rebirth: RebirthRow | null }).rebirth;
+const linksOf = (p: P) => ((p as unknown as { links?: LinkRow[] }).links ?? []);
+
+export function domainRebirthPlan(p: P, portfolio: Array<{ id: string; name: string; keywords: string[] }>): string {
+  const r = rebirthOf(p);
+  if (!r) throw new Error('DOMAIN REBIRTH の評価がまだありません');
+  const rights = JSON.parse(r.rights ?? '[]') as RightAssessment[];
+  const cost = JSON.parse(r.cost ?? 'null') as Cost | null;
+  const wb = r.wayback ? (JSON.parse(r.wayback) as { first: string | null; last: string | null; captures: number; activeYears: number }) : null;
+  const repos = linksOf(p).filter((l) => l.asset_type === 'repository');
+  const repo = repos[0]?.name ?? null;
+  const text = `${r.domain} ${repos.map((x) => x.name).join(' ')}`.toLowerCase();
+  const hits = portfolio.map((x) => ({ ...x, hits: x.keywords.filter((k) => text.includes(k.toLowerCase())) })).filter((x) => x.hits.length);
+  const av = AVAILABILITY_JA[r.availability as AvailabilityState] ?? r.availability;
+  const codeOk = rights.find((x) => x.key === 'code')?.status;
+  return [
+    `# 再生計画ドラフト: ${r.domain}`,
+    '',
+    '> DOMAIN REBIRTH（rules:v1）のテンプレート。旧サービスの復元ではなく、過去に需要が確認できた事業を、新しい名称・独自の内容で作り直すための計画です。数値の推測はしていません。',
+    '',
+    '## 現状',
+    `- 登録状態: ${av}（${r.availability_reason ?? '理由不明'}）`,
+    `- 運営履歴: ${wb ? `Wayback ${wb.first?.slice(0, 10) ?? '?'} 〜 ${wb.last?.slice(0, 10) ?? '?'}、${wb.activeYears}年分・${wb.captures}回の保存` : '未確認'}`,
+    `- 関連リポジトリ: ${repo ? `${repo}（${LINKAGE_JA[r.linkage as Linkage] ?? r.linkage}）` : 'なし'}`,
+    `- 履歴の清潔さ: ${SPAM_JA[r.spam_status as SpamStatus] ?? r.spam_status}`,
+    `- 再生スコア: ${r.score ?? (r.excluded ? `対象外（${r.excluded}）` : '未評価')}`,
+    '',
+    '## 権利の整理（個別に判断）',
+    '| 権利 | 判定 | 内容 | 譲渡できる人 |',
+    '|---|---|---|---|',
+    ...rights.map((x) => `| ${x.label} | ${RIGHT_STATUS_JA[x.status]} | ${x.summary} | ${x.holder} |`),
+    '',
+    '## 再生の方針',
+    `1. 新しい名称・ロゴで出す（旧名称・旧ロゴは使わない。旧運営者と関係があるように見せない）`,
+    `2. ${codeOk === 'ok' || codeOk === 'conditional' ? `${repo} をライセンスの範囲でフォークし、著作権表示とライセンス文を残したうえで開発を再開する` : 'コードは独自に実装する（既存コードはライセンス上フォークできない、またはコードがない）'}`,
+    '3. 内容（文章・画像・デザイン）はすべて新しく作る。Wayback の保存物は内容の参考にもしない',
+    '4. 旧ドメインを使う場合は、トップページに「旧サイトとは無関係の新しいサービスである」ことを明記する',
+    '5. 旧URLからの転送・旧ページの再現・被リンク目的の利用はしない',
+    '',
+    '## 取得の手順（すべてオーナー承認が必要）',
+    r.availability === 'available_maybe' ? '- レジストラで空き状況と価格を確認 → 承認依頼「サイト・ドメイン・事業の購入」 → 承認後にオーナーが登録'
+      : r.availability === 'pending_delete' ? '- 削除日を確認 → 承認依頼「ドメインの取得予約」または「ドメインの入札」 → 承認後にオーナーが手続き'
+        : r.availability === 'redemption' || r.availability === 'expired_grace' ? '- 元の登録者が更新する可能性が高い。状態の変化を待つ（変化は朝の通知でお知らせ）'
+          : r.availability === 'registered' || r.availability === 'expiring_soon' ? '- 登録中。譲ってもらうには所有者への連絡が必要（承認依頼「外部運営者への連絡」→ 連絡文の下書きを利用）'
+            : '- 登録状態が未確認。レジストラで確認する',
+    '',
+    '## 費用（参考）',
+    `- ドメイン登録: ${cost?.registration ? `${cost.registration.amount} ${cost.registration.currency}/年、更新 ${cost.registration.renewal} ${cost.registration.currency}（${cost.registration.basis}・${cost.registration.asOf}時点）` : '未確認'}`,
+    `- ${cost?.registrationNote ?? ''}`,
+    `- 再開発: ${cost?.rebuild ?? '未見積'}`,
+    '- 運営: 目標は無料枠内（Cloudflare Workers/D1・GitHub Actions）',
+    '',
+    '## 収益化の仮説（未検証）',
+    ...(cost?.monetization ?? []).map((m) => `- ${m}`),
+    `- ${cost?.monetizationNote ?? '旧サイトの売上・アクセス数は把握していない'}`,
+    '',
+    '## 需要の検証（取得の前に）',
+    '- 関連リポジトリの Issue・Fork・依存パッケージの動きを確認（ATLAS で自動取得済みの値を参照）',
+    '- 新しい名称でランディングページと待機リストを作り、反応を見る（公開は承認後）',
+    '',
+    '## OSSALT・KATACHI への活用',
+    ...(hits.length ? hits.map((h) => `- **${h.name}**: 一致語 ${h.hits.join(', ')} → 掲載情報・機能の参考として活用（コードの反映は承認ゲート「既存事業へのコード反映」）`) : ['- キーワード上の接点なし。OSSALT の「終了したツールの代替」情報としての掲載のみ検討']),
+    '',
+    '## 禁止事項',
+    ...PROHIBITED_USES.map((x) => `- ${x}`),
+    '',
+    '根拠:',
+    ...sources(p).map((u) => `- ${u}`),
+  ].join('\n');
+}
+
+export const DOMAIN_REQUEST_KINDS = { purchase: 'purchase_asset', backorder: 'domain_backorder', bid: 'domain_bid', contact: 'contact_operator' } as const;
+export type DomainRequestKind = keyof typeof DOMAIN_REQUEST_KINDS;
+
+/** Fields for an approval request. Creating it executes nothing; approving it does not either (no registrar integration). */
+export function domainApprovalRequest(p: P, kind: DomainRequestKind) {
+  const r = rebirthOf(p);
+  if (!r) throw new Error('DOMAIN REBIRTH の評価がまだありません');
+  const a = asset(p);
+  const cost = JSON.parse(r.cost ?? 'null') as Cost | null;
+  const price = cost?.registration ? `通常登録の参考価格 ${cost.registration.amount} ${cost.registration.currency}/年（${cost.registration.basis}）` : '価格未確認';
+  const what = { purchase: 'ドメインの登録（購入）', backorder: 'ドメインの取得予約', bid: 'ドメインの入札', contact: '登録者・旧運営者への連絡' }[kind];
+  return {
+    action: DOMAIN_REQUEST_KINDS[kind],
+    target: `${r.domain} (${a.id})`,
+    payload: { domain: r.domain, assetId: a.id, kind, availability: r.availability, score: r.score },
+    necessity: `${r.domain} を新しい名称・独自の内容で再生するため（再生スコア ${r.score ?? '未評価'}、登録状態: ${AVAILABILITY_JA[r.availability as AvailabilityState] ?? r.availability}）`,
+    cost: kind === 'contact' ? '費用なし（連絡のみ）' : `${price}。${cost?.registrationNote ?? ''}`,
+    effect: `${what}を行えるようにする。手に入るのはドメイン名だけで、旧サイトの著作権・商標は含まれない`,
+    risk: '取得できない可能性、プレミアム価格、商標の未確認、旧サービスとの混同。旧サービスの復元・なりすまし・検索順位目的の利用は禁止',
+    alternatives: '新しいドメインで同じ事業を始める／取得を見送り状態の変化を待つ',
   };
 }

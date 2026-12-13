@@ -84,6 +84,8 @@ export interface DailyFacts {
   pendingApprovals: number;
   failedSources: string[];
   deepDivesDone: number;
+  /** DOMAIN REBIRTH: domains that moved into an obtainable / watch state this run */
+  domainAlerts?: Array<{ domain: string; to: string }>;
   killed: boolean;
 }
 
@@ -92,7 +94,9 @@ export function dailyMessage(f: DailyFacts): PushMessage {
   const parts = [`検討候補以上 ${f.candidates}件`, `新たに上位入り ${f.newlyRanked}件`];
   if (f.pendingApprovals) parts.push(`承認待ち ${f.pendingApprovals}件`);
   if (f.deepDivesDone) parts.push(`優先再調査 完了${f.deepDivesDone}件`);
+  const da = f.domainAlerts ?? [];
+  if (da.length) parts.push(`ドメインの取得可能性 ${da.length}件（${da.slice(0, 2).map((d) => `${d.domain}: ${d.to}`).join('、')}${da.length > 2 ? ' ほか' : ''}）`);
   if (f.failedSources.length) parts.push(`取得失敗: ${f.failedSources.slice(0, 3).join(', ')}`);
   const top = f.topName ? `\n1位: ${f.topName}（${f.topScore}点）` : '';
-  return { title: 'ATLAS 朝のまとめ', body: `${parts.join('・')}${top}`, url: f.newlyRanked ? '/candidates' : '/dashboard', tag: 'atlas-daily', badge: f.pendingApprovals };
+  return { title: 'ATLAS 朝のまとめ', body: `${parts.join('・')}${top}`, url: (f.domainAlerts ?? []).length ? '/domain-rebirth' : f.newlyRanked ? '/candidates' : '/dashboard', tag: 'atlas-daily', badge: f.pendingApprovals };
 }

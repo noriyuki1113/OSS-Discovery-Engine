@@ -85,7 +85,8 @@ export async function assetPassport(db: Db, id: string): Promise<Record<string, 
      UNION ALL SELECT l.relation, l.verified, l.evidence_url, a.id, a.name, a.asset_type, 'from' AS dir FROM asset_links l JOIN assets a ON a.id=l.from_id WHERE l.to_id=?`,
     [id, id],
   );
-  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots, deepDives, rebirth, links };
+  const site = await db.get('SELECT * FROM site_rebirth WHERE asset_id=?', [id]);
+  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots, deepDives, rebirth, links, site };
 }
 
 /** DOMAIN REBIRTH list: watch = obtainable or close to it; all = every domain; excluded = spam / still operating */
@@ -105,6 +106,29 @@ export async function listDomainRebirth(db: Db, p: { view?: string; limit?: numb
   );
   const counts = await db.all<{ availability: string; n: number }>("SELECT availability, COUNT(*) n FROM domain_rebirth GROUP BY availability");
   return { view, total, items, counts };
+}
+
+/** FULL WEBSITE REBIRTH list, filtered by tier (top/deep/low_cost/oss_full/whole_site), category or 'excluded' */
+export async function listSiteRebirth(db: Db, p: { tier?: string; category?: string; limit?: number; offset?: number } = {}) {
+  const tier = ['top', 'deep', 'low_cost', 'oss_full', 'whole_site', 'excluded', 'all'].includes(p.tier ?? '') ? p.tier! : 'all';
+  const conds = ["a.status <> 'REJECTED'"];
+  const args: Array<string | number> = [];
+  if (tier === 'excluded') conds.push('s.excluded IS NOT NULL');
+  else if (tier !== 'all') { conds.push("EXISTS (SELECT 1 FROM json_each(s.tiers) WHERE value=?)"); args.push(tier); }
+  if (p.category && /^[a-z_]+$/.test(p.category)) { conds.push('s.category=?'); args.push(p.category); }
+  const where = conds.join(' AND ');
+  const total = (await db.get<{ n: number }>(`SELECT COUNT(*) n FROM site_rebirth s JOIN assets a ON a.id=s.asset_id WHERE ${where}`, args))?.n ?? 0;
+  const items = await db.all(
+    `SELECT s.asset_id AS id, a.name, s.category, s.origin, s.site_url, s.domain, s.repo_url, s.transfer_offer, s.asking_price, s.restorability, s.legal_reuse, s.cost, s.score, s.excluded, s.tiers, s.facts
+     FROM site_rebirth s JOIN assets a ON a.id=s.asset_id WHERE ${where}
+     ORDER BY s.score IS NULL, s.score DESC, a.name LIMIT ? OFFSET ?`,
+    [...args, Math.min(200, p.limit ?? 50), p.offset ?? 0],
+  );
+  const tierCounts: Record<string, number> = {};
+  for (const r of await db.all<{ value: string; n: number }>("SELECT j.value, COUNT(*) n FROM site_rebirth s JOIN assets a ON a.id=s.asset_id, json_each(COALESCE(s.tiers,'[]')) j WHERE a.status <> 'REJECTED' GROUP BY j.value")) tierCounts[r.value] = r.n;
+  const categories = await db.all("SELECT s.category, COUNT(*) n FROM site_rebirth s JOIN assets a ON a.id=s.asset_id WHERE a.status <> 'REJECTED' GROUP BY s.category");
+  const all = (await db.get<{ n: number; seeds: number; excluded: number }>("SELECT COUNT(*) n, SUM(origin='seed') seeds, SUM(excluded IS NOT NULL) excluded FROM site_rebirth s JOIN assets a ON a.id=s.asset_id WHERE a.status <> 'REJECTED'"))!;
+  return { tier, total, items, tierCounts, categories, all };
 }
 
 export async function dashboardSummary(db: Db, since?: string): Promise<Record<string, unknown>> {

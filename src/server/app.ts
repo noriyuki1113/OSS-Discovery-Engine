@@ -2,7 +2,7 @@
 import type { Db } from '../db/db.ts';
 import { authenticate, csrfOk, type AuthEnv } from './auth.ts';
 import * as Q from './queries.ts';
-import { claudeCodePrompt, existingUseIdeas, venturePlan, acquisitionPlan, saveAcquisitionPlan, outreachDraft, outreachPurposes, OUTREACH_PURPOSES, type OutreachPurpose, domainRebirthPlan, domainApprovalRequest, DOMAIN_REQUEST_KINDS, type DomainRequestKind } from './generators.ts';
+import { claudeCodePrompt, existingUseIdeas, venturePlan, acquisitionPlan, saveAcquisitionPlan, outreachDraft, outreachPurposes, OUTREACH_PURPOSES, type OutreachPurpose, domainRebirthPlan, domainApprovalRequest, DOMAIN_REQUEST_KINDS, type DomainRequestKind, siteRebirthPlan, siteApprovalRequest, SITE_REQUEST_KINDS, type SiteRequestKind } from './generators.ts';
 import { GATED_ACTIONS, decideApproval, requestApproval, type GatedAction } from '../core/approvals.ts';
 import { appendAudit, verifyAuditChain } from '../core/audit.ts';
 import { setSetting } from '../core/jobs.ts';
@@ -32,7 +32,7 @@ export const withSecurityHeaders = (r: Response): Response => {
   return new Response(r.body, { status: r.status, headers: h });
 };
 
-const ACTIONS = ['favorite', 'unfavorite', 'hold', 'reject', 'shortlist', 'restore', 'deep_dive', 'gen_existing_use', 'gen_venture_plan', 'gen_acquisition_plan', 'gen_claude_prompt', 'gen_outreach', 'gen_rebirth_plan', 'request_domain_approval'] as const;
+const ACTIONS = ['favorite', 'unfavorite', 'hold', 'reject', 'shortlist', 'restore', 'deep_dive', 'gen_existing_use', 'gen_venture_plan', 'gen_acquisition_plan', 'gen_claude_prompt', 'gen_outreach', 'gen_rebirth_plan', 'request_domain_approval', 'gen_site_plan', 'request_site_approval'] as const;
 type Action = (typeof ACTIONS)[number];
 const STATUS_FOR: Partial<Record<Action, string>> = { hold: 'ON_HOLD', reject: 'REJECTED', shortlist: 'SHORTLISTED', restore: 'EVALUATED' };
 
@@ -95,6 +95,14 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
           const approvalId = await requestApproval(db, { ...req, requestedBy: owner });
           output = `承認依頼 #${approvalId}（${GATED_ACTIONS[req.action]}）を作成しました。「承認待ち」で判断してください。承認しても ATLAS は購入・予約・入札・連絡を実行しません。手続きはオーナーご自身で行います。`;
         }
+        else if (action === 'gen_site_plan') output = siteRebirthPlan(p, await loadPortfolio(db));
+        else if (action === 'request_site_approval') {
+          const kind = String(body.kind ?? '') as SiteRequestKind;
+          if (!Object.hasOwn(SITE_REQUEST_KINDS, kind)) return json({ error: 'bad_kind' }, 400);
+          const req = siteApprovalRequest(p, kind);
+          const approvalId = await requestApproval(db, { ...req, requestedBy: owner });
+          output = `承認依頼 #${approvalId}（${GATED_ACTIONS[req.action]}）を作成しました。「承認待ち」で判断してください。承認しても ATLAS は購入・交渉・連絡・コード実行・公開を行いません。手続きはオーナーご自身で行います。`;
+        }
         else if (action === 'gen_outreach') {
           const purpose = String(body.purpose ?? '') as OutreachPurpose;
           if (!outreachPurposes(p).includes(purpose)) return json({ error: 'bad_purpose' }, 400);
@@ -121,6 +129,7 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
       return json({ items });
     }
     if (m === 'GET' && path === '/api/domain-rebirth') return json(await Q.listDomainRebirth(db, { view: sp.get('view') ?? undefined, limit: Number(sp.get('limit') ?? 50), offset: Number(sp.get('offset') ?? 0) }));
+    if (m === 'GET' && path === '/api/site-rebirth') return json(await Q.listSiteRebirth(db, { tier: sp.get('tier') ?? undefined, category: sp.get('category') ?? undefined, limit: Number(sp.get('limit') ?? 50), offset: Number(sp.get('offset') ?? 0) }));
     if (m === 'GET' && path === '/api/automation') return json(await automationStatus(db, env));
     if (m === 'GET' && path === '/api/automation/runs') {
       try {

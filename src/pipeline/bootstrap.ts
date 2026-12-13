@@ -26,5 +26,5 @@ export async function bootstrap(db: Db): Promise<{ sources: number; projects: nu
 }
 
 export function loadGithubConfig() {
-  return readJson<{ queries: Array<{ id: string; label: string; q: string; sort?: 'stars' | 'updated' | 'forks'; pages?: number; purpose: 'oss_rebirth' | 'technology_scout' }>; enrich: { maxRepos: number; minStars: number } }>('github-queries.json');
+  return readJson<{ queries: Array<{ id: string; label: string; q: string; sort?: 'stars' | 'updated' | 'forks'; pages?: number; purpose: 'oss_rebirth' | 'technology_scout' | 'site_rebirth' }>; enrich: { maxRepos: number; minStars: number } }>('github-queries.json');
 }

@@ -142,3 +142,6 @@ a > .card:has(.kv) { margin-bottom: 12px; }
 .letter h4 { margin: 16px 0 4px; }
 .list.rights { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .list.rights p { margin: 6px 0; }
+
+/* FULL WEBSITE REBIRTH component table: keep status chips on one line */
+table.site-comps .chip { white-space: nowrap; flex: none; }

@@ -6,6 +6,9 @@ import { assetPassport } from './queries.ts';
 import { nowIso } from '../core/util.ts';
 import { AVAILABILITY_JA, LINKAGE_JA, PROHIBITED_USES, RIGHT_STATUS_JA, SPAM_JA, type AvailabilityState, type Linkage, type RightAssessment, type SpamStatus } from '../core/domain-rebirth.ts';
 
+import { SITE_CATEGORIES, SITE_RULES_VERSION, TIERS, type Component as SiteComponent, type CostEstimate as SiteCost, type Tier } from '../core/site-rebirth.ts';
+import { GATED_ACTIONS, type GatedAction } from '../core/approvals.ts';
+
 type P = NonNullable<Awaited<ReturnType<typeof assetPassport>>>;
 interface Ev { url: string; claim: string; confidence: string; claim_type: string; period: string }
 interface Fin { metric: string; value: string; claim_type: string; source_url: string }
@@ -364,5 +367,133 @@ export function domainApprovalRequest(p: P, kind: DomainRequestKind) {
     effect: `${what}を行えるようにする。手に入るのはドメイン名だけで、旧サイトの著作権・商標は含まれない`,
     risk: '取得できない可能性、プレミアム価格、商標の未確認、旧サービスとの混同。旧サービスの復元・なりすまし・検索順位目的の利用は禁止',
     alternatives: '新しいドメインで同じ事業を始める／取得を見送り状態の変化を待つ',
+  };
+}
+
+// ---------------------------------------------------------------- FULL WEBSITE REBIRTH: rebirth plan & approval requests
+
+interface SiteRow { category: string; origin: string; site_url: string | null; domain: string | null; repo_url: string | null; transfer_offer: string; asking_price: string | null; price_source_url: string | null; content_license: string | null; facts: string | null; archive: string | null; commoncrawl: string | null; components: string | null; restorability: string | null; legal_reuse: string | null; cost: string | null; score: number | null; excluded: string | null; parts: string | null; tiers: string | null }
+interface SiteFactsJson { pastOperation?: string | null; period?: string | null; status?: string | null; statusSourceUrl?: string | null; statusDate?: string | null; traction?: Array<{ metric: string; value: string; claim_type: string; source_url: string }>; notes?: string | null }
+const siteOf = (p: P) => (p as unknown as { site: SiteRow | null }).site;
+const SITE_STATUS_JA: Record<string, string> = { shut_down: '運営終了', shutting_down: '終了予定', stale: '更新停止', active_oss: '運営中（コードは OSS）', active: '運営中', for_sale: '売却中', seeking_successor: '後継者募集中' };
+const CLAIM_JA: Record<string, string> = { reported_by_operator: '運営者の自己申告', third_party_estimate: '第三者の推定', verified: '確認済み', measured: '実測', unverified: '未検証' };
+
+export function siteRebirthPlan(p: P, portfolio: Array<{ id: string; name: string; keywords: string[] }>): string {
+  const s = siteOf(p);
+  if (!s) throw new Error('FULL WEBSITE REBIRTH の評価がまだありません');
+  const a = asset(p);
+  const f = JSON.parse(s.facts ?? '{}') as SiteFactsJson;
+  const comps = JSON.parse(s.components ?? '[]') as SiteComponent[];
+  const cost = JSON.parse(s.cost ?? 'null') as SiteCost | null;
+  const tiers = JSON.parse(s.tiers ?? '[]') as Tier[];
+  const get = (k: string) => comps.find((c) => c.key === k);
+  const reusable = comps.filter((c) => c.reuseTarget);
+  const needPermission = comps.filter((c) => c.reuse === 'permission_required');
+  const st = { front: get('frontend')?.reuseTarget, back: get('backend')?.reuseTarget, db: get('database')?.restorable === 'partial' };
+  const text = `${a.name} ${f.pastOperation ?? ''}`.toLowerCase();
+  const hits = portfolio.map((x) => ({ ...x, hits: x.keywords.filter((k) => text.includes(k.toLowerCase())) })).filter((x) => x.hits.length);
+  const yen = (n: number | null | undefined) => (n == null ? '未確認' : `約${n.toLocaleString()}円`);
+  const name = String(a.name);
+  const q = encodeURIComponent(`${name} alternative`);
+  return [
+    `# 再生計画ドラフト: ${name}`,
+    '',
+    `> FULL WEBSITE REBIRTH（${SITE_RULES_VERSION}）のテンプレート。過去に価値を生んだ Web 事業を、権利を確認したうえで継承し、現代の技術で作り直すための計画です。売上・アクセス数の推測はしていません。権利者の許諾または適切なライセンスが確認できた資産だけを復元・再利用の対象にします。`,
+    '',
+    '## 前提',
+    `- 分類: ${SITE_CATEGORIES[s.category as keyof typeof SITE_CATEGORIES] ?? s.category}${tiers.length ? `／${tiers.map((t) => TIERS[t]?.label ?? t).join('・')}` : ''}`,
+    `- URL: ${s.site_url ?? '不明'}${s.repo_url ? `／コード: ${s.repo_url}` : ''}`,
+    `- 過去の運営: ${f.pastOperation ?? '未確認'}${f.period ? `（${f.period}）` : ''}`,
+    `- 現状: ${f.status ? SITE_STATUS_JA[f.status] ?? f.status : '未確認'}${f.statusSourceUrl ? `（出典: ${f.statusSourceUrl}）` : ''}`,
+    `- 過去実績: ${f.traction?.length ? f.traction.map((t) => `${t.metric} ${t.value}（${CLAIM_JA[t.claim_type] ?? t.claim_type}、${t.source_url}）`).join(' / ') : '公開された数値なし'}`,
+    `- 取得方法と費用: ${cost ? `${cost.acquisitionJpyMin === cost.acquisitionJpyMax ? yen(cost.acquisitionJpyMin) : `${yen(cost.acquisitionJpyMin)}〜${yen(cost.acquisitionJpyMax)}`}（${cost.basis}）` : '未確認'}`,
+    `- 復元可能性（技術）: ${s.restorability ?? '未評価'}`,
+    `- 法的な再利用可能性: ${s.legal_reuse ?? '未評価'}`,
+    `- 再利用できる資産: ${reusable.length ? reusable.map((c) => c.label).join('・') : 'なし（譲渡契約・許諾が前提）'}`,
+    `- 許諾が必要な資産: ${needPermission.length ? needPermission.map((c) => c.label).join('・') : 'なし'}`,
+    '',
+    '## 1. 機能分析',
+    `- 公開情報から分かる機能: ${f.pastOperation ?? '未確認'}`,
+    `- コードから引き継げる層: フロントエンド ${st.front ? 'あり' : 'なし'}／サーバー側 ${st.back ? 'あり' : 'なし'}／DB スキーマ ${st.db ? 'あり（データは含まれない）' : 'なし'}`,
+    '- 手順: 旧サイトの画面構成を Wayback で確認し（参照のみ・転載しない）、主要機能を一覧にする。各機能を「残す／作り直す／やめる」に分類する。',
+    '',
+    '## 2. 現在の市場需要',
+    `- ATLAS の評価: ${(JSON.parse(s.parts ?? '[]') as Array<{ label: string; reason: string }>).find((x) => x.label === '現在の需要')?.reason ?? '未評価'}`,
+    `- 確認方法: 「${name} alternative」などの検索需要（https://www.google.com/search?q=${q}）、関連リポジトリのスター推移、コミュニティでの言及。いずれも未計測。`,
+    '',
+    '## 3. 競合分析',
+    '- 競合は ATLAS では未調査。後継サービス・代替サービスを一覧にし、価格・機能・弱点を比較する。',
+    `- 起点: https://github.com/search?q=${encodeURIComponent(name)}&type=repositories ／ 「${name} alternative」の検索結果`,
+    '',
+    '## 4. 技術スタック刷新',
+    `- ${st.front || st.back ? '公開コードを読み、依存関係の更新・非推奨 API の置き換えを行う。大きく古い場合は機能仕様だけを引き継いで書き直す。' : 'コードがないため、機能仕様をもとに新規に実装する。旧サイトの HTML・CSS は複製しない。'}`,
+    '- 候補: TypeScript、Cloudflare Workers ＋ D1（既存の運用基盤と同じ）、静的配信。既存事業の基盤を流用する場合は、別途承認が必要。',
+    '',
+    '## 5. DB再構築',
+    `- ${get('database')?.method ?? '新規設計'}`,
+    '- 旧利用者の個人情報は、本人の同意とプライバシーポリシーの範囲を確認できない限り移転・利用しない。',
+    '',
+    '## 6. セキュリティ改善',
+    '- 依存関係の脆弱性監査、秘密情報の全交換、認証・権限・入力検証・CSP の見直し、管理画面の保護。',
+    '- 第三者のコードは、承認を得たうえで隔離環境でのみ実行する（「第三者のコードの実行」は承認制）。',
+    '',
+    '## 7. UI/UX改善',
+    '- 旧デザインは複製せず、新しい名称・ロゴ・配色で作り直す。主要な動線を3クリック以内にし、アクセシビリティ（WCAG AA）を満たす。',
+    '',
+    '## 8. モバイル対応',
+    '- スマートフォン優先のレスポンシブ設計。PWA 化で再訪しやすくする。',
+    '',
+    '## 9. SEO改善',
+    '- 新しい独自コンテンツと正確な構造化データ・サイトマップで評価を積み上げる。',
+    '- 旧サイトの被リンクや検索順位を目的とした期限切れドメインの利用、旧サービスを装う表示、旧コンテンツの無断転載はしない。',
+    '',
+    '## 10. AIによる自動運営',
+    '- 監視・バックアップ・依存更新・定型サポートの下書き・レポートを自動化する。公開・送信・課金など外部への操作は人の承認を経る。',
+    '',
+    '## 11. 収益化戦略（未検証の仮説）',
+    ...(st.back ? ['- ホスティング版（SaaS）とセルフホスト版の併存、サポート契約、スポンサー'] : []),
+    '- 無料で使える基本機能＋有料の上位機能',
+    '- 広告は利用者の体験を損なわない範囲で検討',
+    ...(hits.length ? [`- 既存事業との連携: ${hits.map((x) => `${x.name}（${x.hits.join(', ')}）`).join(' / ')}`] : []),
+    '',
+    '## 12. 将来的な売却戦略',
+    '- 初日から実測の指標（訪問者数・登録者数・売上）を記録し、推測値と混ぜない。',
+    '- 権利の流れ（ライセンス・譲渡契約・許諾書）を文書で残し、買い手が確認できるようにする。',
+    '- 売却先の検討・出品・交渉は、いずれもオーナーの承認が必要。',
+    '',
+    '## 承認が必要な操作',
+    `- ${['purchase_asset', 'transfer_negotiation', 'contact_operator', 'run_third_party_code', 'publish_restored_site'].map((k) => GATED_ACTIONS[k as GatedAction]).join('／')}`,
+    '- ATLAS は上記をどれも実行しません。承認しても、手続きはオーナーご自身で行います。',
+  ].join('\n');
+}
+
+export const SITE_REQUEST_KINDS = { purchase: 'purchase_asset', negotiate: 'transfer_negotiation', contact: 'contact_operator', run_code: 'run_third_party_code', publish: 'publish_restored_site' } as const;
+export type SiteRequestKind = keyof typeof SITE_REQUEST_KINDS;
+
+/** Fields for an approval request. Creating it executes nothing; approving it does not either. */
+export function siteApprovalRequest(p: P, kind: SiteRequestKind) {
+  const s = siteOf(p);
+  if (!s) throw new Error('FULL WEBSITE REBIRTH の評価がまだありません');
+  const a = asset(p);
+  const cost = JSON.parse(s.cost ?? 'null') as SiteCost | null;
+  const comps = JSON.parse(s.components ?? '[]') as SiteComponent[];
+  const reusable = comps.filter((c) => c.reuseTarget).map((c) => c.label);
+  const acq = cost ? `取得 ${cost.acquisitionJpyMax == null ? '未確認' : `約${cost.acquisitionJpyMin?.toLocaleString()}〜${cost.acquisitionJpyMax.toLocaleString()}円`}（${cost.basis}）` : '未確認';
+  const what = {
+    purchase: ['サイト・事業の購入', acq, '購入できない、表示された実績が事実と異なる、権利の一部が含まれない'],
+    negotiate: ['運営者との譲渡交渉', '費用なし（交渉のみ。合意後の支払いは別の承認）', '交渉が不調に終わる、条件が予算を超える'],
+    contact: ['運営者・権利者への連絡', '費用なし（連絡のみ）', '返信がない、相手の負担になる'],
+    run_code: ['第三者のコードの実行（隔離環境）', '隔離環境の利用料（無料枠の範囲を想定・未確認）', '悪意のあるコード、依存関係の脆弱性。隔離環境以外では実行しない'],
+    publish: ['復元・再生したサイトの公開', 'ホスティング費（無料枠の範囲を想定・未確認）', '権利の確認漏れ、旧サービスとの混同。許諾またはライセンスが確認できた資産だけを使う'],
+  }[kind] as [string, string, string];
+  return {
+    action: SITE_REQUEST_KINDS[kind],
+    target: `${a.name} (${a.id})`,
+    payload: { assetId: a.id, kind, category: s.category, transferOffer: s.transfer_offer, score: s.score },
+    necessity: `${a.name} を継承・再生するため（スコア ${s.score ?? '未評価'}、再利用できる資産: ${reusable.join('・') || 'なし'}）`,
+    cost: what[1],
+    effect: `${what[0]}を行えるようにする。ドメインやサイトを取得しても、旧サイトの著作権・商標は別途の譲渡・許諾がない限り移らない`,
+    risk: `${what[2]}。旧サービスの無断復元・なりすましは禁止`,
+    alternatives: '公開コードのフォークだけで新しい名称のサービスを作る／見送って状況の変化を待つ',
   };
 }

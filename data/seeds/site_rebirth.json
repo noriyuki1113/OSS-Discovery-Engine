@@ -1,0 +1,1673 @@
+[
+ {
+  "name": "Firefox Send",
+  "url": "https://send.firefox.com",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Mozilla's end-to-end encrypted file-sharing web service.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/mozilla/send/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/mozilla/send",
+  "code_license": "MPL-2.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'Mozilla discontinued the Firefox Send service' and the repository is archived. MPL does not grant trademark rights; Mozilla removed its trademarks from some files in May 2021. An active community fork exists (github.com/timvisee/send). README's discontinuation year reads 'September 2021' while the linked Mozilla blog post is dated 2020-09-17; date left null.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/mozilla/send/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://blog.mozilla.org/blog/2020/09/17/update-on-firefox-send-and-firefox-notes/",
+    "type": "announcement",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/timvisee/send/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 FreeMarker、ルートのファイル docker-compose.yml, package.json"
+  },
+  "repo_stars": 13229,
+  "repo_archived": true
+ },
+ {
+  "name": "Firefox Notes",
+  "url": "https://github.com/mozilla/notes",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Mozilla Test Pilot notepad extension with a synced notes service.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://blog.mozilla.org/blog/2020/09/17/update-on-firefox-send-and-firefox-notes/",
+  "status_date": "2020-09-17",
+  "repo_url": "https://github.com/mozilla/notes",
+  "code_license": "MPL-2.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Shutdown reference is the Mozilla blog post linked from the Firefox Send README (not fetched directly). Mostly a browser extension rather than a standalone website; Mozilla trademarks not licensed.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/mozilla/notes/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/mozilla/send/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": false,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 HTML、ルートのファイル package.json"
+  },
+  "repo_stars": 499,
+  "repo_archived": true
+ },
+ {
+  "name": "Mozilla Thimble",
+  "url": "https://thimble.mozilla.org",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Browser-based HTML/CSS/JS editor for learning web development, run by Mozilla.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/mozilla/thimble.mozilla.org/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/mozilla/thimble.mozilla.org",
+  "code_license": "MPL-2.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'Mozilla has made a strategic decision to sunset Thimble over the course of 2018-2019' and pointed users to Glitch (which itself later shut down). Mozilla trademarks not licensed.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/mozilla/thimble.mozilla.org/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/mozilla/thimble.mozilla.org/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": false,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 JavaScript、ルートのファイル package.json"
+  },
+  "repo_stars": 1425,
+  "repo_archived": true
+ },
+ {
+  "name": "Firefox Screenshots (server)",
+  "url": "https://screenshots.firefox.com",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Server side of Firefox Screenshots, which hosted shared screenshots online.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/mozilla-services/screenshots/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/mozilla-services/screenshots",
+  "code_license": "MPL-2.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'This repo currently contains server code that has been disabled. We are archiving this repo'. Screenshot hosting is gone; the client feature lives on in Firefox.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/mozilla-services/screenshots/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 FreeMarker、ルートのファイル package.json, requirements.txt"
+  },
+  "repo_stars": 616,
+  "repo_archived": true
+ },
+ {
+  "name": "Spectrum",
+  "url": "https://spectrum.chat",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Community platform combining forums and real-time chat; acquired by GitHub in 2018.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://www.producthunt.com/p/spectrum/spectrum-chat",
+  "status_date": null,
+  "repo_url": "https://github.com/withspectrum/spectrum",
+  "code_license": "BSD-3-Clause",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'Every single line of code that's not packaged into a reusable library is in this repository'; development since March 2017. Product Hunt snippet says it 'is now a read-only application'. Exact shutdown date not verified. GitHub owns the name; code on 'alpha' branch.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/withspectrum/spectrum/alpha/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/withspectrum/spectrum/alpha/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://www.producthunt.com/p/spectrum/spectrum-chat",
+    "type": "forum",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://community.apollographql.com/t/coming-from-spectrum-welcome/44",
+    "type": "forum",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": false,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 JavaScript、ルートのファイル package.json"
+  },
+  "repo_stars": 10807,
+  "repo_archived": true
+ },
+ {
+  "name": "Omnivore",
+  "url": "https://omnivore.app",
+  "category": "shut_down_service",
+  "past_operation": "Free open-source read-it-later web service with apps and highlights.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/omnivore-app/omnivore/master/README.md",
+  "status_date": "2024-11-15",
+  "repo_url": "https://github.com/omnivore-app/omnivore",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'The Cloud application was deprecated in November of 2024' and is now self-hosted only. Team joined ElevenLabs; snippets report closure 2024-11-15 and deletion of user data (no user data transfers). A community fork reportedly runs at omnivore.work.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/omnivore-app/omnivore/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://heise.de/-9998733",
+    "type": "news",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://wallabag.org/news/20241031-migrate-from-omnivore/",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 TypeScript、ルートのファイル package.json"
+  },
+  "repo_stars": 16459,
+  "repo_archived": false
+ },
+ {
+  "name": "Pinafore",
+  "url": "https://pinafore.social",
+  "category": "shut_down_service",
+  "past_operation": "Hosted alternative web client for Mastodon/Pleroma.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://nolanlawson.com/2023/01/09/retiring-pinafore/",
+  "status_date": "2023-01-09",
+  "repo_url": "https://github.com/nolanlawson/pinafore",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'Pinafore is unmaintained.' and links the retirement post (post itself not fetched; host blocked). Forks possible under AGPL; name/domain not offered.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/nolanlawson/pinafore/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://nolanlawson.com/2023/01/09/retiring-pinafore/",
+    "type": "announcement",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 JavaScript、ルートのファイル docker-compose.yml, package.json"
+  },
+  "repo_stars": 1030,
+  "repo_archived": false
+ },
+ {
+  "name": "Libreddit",
+  "url": "https://github.com/libreddit/libreddit",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Private alternative front-end to Reddit, run as many public instances.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/libreddit/libreddit/master/README.md",
+  "status_date": "2023-07-12",
+  "repo_url": "https://github.com/libreddit/libreddit",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'As of July 12th, 2023, Libreddit is currently not operational' due to Reddit API changes; rebranded/continued as Redlib. Depends on scraping Reddit: high ToS/legal and breakage risk.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/libreddit/libreddit/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Rust、ルートのファイル Cargo.toml, docker-compose.yml。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 5198,
+  "repo_archived": false,
+  "legal_risk": "high",
+  "risk_note": "Reddit の非公式フロントエンド（他社サイトのデータ取得に依存し、同社の規約・API方針に抵触するおそれ）"
+ },
+ {
+  "name": "searx",
+  "url": "https://github.com/searx/searx",
+  "category": "oss_full_site",
+  "past_operation": "Self-hostable privacy-respecting metasearch engine run as many public instances.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "stale",
+  "status_source_url": "https://raw.githubusercontent.com/searx/searx/master/README.rst",
+  "status_date": null,
+  "repo_url": "https://github.com/searx/searx",
+  "code_license": "AGPL-3.0-or-later",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: author 'shifted my active development focus away from this project' to Hister. SearXNG is the active fork. Depends on upstream search engines.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/searx/searx/master/README.rst",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Python、ルートのファイル requirements.txt。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 13568,
+  "repo_archived": false,
+  "legal_risk": "medium",
+  "risk_note": "外部検索エンジンの結果取得に依存（各社の規約上の制約）"
+ },
+ {
+  "name": "Whoogle Search",
+  "url": "https://github.com/benbusby/whoogle-search",
+  "category": "oss_full_site",
+  "past_operation": "Self-hosted ad-free proxy for Google search results.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/benbusby/whoogle-search/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/benbusby/whoogle-search",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'Whoogle no longer returns search results' and 'The code stays up for reference, and it's still MIT licensed — fork it and take it wherever you like.' Not functional without a new search backend.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/benbusby/whoogle-search/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/benbusby/whoogle-search/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Python、ルートのファイル docker-compose.yml, pyproject.toml, requirements.txt。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 11545,
+  "repo_archived": true,
+  "legal_risk": "medium",
+  "risk_note": "Google 検索結果の取得に依存（規約上の制約）"
+ },
+ {
+  "name": "Mozilla Hubs",
+  "url": "https://hubs.mozilla.com",
+  "category": "shut_down_service",
+  "past_operation": "Browser-based social VR rooms service run by Mozilla.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://support.mozilla.org/en-US/kb/end-support-mozilla-hubs",
+  "status_date": "2024-05-31",
+  "repo_url": "https://github.com/mozilla/hubs",
+  "code_license": "MPL-2.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Mozilla ended Hubs on 2024-05-31; codebase now maintained by the Hubs Foundation (Community Edition for self-hosting). Mozilla trademarks not included.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/mozilla/hubs/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://support.mozilla.org/en-US/kb/end-support-mozilla-hubs",
+    "type": "announcement",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ },
+ {
+  "name": "Kite",
+  "url": "https://www.kite.com",
+  "category": "shut_down_service",
+  "past_operation": "AI code-completion service and desktop/editor plugins for developers.",
+  "operating_period": null,
+  "past_traction": [
+   {
+    "metric": "users",
+    "value": "500k developers",
+    "claim_type": "reported_by_operator",
+    "source_url": "https://devclass.com/2022/11/21/kite-ai-coding-pulled-down-to-earth-because-our-500k-developers-would-not-pay-to-use-it-now-open-source/",
+    "quote": "our 500k developers would not pay to use it"
+   }
+  ],
+  "status": "shut_down",
+  "status_source_url": "https://devclass.com/2022/11/21/kite-ai-coding-pulled-down-to-earth-because-our-500k-developers-would-not-pay-to-use-it-now-open-source/",
+  "status_date": "2022-11-21",
+  "repo_url": "https://github.com/kiteco/kiteco-public",
+  "code_license": "BSD-3-Clause",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: private info replaced with 'XXXXXXX', so 'many components here may not work out of the box'. LICENSE text is BSD 3-clause (copyright line reads Affirm Inc.). Date 2022-11-21 is the press report date.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/kiteco/kiteco-public/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/kiteco/kiteco-public/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://gigazine.net/gsc_news/en/20221121-kite-close",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Go、ルートのファイル docker-compose.yml, go.mod。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 767,
+  "repo_archived": false,
+  "legal_risk": "medium",
+  "risk_note": "README に非公開部分を削除済みと記載。そのままでは動かない部分が多い"
+ },
+ {
+  "name": "Hackpad",
+  "url": "https://hackpad.com",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Collaborative wiki/notes web app (Etherpad-based), acquired by Dropbox.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://techcrunch.com/2017/04/26/dropbox-is-closing-down-hackpad",
+  "status_date": "2017-07-19",
+  "repo_url": "https://github.com/dropbox/hackpad",
+  "code_license": "Apache-2.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Shut down 2017-07-19 with pads migrated to Dropbox Paper (outside 2019-2026 window but full code remains public). Dropbox retains the Hackpad name.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/dropbox/hackpad/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/dropbox/hackpad/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://techcrunch.com/2017/04/26/dropbox-is-closing-down-hackpad",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Java、ルートのファイル なし。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 3573,
+  "repo_archived": false
+ },
+ {
+  "name": "OpenBazaar",
+  "url": "https://openbazaar.org",
+  "category": "shut_down_service",
+  "past_operation": "Decentralized peer-to-peer marketplace using cryptocurrency, backed by OB1 infrastructure.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://news.bit2me.com/en/?p=7228",
+  "status_date": "2021-01-15",
+  "repo_url": "https://github.com/OpenBazaar/openbazaar-go",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "OB1 shut down seed nodes/API wallet infrastructure from 2021-01-15 (secondary reports). Crypto marketplace: regulatory/compliance risk.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/OpenBazaar/openbazaar-go/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://www.coindesk.com/openbazaar-co-founder-explains-why-web-3s-answer-to-ebay-folded-its-tents",
+    "type": "news",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://news.bit2me.com/en/?p=7228",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Go、ルートのファイル docker-compose.yml, package.json"
+  },
+  "repo_stars": 988,
+  "repo_archived": true
+ },
+ {
+  "name": "Bountysource",
+  "url": "https://www.bountysource.com",
+  "category": "shut_down_service",
+  "past_operation": "Bounty and crowdfunding platform for open-source issues.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://en.wikipedia.org/wiki/Bountysource",
+  "status_date": null,
+  "repo_url": "https://github.com/bountysource/core",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Wikipedia snippet: parent company announced bankruptcy in November 2023; site showed 'temporarily down'. Reports of unpaid bounties: reputational and creditor/legal issues, do not reuse brand.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/bountysource/core/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/bountysource/core/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://en.wikipedia.org/wiki/Bountysource",
+    "type": "wikipedia",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Ruby、ルートのファイル Gemfile, db/schema.rb, docker-compose.yml。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 643,
+  "repo_archived": false
+ },
+ {
+  "name": "Gratipay",
+  "url": "https://gratipay.com",
+  "category": "closed_site_code_on_github",
+  "past_operation": "Recurring-donation platform for open-source projects (formerly Gittip).",
+  "operating_period": "2012–2017",
+  "past_traction": [
+   {
+    "metric": "revenue",
+    "value": "$1.1 million moved to open source projects",
+    "claim_type": "reported_by_operator",
+    "source_url": "https://alternativeto.net/software/gittip/about",
+    "quote": null
+   }
+  ],
+  "status": "shut_down",
+  "status_source_url": "https://medium.com/@liberapay/the-second-year-of-liberapay-c017b73c9721",
+  "status_date": "2017-12-29",
+  "repo_url": "https://github.com/gratipay/gratipay.com",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Closed end of 2017 (outside 2019-2026 window). Liberapay is the active fork. The $1.1M figure is from a search snippet; source attribution approximate. Payments platform: regulatory issues.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/gratipay/gratipay.com/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/gratipay/gratipay.com/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://medium.com/@liberapay/the-second-year-of-liberapay-c017b73c9721",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Python、ルートのファイル package.json, requirements.txt"
+  },
+  "repo_stars": 1123,
+  "repo_archived": true
+ },
+ {
+  "name": "Tiny Tiny RSS (tt-rss.org)",
+  "url": "https://tt-rss.org",
+  "category": "shut_down_service",
+  "past_operation": "Self-hosted web RSS reader; official site, forum and git hosting.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/tt-rss/tt-rss/master/README.md",
+  "status_date": "2025-11-01",
+  "repo_url": "https://github.com/tt-rss/tt-rss",
+  "code_license": "GPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: original project 'was retired on 2025-11-01'. Community fork continues at github.com/tt-rss/tt-rss; Linuxiac reports domain ownership was transferred to the fork maintainer, so the domain is NOT available.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/tt-rss/tt-rss/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://alternativeto.net/news/2025/10/tiny-tiny-rss-to-shut-down-as-developer-ends-project-entirely-by-november-1st-2025",
+    "type": "news",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://linuxiac.com/tt-rss-shuts-down-but-the-project-lives-on-under-a-new-fork",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 PHP、ルートのファイル composer.json, docker-compose.yml, package.json"
+  },
+  "repo_stars": 905,
+  "repo_archived": false,
+  "legal_risk": "medium",
+  "risk_note": "旧ドメインはコミュニティ版に移っており取得できない"
+ },
+ {
+  "name": "Konfig",
+  "url": "https://konfigthis.com",
+  "category": "closed_site_code_on_github",
+  "past_operation": "SaaS that generated SDKs and API docs for API companies.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://dphuang2-github-io.pages.dev/blog/closing-my-startup",
+  "status_date": "2024-11-25",
+  "repo_url": "https://github.com/konfig-dev/konfig",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Founder post 'After 3 Years, I Failed. Here's All My Startup's Code' (search snippet; page host blocked) released the monorepo as-is. README setup references secrets placeholders and submodules.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/konfig-dev/konfig/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/konfig-dev/konfig/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://dphuang2-github-io.pages.dev/blog/closing-my-startup",
+    "type": "announcement",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 TypeScript、ルートのファイル なし"
+  },
+  "repo_stars": 1523,
+  "repo_archived": false
+ },
+ {
+  "name": "Deadpendency",
+  "url": "https://deadpendency.com",
+  "category": "closed_site_code_on_github",
+  "past_operation": "GitHub App/SaaS that checked whether a project's dependencies were still maintained.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://raw.githubusercontent.com/deadpendency/deadpendency/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/deadpendency/deadpendency",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'Deadpendency is dead, shutdown and the code is open sourced.' Announcement at alistairb.dev/shutting-down-deadpendency/ (linked, not fetched). Haskell codebase; official URL assumed from name is unverified.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/deadpendency/deadpendency/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/deadpendency/deadpendency/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://discourse.haskell.org/t/deadpendency-open-sourced/5865",
+    "type": "forum",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Haskell、ルートのファイル docker-compose.yml。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 26,
+  "repo_archived": false
+ },
+ {
+  "name": "Skiff",
+  "url": "https://skiff.com",
+  "category": "shut_down_service",
+  "past_operation": "End-to-end encrypted mail, calendar, pages and drive workspace.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://techcrunch.com/2024/02/09/notion-acquires-privacy-focused-productivity-platform-skiff/",
+  "status_date": "2024-02-09",
+  "repo_url": "https://github.com/skiff-org/skiff-apps",
+  "code_license": "CC-BY-NC-SA-4.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Acquired by Notion; services sunset (extended to 12 months). LICENSE is CC BY-NC-SA 4.0 — NOT OSI, non-commercial only; backend was never published. Weak candidate.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/skiff-org/skiff-apps/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://techcrunch.com/2024/02/09/notion-acquires-privacy-focused-productivity-platform-skiff/",
+    "type": "news",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://blog.notesnook.com/the-skiff-privacy-fiasco/",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 TypeScript、ルートのファイル package.json"
+  },
+  "repo_stars": 1015,
+  "repo_archived": false
+ },
+ {
+  "name": "/kbin (kbin.social)",
+  "url": "https://kbin.social",
+  "category": "shut_down_service",
+  "past_operation": "Federated (ActivityPub) link aggregator and microblogging platform; flagship instance kbin.social.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://lemmy.linuxuserspace.show/comment/1512658",
+  "status_date": null,
+  "repo_url": "https://github.com/ernestwisniewski/kbin",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Community posts say kbin.social is gone and the developer could not keep up; Mbin is the active fork. Status from community comments only (unverified official notice). GitHub repo is a mirror; primary development was on Codeberg.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/ernestwisniewski/kbin/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://lemmy.linuxuserspace.show/comment/1512658",
+    "type": "forum",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://next.lemm.ee/post/7788522",
+    "type": "forum",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 PHP、ルートのファイル composer.json, docker-compose.yml, package.json"
+  },
+  "repo_stars": 805,
+  "repo_archived": false
+ },
+ {
+  "name": "Commento",
+  "url": "https://commento.io",
+  "category": "stale_site",
+  "past_operation": "Privacy-focused embeddable comment system, hosted service plus self-hostable code.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "stale",
+  "status_source_url": "https://getpublii.com/blog/comments-plugin-update-2026.md",
+  "status_date": null,
+  "repo_url": "https://gitlab.com/commento/commento",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Widely reported abandoned; Publii (2026) says its former domain is no longer active. Successor Comentario is DB-compatible. No sourced past-traction metric, so treat as abandoned OSS rather than proven traction.",
+  "sources": [
+   {
+    "url": "https://gitlab.com/commento/commento/-/raw/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://gitlab.com/commento/commento/-/raw/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://forum.cloudron.io/topic/7127/commento-abandoned-maybe-move-to-commentoplusplus",
+    "type": "forum",
+    "accessed": "search_snippet"
+   },
+   {
+    "url": "https://getpublii.com/blog/comments-plugin-update-2026.md",
+    "type": "news",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ },
+ {
+  "name": "Fathom Lite",
+  "url": "https://github.com/usefathom/fathom",
+  "category": "oss_full_site",
+  "past_operation": "Self-hosted privacy-focused website analytics (open-source predecessor of the paid Fathom).",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "stale",
+  "status_source_url": "https://raw.githubusercontent.com/usefathom/fathom/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/usefathom/fathom",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'we are no longer adding features to this Lite version' (bug fixes promised). 'Fathom and Fathom logo are trademarks of Fathom Analytics' — rebrand required.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/usefathom/fathom/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Go、ルートのファイル docker-compose.yml, go.mod, package.json"
+  },
+  "repo_stars": 8037,
+  "repo_archived": false
+ },
+ {
+  "name": "gpodder.net",
+  "url": "https://gpodder.net",
+  "category": "seeking_successor",
+  "past_operation": "Podcast directory and subscription-sync web service used by gPodder and other podcast apps.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "seeking_successor",
+  "status_source_url": "https://raw.githubusercontent.com/pickhardt/maintainers-wanted/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/gpodder/mygpo",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "seeking_maintainer",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Listed on the 'Maintainers Wanted' list ('projects open to new lead maintainers') as 'The gpodder.net podcast webservice'. Listing date unknown; current maintainer status not verified. Handover of domain/user data not stated.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/gpodder/mygpo/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/gpodder/mygpo/master/COPYING",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/pickhardt/maintainers-wanted/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Python、ルートのファイル requirements.txt。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 314,
+  "repo_archived": false
+ },
+ {
+  "name": "Nitter",
+  "url": "https://nitter.net",
+  "category": "oss_full_site",
+  "past_operation": "Privacy-focused alternative Twitter/X front-end, run as nitter.net and other instances.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/zedeus/nitter/master/README.md",
+  "status_date": "2026-10-10",
+  "repo_url": "https://github.com/zedeus/nitter",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "none",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [],
+  "notes": "README: 'On 24 August 2026, cease and desist letters were sent by X Corp.'; update 10 Oct 2026: maintainer 'seeking funding and legal help'. HIGH legal risk; not a safe rebuild target.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/zedeus/nitter/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Nim、ルートのファイル なし。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 14444,
+  "repo_archived": true,
+  "legal_risk": "high",
+  "risk_note": "X Corp. による停止要求（2026年8月）の報道あり。第三者サイトの非公式フロントエンド"
+ },
+ {
+  "name": "Quetre",
+  "url": "https://github.com/zyachel/quetre",
+  "category": "oss_full_site",
+  "past_operation": "Alternative ad-free front-end to Quora.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/zyachel/quetre/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/zyachel/quetre",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "seeking_maintainer",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "README: 'If you believe you can help furthering this project in any way(be it maintaining, fixing issues, or adding features), please get in touch'. Scrapes Quora: ToS risk.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/zyachel/quetre/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 JavaScript、ルートのファイル docker-compose.yml, package.json"
+  },
+  "repo_stars": 503,
+  "repo_archived": false,
+  "legal_risk": "high",
+  "risk_note": "Quora の非公式フロントエンド（他社サイトのデータ取得に依存）"
+ },
+ {
+  "name": "Lobsters",
+  "url": "https://lobste.rs",
+  "category": "oss_full_site",
+  "past_operation": "Invitation-only link-aggregation community site focused on computing.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/lobsters/lobsters/main/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/lobsters/lobsters",
+  "code_license": "BSD-3-Clause",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active. README: code 'available under a permissive license (3-clause BSD)'. Community/name not transferable.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/lobsters/lobsters/main/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Ruby、ルートのファイル Gemfile, db/schema.rb。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 4869,
+  "repo_archived": false
+ },
+ {
+  "name": "Tildes",
+  "url": "https://tildes.net",
+  "category": "oss_full_site",
+  "past_operation": "Non-profit community discussion site.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://gitlab.com/tildes/tildes/-/raw/master/README.md",
+  "status_date": null,
+  "repo_url": "https://gitlab.com/tildes/tildes",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; code AGPLv3 per README. Community/name not transferable.",
+  "sources": [
+   {
+    "url": "https://gitlab.com/tildes/tildes/-/raw/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ },
+ {
+  "name": "Lichess",
+  "url": "https://lichess.org",
+  "category": "oss_full_site",
+  "past_operation": "Free online chess server.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/lichess-org/lila/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/lichess-org/lila",
+  "code_license": "AGPL-3.0-or-later",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; whole site code (lila) is AGPL. Name/brand not transferable.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Scala、ルートのファイル build.sbt, package.json"
+  },
+  "repo_stars": 19116,
+  "repo_archived": false
+ },
+ {
+  "name": "Liberapay",
+  "url": "https://liberapay.com",
+  "category": "oss_full_site",
+  "past_operation": "Recurrent donations platform (fork of Gratipay).",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/liberapay/liberapay.com/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/liberapay/liberapay.com",
+  "code_license": "CC0-1.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; README states CC0 Public Domain Dedication. Payments: regulatory requirements.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/liberapay/liberapay.com/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Python、ルートのファイル pyproject.toml。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 2039,
+  "repo_archived": false
+ },
+ {
+  "name": "Libraries.io",
+  "url": "https://libraries.io",
+  "category": "oss_full_site",
+  "past_operation": "Open-source package discovery/dependency index site.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/librariesio/libraries.io/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/librariesio/libraries.io",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active (Tidelift). LICENSE.txt is AGPLv3.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/librariesio/libraries.io/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/librariesio/libraries.io/main/LICENSE.txt",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Ruby、ルートのファイル Gemfile, db/schema.rb, docker-compose.yml。サーバー側で画面を生成する Web サイトのため、画面もコードに含まれる"
+  },
+  "repo_stars": 1163,
+  "repo_archived": false
+ },
+ {
+  "name": "DevDocs",
+  "url": "https://devdocs.io",
+  "category": "oss_full_site",
+  "past_operation": "Combined API documentation browser web app.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/freeCodeCamp/devdocs/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/freeCodeCamp/devdocs",
+  "code_license": "MPL-2.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; README: licensed under MPL v2.0. Scraped docs carry their own licenses.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/freeCodeCamp/devdocs/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Ruby、ルートのファイル Gemfile, package.json"
+  },
+  "repo_stars": 39716,
+  "repo_archived": false
+ },
+ {
+  "name": "Open Food Facts",
+  "url": "https://world.openfoodfacts.org",
+  "category": "oss_full_site",
+  "past_operation": "Collaborative open food products database website.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/openfoodfacts/openfoodfacts-server",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; server LICENSE is AGPLv3 (database under its own open license, not checked).",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server/main/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": false,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 HTML、ルートのファイル docker-compose.yml, package.json"
+  },
+  "repo_stars": 1228,
+  "repo_archived": false
+ },
+ {
+  "name": "Forem (DEV Community)",
+  "url": "https://dev.to",
+  "category": "oss_full_site",
+  "past_operation": "Software powering the DEV Community blogging/community site.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/forem/forem/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/forem/forem",
+  "code_license": "AGPL-3.0",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; AGPLv3 per README; contributions under CLA.",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/forem/forem/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": true,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 Ruby、ルートのファイル Gemfile, db/schema.rb, docker-compose.yml, package.json"
+  },
+  "repo_stars": 22848,
+  "repo_archived": false
+ },
+ {
+  "name": "freeCodeCamp",
+  "url": "https://www.freecodecamp.org",
+  "category": "oss_full_site",
+  "past_operation": "Free coding curriculum and learning platform.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/freeCodeCamp/freeCodeCamp/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/freeCodeCamp/freeCodeCamp",
+  "code_license": "BSD-3-Clause",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; LICENSE BSD 3-Clause (curriculum content may differ).",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/freeCodeCamp/freeCodeCamp/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/freeCodeCamp/freeCodeCamp/master/LICENSE",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": false,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 TypeScript、ルートのファイル package.json"
+  },
+  "repo_stars": 460223,
+  "repo_archived": false
+ },
+ {
+  "name": "Open Collective (frontend)",
+  "url": "https://opencollective.com",
+  "category": "oss_full_site",
+  "past_operation": "Transparent fundraising/expense platform for communities.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "active_oss",
+  "status_source_url": "https://raw.githubusercontent.com/opencollective/opencollective-frontend/master/README.md",
+  "status_date": null,
+  "repo_url": "https://github.com/opencollective/opencollective-frontend",
+  "code_license": "MIT",
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [
+   "code"
+  ],
+  "notes": "Active; frontend MIT (API in separate repo, not checked).",
+  "sources": [
+   {
+    "url": "https://raw.githubusercontent.com/opencollective/opencollective-frontend/master/README.md",
+    "type": "repo",
+    "accessed": "fetched"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z",
+  "stack": {
+   "frontend": true,
+   "backend": true,
+   "database": false,
+   "basis": "実測（GitHub 2026-12-13）: 主要言語 TypeScript、ルートのファイル package.json"
+  },
+  "repo_stars": 901,
+  "repo_archived": false
+ },
+ {
+  "name": "TweetFeast",
+  "url": "https://www.indiehackers.com/post/friends-come-warm-yourselves-by-the-flaming-wreckage-of-my-micro-saas-93d393b07f",
+  "category": "shut_down_service",
+  "past_operation": "Micro-SaaS built around Twitter data (details unverified).",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "shut_down",
+  "status_source_url": "https://www.indiehackers.com/post/friends-come-warm-yourselves-by-the-flaming-wreckage-of-my-micro-saas-93d393b07f",
+  "status_date": null,
+  "repo_url": null,
+  "code_license": null,
+  "content_license": null,
+  "transfer_offer": "open_source_only",
+  "asking_price": null,
+  "price_source_url": null,
+  "includes": [],
+  "notes": "Search snippet only: founder says they are open-sourcing TweetFeast. Repo, license, official URL and date not verified (Indie Hackers blocked). Twitter API dependency.",
+  "sources": [
+   {
+    "url": "https://www.indiehackers.com/post/friends-come-warm-yourselves-by-the-flaming-wreckage-of-my-micro-saas-93d393b07f",
+    "type": "forum",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ },
+ {
+  "name": "Smart home starter website (Flippa #14460008)",
+  "url": "https://flippa.com/fr/14460008-smart-home-starter-website-with-interactive-budget-calculator-ecosystem-quiz-source-code",
+  "category": "cheap_sale",
+  "past_operation": "Newly built smart-home niche starter site with budget calculator and quiz.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "for_sale",
+  "status_source_url": "https://flippa.com/fr/14460008-smart-home-starter-website-with-interactive-budget-calculator-ecosystem-quiz-source-code",
+  "status_date": null,
+  "repo_url": null,
+  "code_license": null,
+  "content_license": null,
+  "transfer_offer": "for_sale",
+  "asking_price": "USD 300",
+  "price_source_url": "https://flippa.com/fr/14460008-smart-home-starter-website-with-interactive-budget-calculator-ecosystem-quiz-source-code",
+  "includes": [],
+  "notes": "Starter site (~5 months old), no proven traction. Price/status from search-result summary only; listing page not fetched (marketplace scraping prohibited). Flippa does not vet listings under $50,000.",
+  "sources": [
+   {
+    "url": "https://flippa.com/fr/14460008-smart-home-starter-website-with-interactive-budget-calculator-ecosystem-quiz-source-code",
+    "type": "listing",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ },
+ {
+  "name": "Parenting niche starter website (Flippa #13911164)",
+  "url": "https://flippa.com/13911164-starter-website-in-the-parenting-niche-clean-design-blog-content-included-beginner-friendly-website",
+  "category": "cheap_sale",
+  "past_operation": "New parenting-niche blog starter site with content.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "for_sale",
+  "status_source_url": "https://flippa.com/13911164-starter-website-in-the-parenting-niche-clean-design-blog-content-included-beginner-friendly-website",
+  "status_date": null,
+  "repo_url": null,
+  "code_license": null,
+  "content_license": null,
+  "transfer_offer": "for_sale",
+  "asking_price": "USD 300",
+  "price_source_url": "https://flippa.com/13911164-starter-website-in-the-parenting-niche-clean-design-blog-content-included-beginner-friendly-website",
+  "includes": [],
+  "notes": "Starter site (~1 month old), marked as price reduction; no traction. Price/status from search-result summary only; listing page not fetched (marketplace scraping prohibited). Flippa does not vet listings under $50,000.",
+  "sources": [
+   {
+    "url": "https://flippa.com/13911164-starter-website-in-the-parenting-niche-clean-design-blog-content-included-beginner-friendly-website",
+    "type": "listing",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ },
+ {
+  "name": "Backyard chicken starter website (Flippa #13692932)",
+  "url": "https://flippa.com/13692932-starter-website-in-the-backyard-chicken-niche-clean-design-blog-content-included",
+  "category": "cheap_sale",
+  "past_operation": "New backyard-chicken niche blog starter site with content.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "for_sale",
+  "status_source_url": "https://flippa.com/13692932-starter-website-in-the-backyard-chicken-niche-clean-design-blog-content-included",
+  "status_date": null,
+  "repo_url": null,
+  "code_license": null,
+  "content_license": null,
+  "transfer_offer": "for_sale",
+  "asking_price": "USD 250",
+  "price_source_url": "https://flippa.com/13692932-starter-website-in-the-backyard-chicken-niche-clean-design-blog-content-included",
+  "includes": [],
+  "notes": "Starter site (~5 months old); no traction. Price/status from search-result summary only; listing page not fetched (marketplace scraping prohibited). Flippa does not vet listings under $50,000.",
+  "sources": [
+   {
+    "url": "https://flippa.com/13692932-starter-website-in-the-backyard-chicken-niche-clean-design-blog-content-included",
+    "type": "listing",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ },
+ {
+  "name": "Beginner-friendly low-competition niche site (Flippa #10889375)",
+  "url": "https://flippa.com/10889375-beginner-friendly-super-low-competitive-niche-with-high-volume-niche",
+  "category": "cheap_sale",
+  "past_operation": "Niche starter website auction.",
+  "operating_period": null,
+  "past_traction": [],
+  "status": "for_sale",
+  "status_source_url": "https://flippa.com/10889375-beginner-friendly-super-low-competitive-niche-with-high-volume-niche",
+  "status_date": null,
+  "repo_url": null,
+  "code_license": null,
+  "content_license": null,
+  "transfer_offer": "for_sale",
+  "asking_price": "USD 1 (starting bid, no bids)",
+  "price_source_url": "https://flippa.com/10889375-beginner-friendly-super-low-competitive-niche-with-high-volume-niche",
+  "includes": [],
+  "notes": "Auction starting bid, not a final price; listing may be long expired (old ID). Price/status from search-result summary only; listing page not fetched (marketplace scraping prohibited). Flippa does not vet listings under $50,000.",
+  "sources": [
+   {
+    "url": "https://flippa.com/10889375-beginner-friendly-super-low-competitive-niche-with-high-volume-niche",
+    "type": "listing",
+    "accessed": "search_snippet"
+   }
+  ],
+  "checked_at": "2026-12-14T00:00:00Z"
+ }
+]

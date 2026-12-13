@@ -1,6 +1,6 @@
 // WEB OPPORTUNITY ATLAS CLI
 //   node --experimental-strip-types src/cli.ts <command> [--db data/atlas.db]
-// commands: init | collect github|seeds|ventures|datasets|all | verify web | rebirth domains | evaluate | report | export | ventures | status | kill on|off
+// commands: init | collect github|seeds|ventures|datasets|all | verify web | rebirth domains|sites | evaluate | report | export | ventures | status | kill on|off
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { openSqlite, migrate } from './db/sqlite.ts';
@@ -12,6 +12,7 @@ import { buildDailyReport, saveReport } from './pipeline/report.ts';
 import { importVentures } from './pipeline/ventures.ts';
 import { verifyWeb } from './pipeline/verify-web.ts';
 import { domainRebirth } from './pipeline/domain-rebirth.ts';
+import { siteRebirth } from './pipeline/site-rebirth.ts';
 import { d1AsDb, d1Http, pullFromD1, pushToD1, settleDeepDives } from './sync/d1.ts';
 import { broadcast, dailyMessage } from './core/notify.ts';
 import { candidateAnnotations, candidateDigest, candidateMarkdown, dailyFacts, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
@@ -86,7 +87,18 @@ async function main() {
       break;
     }
     case 'rebirth': {
-      if (sub !== 'domains') throw new Error('usage: rebirth domains [--limit n] [--spam-limit n]');
+      if (sub === 'sites') {
+        const status = await runJob(db, 'rebirth:sites', async (ctx) => {
+          const r = await siteRebirth(db, { archiveLimit: Number(flag('archive-limit', '40')), crawlLimit: Number(flag('crawl-limit', '10')), log: (m) => console.error(m) });
+          await ctx.log('info', JSON.stringify({ ...r, errors: r.errors.length }));
+          out({ sites: { ...r, errors: r.errors.slice(0, 20), errorCount: r.errors.length } });
+          for (const x of r.rejected) console.log(`::warning title=SITE REBIRTH seed rejected::#${x.index} ${x.error}`);
+        });
+        console.error(`job rebirth:sites -> ${status}`);
+        if (status === 'failed' || status === 'dead') process.exitCode = 1;
+        break;
+      }
+      if (sub !== 'domains') throw new Error('usage: rebirth domains [--limit n] [--spam-limit n] | rebirth sites [--archive-limit n] [--crawl-limit n]');
       const status = await runJob(db, 'rebirth:domains', async (ctx) => {
         const r = await domainRebirth(db, { limit: Number(flag('limit', '150')), spamLimit: Number(flag('spam-limit', '15')), log: (m) => console.error(m) });
         await ctx.log('info', JSON.stringify({ ...r, errors: r.errors.length }));

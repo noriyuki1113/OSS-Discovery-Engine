@@ -286,6 +286,7 @@ const ROUTES: Record<string, () => Promise<void>> = {
   '/repositories': () => listPage({ title: '有望なGitHubリポジトリ', lead: 'GitHub公式APIで取得。スター数だけで評価していません。', type: 'repository', states: Object.keys(OSS_JA) }),
   '/oss-rebirth': () => listPage({ title: '休眠OSS再生候補', lead: 'アーカイブ済み・6か月以上活動のない・メンテナー募集中のリポジトリを「再生スコア」順に表示します。本スコアは現在の需要を重視するため休眠OSSは低くなります。再生スコアは過去の利用実績・取り残された利用者・Fork可否・引き継ぎやすさで別に評価した推定値です。Forkは開発継続の手段であり、正式譲渡とは異なります。', type: 'repository', preset: { revival: '1' }, states: Object.keys(OSS_JA), sorts: [['revival', '再生スコア順']], defaultSort: 'revival' }),
   '/domain-rebirth': domainRebirthPage,
+  '/site-rebirth': siteRebirthPage,
   '/datasets': () => listPage({ title: 'オープンデータ・API', lead: '商用利用・再配布・帰属表示の条件を個別に確認してください。', type: 'dataset' }),
   '/portfolio': portfolioPage,
   '/evolution': evolutionPage,
@@ -563,7 +564,7 @@ async function comparePage() {
 }
 
 function menuPage() {
-  const items: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/radar', '世界の注目事業', '技術スカウト'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/acquisitions', '買収・譲渡候補', 'DIGITAL TREASURE'], ['/domains', 'ドメイン', '中古・期限切れ'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS再生', 'OSS REBIRTH'], ['/domain-rebirth', 'ドメイン再生', 'DOMAIN REBIRTH'], ['/datasets', 'オープンデータ', 'DATA DISCOVERY'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/evolution', '改善提案', 'BUSINESS EVOLUTION'], ['/reports', 'レポート', '日次・週次・月次'], ['/candidates', '検討候補以上', 'CANDIDATES'], ['/automation', '自動化の状況', '日次実行・再調査'], ['/approvals', '承認待ち', '承認ゲート'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ'], ['/compare', '候補比較', '最大4件']];
+  const items: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/radar', '世界の注目事業', '技術スカウト'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/acquisitions', '買収・譲渡候補', 'DIGITAL TREASURE'], ['/domains', 'ドメイン', '中古・期限切れ'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS再生', 'OSS REBIRTH'], ['/domain-rebirth', 'ドメイン再生', 'DOMAIN REBIRTH'], ['/site-rebirth', 'サイト再生', 'FULL WEBSITE REBIRTH'], ['/datasets', 'オープンデータ', 'DATA DISCOVERY'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/evolution', '改善提案', 'BUSINESS EVOLUTION'], ['/reports', 'レポート', '日次・週次・月次'], ['/candidates', '検討候補以上', 'CANDIDATES'], ['/automation', '自動化の状況', '日次実行・再調査'], ['/approvals', '承認待ち', '承認ゲート'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ'], ['/compare', '候補比較', '最大4件']];
   render(h('h1', {}, 'メニュー'), h('nav', { class: 'menu-grid', 'aria-label': '全ページ' }, items.map(([href, l, s]) => link(href, l, h('small', {}, s)))));
   return Promise.resolve();
 }
@@ -716,8 +717,102 @@ function rebirthSection(id: string, r: Row, links: Row[], out: HTMLElement): HTM
   );
 }
 
+// ---------------------------------------------------------------- FULL WEBSITE REBIRTH
+const SITE_STATUS_JA: Record<string, string> = { shut_down: '運営終了', shutting_down: '終了予定', stale: '更新停止', active_oss: '運営中（コードは OSS）', active: '運営中', for_sale: '売却中', seeking_successor: '後継者募集中' };
+const SITE_CAT_JA: Record<string, string> = { shut_down_service: '運営終了したサービス', stale_site: '長期間更新なし', seeking_successor: '後継者募集', free_transfer: '無償譲渡希望', cheap_sale: '格安で売却中', oss_full_site: 'サイト全体がOSS', closed_site_code_on_github: 'サイト閉鎖・コードはGitHub' };
+const TIER_JA: Record<string, string> = { top: '最優先取得候補', deep: '詳細調査候補', low_cost: '0〜5万円', oss_full: 'サイト全体がOSS', whole_site: 'サイト全体を取得可', excluded: '対象外', all: 'すべて' };
+const TIER_TARGET: Record<string, number> = { whole_site: 100, low_cost: 30, oss_full: 50, deep: 20, top: 5 };
+const OFFER_JA: Record<string, string> = { free: '無償譲渡の申し出', for_sale: '売却中', seeking_maintainer: '後継者・メンテナー募集', open_source_only: 'コードのみ公開（OSS）', none: '譲渡の申し出なし', unknown: '取得経路未確認' };
+const OBT_JA: Record<string, string> = { yes: '取得可', conditional: '条件付き', no: '取得不可', unknown: '未確認' };
+const RES_JA: Record<string, string> = { full: '復元可能', partial: '一部', none: '復元不可', unknown: '未確認' };
+const REUSE_JA: Record<string, string> = { allowed: '再利用可', permission_required: '許諾が必要', prohibited: '再利用不可', unknown: '未確認' };
+const okClass = (x: string) => (x === 'yes' || x === 'full' || x === 'allowed' ? 'good' : x === 'no' || x === 'none' || x === 'prohibited' ? 'bad' : 'warn');
+interface SiteComp { key: string; label: string; obtainable: string; method: string; rights: string; cost: string; restorable: string; restoreBasis: string; reuse: string; reuseTarget: boolean }
+interface SiteCostJ { acquisitionJpyMin: number | null; acquisitionJpyMax: number | null; basis: string; rebuild: string; rebuildJpy: string }
+const yenRange = (c: SiteCostJ | null) => (!c || c.acquisitionJpyMax == null ? '取得費用 未確認' : c.acquisitionJpyMin === c.acquisitionJpyMax ? `取得 約${c.acquisitionJpyMax.toLocaleString()}円` : `取得 約${(c.acquisitionJpyMin ?? 0).toLocaleString()}〜${c.acquisitionJpyMax.toLocaleString()}円`);
+const SITE_RULE = '復元可能性（技術的に残っているか）と法的な再利用可能性（使ってよいか）は別々に判断します。権利者の許諾または適切なライセンスが確認できた資産だけを復元・再利用の対象にします。Wayback 等に保存されていても再利用の権利はありません。';
+
+async function siteRebirthPage() {
+  const sp = new URLSearchParams(location.search);
+  const tier = sp.get('tier') ?? 'top';
+  const d = await api<{ tier: string; total: number; items: Row[]; tierCounts: Record<string, number>; categories: Array<{ category: string; n: number }>; all: { n: number; seeds: number; excluded: number } }>(`/api/site-rebirth?tier=${encodeURIComponent(tier)}&limit=100`);
+  const tab = (v: string) => link(`/site-rebirth?tier=${v}`, h('span', { class: `chip ${d.tier === v ? 'good' : ''}`, 'aria-current': d.tier === v ? 'page' : null }, `${TIER_JA[v]}${v in TIER_TARGET ? ` ${d.tierCounts[v] ?? 0}` : ''}`));
+  render(
+    h('h1', {}, 'サイト再生'),
+    h('p', { class: 'lead' }, '過去に価値を生み出した Web 事業そのものを、権利を確認したうえで適法に継承し、現代の技術で作り直すための候補です。ドメイン・コード・記事・画像・DB・商標・運営資料・実績を、資産ごとに取得可否・方法・権利・費用で判定します。'),
+    h('p', { class: 'notice' }, SITE_RULE, ' 購入・外部連絡・譲渡交渉・第三者のコード実行・復元サイトの公開は承認制で、ATLAS は自動では行いません。予算（0〜5万円）は検索条件で、購入の承認ではありません。'),
+    h('div', { class: 'card small' }, h('b', {}, '目標件数に対する実数（水増しなし）'),
+      h('table', { class: 'kv-table' }, h('tbody', {}, ['whole_site', 'low_cost', 'oss_full', 'deep', 'top'].map((t) => h('tr', {}, h('th', {}, TIER_JA[t]!), h('td', {}, `${d.tierCounts[t] ?? 0}件 / 目標 ${t === 'top' ? '最大' : ''}${TIER_TARGET[t]}件`))))),
+      h('p', { class: 'muted' }, `登録候補 ${d.all.n}件（調査で出典を確認した候補 ${d.all.seeds ?? 0}件）・対象外 ${d.all.excluded ?? 0}件。分類: ${d.categories.map((c) => `${SITE_CAT_JA[c.category] ?? c.category} ${c.n}`).join('、') || 'なし'}`)),
+    h('div', { class: 'chips', style: 'margin:10px 0' }, ...['top', 'deep', 'low_cost', 'oss_full', 'whole_site', 'all', 'excluded'].map(tab)),
+    h('p', { class: 'small muted' }, `${d.total}件`),
+    d.items.length
+      ? h('ul', { class: 'list' }, d.items.map((r) => {
+          const cost = JSON.parse(String(r.cost ?? 'null')) as SiteCostJ | null;
+          const tiers = JSON.parse(String(r.tiers ?? '[]')) as string[];
+          return h('li', { class: 'card item' },
+            h('div', {},
+              link(`/asset/${r.id}`, h('span', { class: 'title' }, str(r.name))),
+              h('div', { class: 'sub' }, `${SITE_CAT_JA[String(r.category)] ?? str(r.category)} ・ ${OFFER_JA[String(r.transfer_offer)] ?? ''} ・ ${yenRange(cost)}`),
+              h('div', { class: 'chips' }, ...tiers.map((t) => h('span', { class: `chip ${t === 'top' ? 'good' : ''}` }, TIER_JA[t] ?? t))),
+              h('div', { class: 'sub' }, `復元: ${str(r.restorability)} ／ 権利: ${str(r.legal_reuse)}`),
+              r.excluded ? h('div', { class: 'sub' }, `対象外: ${r.excluded}`) : null),
+            h('div', { class: `score ${r.score == null ? 'held' : Number(r.score) >= 70 ? 'top' : Number(r.score) >= 50 ? 'candidate' : 'watch'}`, 'aria-label': r.score == null ? '再生スコアなし' : `再生スコア ${r.score}点` }, r.score == null ? '—' : String(r.score), h('small', {}, '再生')));
+        }))
+      : h('p', { class: 'card small muted' }, '該当なし'),
+  );
+}
+
+function siteSection(id: string, s: Row, out: HTMLElement): HTMLElement {
+  const comps = JSON.parse(String(s.components ?? '[]')) as SiteComp[];
+  const parts = JSON.parse(String(s.parts ?? '[]')) as Array<{ label: string; max: number; points: number; reason: string }>;
+  const cost = JSON.parse(String(s.cost ?? 'null')) as SiteCostJ | null;
+  const tiers = JSON.parse(String(s.tiers ?? '[]')) as string[];
+  const facts = JSON.parse(String(s.facts ?? '{}')) as { legalRisk?: string | null; riskNote?: string | null; pastOperation?: string; period?: string; status?: string; statusSourceUrl?: string; traction?: Array<{ metric: string; value: string; claim_type: string; source_url: string }>; notes?: string; sources?: Array<{ url: string; type: string; accessed?: string }> };
+  const kind = h('select', { id: 'site-request-kind' }, [['negotiate', '譲渡交渉'], ['contact', '運営者・権利者への連絡'], ['purchase', '購入'], ['run_code', '第三者のコードの実行（隔離環境）'], ['publish', '再生したサイトの公開']].map(([k, l]) => h('option', { value: k }, l))) as HTMLSelectElement;
+  const run = async (body: Record<string, unknown>, title: string) => {
+    try {
+      const x = await api<{ output: string }>(`/api/assets/${id}/action`, body);
+      out.replaceChildren(h('h3', { class: 'outreach-title' }, title), copyable(x.output));
+      out.querySelector('.outreach-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) { toast(String(err)); }
+  };
+  return h('section', { class: 'rebirth site-rebirth' },
+    h('h2', {}, 'サイト再生（FULL WEBSITE REBIRTH）'),
+    h('p', { class: 'notice' }, SITE_RULE),
+    h('div', { class: 'card' },
+      h('div', { class: 'chips' }, h('span', { class: 'chip' }, SITE_CAT_JA[String(s.category)] ?? str(s.category)), h('span', { class: 'chip' }, OFFER_JA[String(s.transfer_offer)] ?? ''), ...tiers.map((t) => h('span', { class: `chip ${t === 'top' ? 'good' : ''}` }, TIER_JA[t] ?? t))),
+      facts.legalRisk ? h('p', { class: 'small' }, h('span', { class: `chip ${facts.legalRisk === 'high' ? 'bad' : 'warn'}` }, facts.legalRisk === 'high' ? '規約・法的リスク: 高' : '規約・法的リスク: 中'), ' ', str(facts.riskNote), facts.legalRisk === 'high' ? '（詳細調査・最優先の対象外）' : '（最優先の対象外）') : null,
+      h('p', { class: 'small' }, `過去の運営: ${facts.pastOperation ?? '未確認'}${facts.period ? `（${facts.period}）` : ''}`),
+      h('p', { class: 'small' }, '現状: ', SITE_STATUS_JA[String(facts.status)] ?? str(facts.status), facts.statusSourceUrl ? [' — ', ext(facts.statusSourceUrl, '出典')] : null),
+      h('p', { class: 'small' }, '過去実績: ', facts.traction?.length ? facts.traction.map((t, i) => [i ? ' ／ ' : '', `${t.metric} ${t.value}（${CLAIM_JA[t.claim_type] ?? t.claim_type}）`, ' ', ext(t.source_url, '出典')]) : '公開された数値なし'),
+      h('p', { class: 'small' }, `${yenRange(cost)}${cost ? `（${cost.basis}）` : ''}`),
+      cost ? h('p', { class: 'small' }, `再生費用（推定）: ${cost.rebuild} — ${cost.rebuildJpy}`) : null,
+      h('p', { class: 'small' }, h('b', {}, '復元可能性（技術）: '), str(s.restorability)),
+      h('p', { class: 'small' }, h('b', {}, '法的な再利用可能性: '), str(s.legal_reuse)),
+      s.score != null ? h('p', {}, h('b', {}, `再生スコア ${s.score}/100`), h('span', { class: 'small muted' }, '（推定値。成功確率ではありません）')) : s.excluded ? h('p', { class: 'small' }, h('b', {}, '対象外: '), String(s.excluded)) : null),
+    h('h3', {}, '資産ごとの判定'),
+    h('div', { class: 'card' }, h('table', { class: 'stack site-comps' },
+      h('thead', {}, h('tr', {}, ...['資産', '取得', '方法', '権利', '費用', '復元', '再利用'].map((x) => h('th', { scope: 'col' }, x)))),
+      h('tbody', {}, comps.map((c) => h('tr', {},
+        h('td', {}, c.label),
+        h('td', { 'data-label': '取得' }, h('span', { class: `chip ${okClass(c.obtainable)}` }, OBT_JA[c.obtainable] ?? c.obtainable)),
+        h('td', { 'data-label': '方法', class: 'small wide' }, c.method),
+        h('td', { 'data-label': '権利', class: 'small wide' }, c.rights),
+        h('td', { 'data-label': '費用', class: 'small' }, c.cost),
+        h('td', { 'data-label': '復元', class: 'small wide' }, h('span', { class: `chip ${okClass(c.restorable)}` }, RES_JA[c.restorable] ?? c.restorable), ' ', c.restoreBasis),
+        h('td', { 'data-label': '再利用' }, h('span', { class: `chip ${okClass(c.reuse)}` }, REUSE_JA[c.reuse] ?? c.reuse), c.reuseTarget ? h('span', { class: 'chip good' }, '再利用の対象') : null)))))),
+    parts.length ? h('div', { class: 'card' }, parts.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label), h('b', {}, `${c.points}/${c.max}`), h('div', { class: 'bar', role: 'img', 'aria-label': `${c.label} ${c.points}/${c.max}` }, h('i', { style: `width:${Math.round((c.points / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason)))) : null,
+    facts.notes ? h('p', { class: 'small muted' }, `調査メモ: ${facts.notes}`) : null,
+    facts.sources?.length ? h('details', { class: 'card small' }, h('summary', {}, `出典（${facts.sources.length}件）`), h('ul', {}, facts.sources.map((x) => h('li', {}, ext(x.url, x.url.replace(/^https?:\/\//, '').slice(0, 70)), ` — ${x.type}${x.accessed === 'search_snippet' ? '（検索結果の抜粋のみ・本文未確認）' : x.accessed === 'fetched' ? '（本文を確認）' : ''}`)))) : null,
+    h('div', { class: 'actions', style: 'margin:10px 0' }, h('button', { type: 'button', onclick: () => run({ action: 'gen_site_plan' }, '再生計画ドラフト') }, '再生計画を作る')),
+    h('div', { class: 'card small' }, h('b', {}, '承認依頼を作る'), h('p', { class: 'muted' }, '依頼を作るだけで、購入・交渉・連絡・コード実行・公開は行いません。承認後もオーナーご自身で手続きします。'),
+      h('div', { class: 'actions' }, h('label', { for: 'site-request-kind' }, '内容'), kind, h('button', { type: 'button', onclick: () => run({ action: 'request_site_approval', kind: kind.value }, '承認依頼') }, '承認依頼を作成'))),
+  );
+}
+
 async function passportPage(id: string) {
-  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[]; outreach?: Array<[string, string]>; rebirth?: Row | null; links?: Row[] }>(`/api/assets/${encodeURIComponent(id)}`);
+  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[]; outreach?: Array<[string, string]>; rebirth?: Row | null; links?: Row[]; site?: Row | null }>(`/api/assets/${encodeURIComponent(id)}`);
   const a = p.asset;
   const e = p.evaluations[0];
   const bd = e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ label: string; points: number | null; max: number; reason: string; basis: string }>; measuredScore: number; unmeasuredWeight: number; revival?: { score: number | null; excluded: string | null; parts: Array<{ label: string; max: number; points: number; reason: string }>; notes: string[] } }) : null;
@@ -749,6 +844,7 @@ async function passportPage(id: string) {
     p.outreach?.length ? outreachForm(id, p.outreach, out) : null,
     out,
     p.rebirth ? rebirthSection(id, p.rebirth, p.links ?? [], out) : null,
+    p.site ? siteSection(id, p.site, out) : null,
     !p.rebirth && p.links?.length ? h('section', {}, h('h2', {}, '関連するドメイン・サイト'), h('ul', { class: 'small' }, p.links.map((l) => h('li', {}, link(`/asset/${l.id}`, str(l.name)), ` — ${LINK_JA[String(l.relation)] ?? str(l.relation)}`, l.verified ? h('span', { class: 'chip good' }, '相互リンク確認済み') : null)))) : null,
     bd ? h('section', {}, h('h2', {}, `評価内訳（${str(e?.rubric)}・実測 ${bd.measuredScore}点・未確認配点 ${bd.unmeasuredWeight}点）`), h('p', { class: 'small muted' }, 'スコアは成功確率ではありません。「推定」は代理指標・ルールに基づく値です。'),
       h('div', { class: 'card' }, bd.criteria.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label, ' ', h('span', { class: 'chip' }, c.basis === 'measured' ? '実測' : c.basis === 'heuristic' ? '推定' : '未確認')), h('b', {}, c.points == null ? '未確認' : `${c.points}/${c.max}`), h('div', { class: `bar ${c.points == null ? 'null' : ''}`, role: 'img', 'aria-label': `${c.label} ${c.points ?? 0}/${c.max}` }, h('i', { style: `width:${Math.round(((c.points ?? 0) / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason))))) : null,

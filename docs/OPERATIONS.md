@@ -8,6 +8,7 @@ npm run atlas -- init                    # DBの作成とマイグレーショ�
 GITHUB_TOKEN=<任意> npm run atlas -- collect github --mode git --max-enrich 300   # 未補強→古い順のローテーション
 npm run atlas -- verify web --limit 120  # Wayback CDX（4秒間隔）+ RDAP（1.5秒間隔）。それぞれ14日以内に確認済みならスキップ、失敗した方だけ翌日再試行
 npm run atlas -- rebirth domains --limit 150  # DOMAIN REBIRTH: 休眠リポジトリの公式サイトのドメインを RDAP・Wayback で照合（docs/DOMAIN_REBIRTH.md）
+npm run atlas -- rebirth sites               # FULL WEBSITE REBIRTH: 調査シード＋ATLAS の照合、Wayback・Common Crawl の保存状況（docs/SITE_REBIRTH.md）
 npm run atlas -- collect datasets        # config/dataset-queries.json の検索（メタデータのみ）
 npm run atlas -- collect seeds           # data/seeds/*.json（検索スニペット由来＝信頼度low）
 npm run atlas -- collect ventures        # config/ventures.json（DB内の根拠資産に紐付くもののみ）

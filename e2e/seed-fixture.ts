@@ -8,6 +8,7 @@ import { importSeeds } from '../src/pipeline/import-seeds.ts';
 import { importVentures } from '../src/pipeline/ventures.ts';
 import { evaluateAll } from '../src/pipeline/evaluate.ts';
 import { domainRebirth } from '../src/pipeline/domain-rebirth.ts';
+import { siteRebirth } from '../src/pipeline/site-rebirth.ts';
 import { buildDailyReport, saveReport } from '../src/pipeline/report.ts';
 import { HttpClient } from '../src/collectors/http.ts';
 import { fakeRepo, stubFetch, b64 } from '../tests/helpers.ts';
@@ -43,6 +44,8 @@ const net = stubFetch((url) => {
 const rc = () => new HttpClient({ fetchImpl: net.fn, sleepImpl: async () => {}, maxRetries: 0, headers: {} });
 await domainRebirth(db, { http: { rdap: rc(), wayback: rc(), iana: rc(), price: rc() }, now });
 await importSeeds(db, { dir: 'data/seeds', snippetOnly: true });
+// FULL WEBSITE REBIRTH: researched seeds + cross-match; no archive requests (never write fake coverage for real sites)
+await siteRebirth(db, { http: { wayback: rc(), commoncrawl: rc() }, now, archiveLimit: 0, crawlLimit: 0 });
 await importVentures(db, 'config/ventures.json');
 await evaluateAll(db, { now });
 const rep = await buildDailyReport(db, now);

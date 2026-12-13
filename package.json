@@ -1,0 +1,45 @@
+{
+  "name": "web-opportunity-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "WEB OPPORTUNITY ATLAS — autonomous research platform that discovers, verifies and scores digital assets (web services, dormant OSS, open data, domains, acquisition leads).",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test --trace off",
+    "build:web": "node scripts/build-web.mjs",
+    "atlas": "NODE_USE_ENV_PROXY=1 node --no-warnings --experimental-strip-types src/cli.ts",
+    "collect": "npm run atlas -- collect",
+    "evaluate": "npm run atlas -- evaluate",
+    "report": "npm run atlas -- report",
+    "export": "npm run atlas -- export",
+    "serve": "NODE_USE_ENV_PROXY=1 node --no-warnings --experimental-strip-types src/server/dev-server.ts",
+    "audit:deps": "npm audit --omit=dev --audit-level=high",
+    "audit:licenses": "node --no-warnings --experimental-strip-types scripts/license-audit.ts",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "ci": "npm run typecheck && npm run lint && npm test && npm run build:web && npm run scan:secrets && npm run audit:licenses"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

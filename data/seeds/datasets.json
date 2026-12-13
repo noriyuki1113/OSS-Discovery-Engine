@@ -1,0 +1,1760 @@
+[
+  {
+    "name": "The Met Collection API / Open Access",
+    "provider": "The Metropolitan Museum of Art",
+    "url": "https://www.metmuseum.org/openaccess",
+    "api_url": "https://collectionapi.metmuseum.org/public/collection/v1/objects",
+    "domain": "culture",
+    "record_count": {
+      "value": "470,000+ artworks (GitHub dataset); API example total 471,581 objectIDs; site cites 492,000+ Open Access images",
+      "source_url": "https://github.com/metmuseum/openaccess",
+      "as_of": null
+    },
+    "formats": [
+      "JSON",
+      "CSV",
+      "JPEG"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "80 requests/second (documented request)",
+    "update_frequency": null,
+    "license": "CC0 1.0 (Open Access指定オブジェクトのみ)",
+    "license_url": "https://www.metmuseum.org/policies/terms-and-conditions",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "混在ライセンス: CC0はOpen Accessアイコン付きの作品の画像・データのみ。非OA作品の画像は権利留保。APIは一般Terms and Conditions(商標・免責条項等)に従う。CSVはGit LFS配布、PR不可・修正はメール。件数は出典で異なる。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "isPublicDomain=trueの高解像度画像を形・文様の参照素材として取り込み可能",
+      "other": "色・形状メタデータ抽出の学習/検索素材"
+    },
+    "new_business_idea": "CC0作品のみを対象にした『形・文様で探す』横断検索とプリント/素材販売(CC0範囲内)",
+    "sources": [
+      {
+        "url": "https://www.metmuseum.org/policies/terms-and-conditions",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.metmuseum.org/perspectives/met-collection-api-2",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://github.com/metmuseum/openaccess",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.metmuseum.org/openaccess",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Smithsonian Open Access API",
+    "provider": "Smithsonian Institution",
+    "url": "https://www.si.edu/openaccess",
+    "api_url": "https://api.si.edu/openaccess/api/v1.0/",
+    "domain": "culture",
+    "record_count": {
+      "value": "2.8 million CC0 images at Feb 2020 launch (current count not confirmed)",
+      "source_url": "https://www.si.edu/newsdesk/releases/smithsonian-releases-28-million-free-images-broader-public-use",
+      "as_of": "2020-02"
+    },
+    "formats": [
+      "JSON",
+      "JPG",
+      "TIFF",
+      "glTF",
+      "glb",
+      "OBJ",
+      "IIIF manifest",
+      "TXT"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": "api.data.govの既定は1,000 requests/hour/key (Smithsonian固有値は未確認); DEMO_KEYは30/hour, 50/day per IP",
+    "update_frequency": "GitHub/AWSデータは週次更新(weekly)",
+    "license": "CC0 1.0 (CC0指定アセットのみ)",
+    "license_url": "https://www.si.edu/openaccess",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "混在ライセンス: CC0指定のアセットのみ自由利用。非CC0アイテムの商用利用は事前の書面許可が必要。CC0は著作権のみに適用され、肖像権等の他の権利は残り得るとFAQで注意。メタデータ1,700万件超はサードパーティミラー(Source Cooperative)の記載で、資産なしレコードを含む。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "2D/3DのCC0資料を形・素材アーカイブに統合可能",
+      "other": "AWS Open Data(s3)経由でのバルク取得"
+    },
+    "new_business_idea": "CC0 3Dモデルを用いた教育用3Dプリント教材・形状比較ギャラリー",
+    "sources": [
+      {
+        "url": "https://www.si.edu/openaccess/devtools",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://dashboard.si.edu/openaccess/faq",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://api.data.gov/docs/developer-manual",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://registry.opendata.aws/smithsonian-open-access",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.si.edu/newsdesk/releases/smithsonian-releases-28-million-free-images-broader-public-use",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Smithsonian 3D Digitization",
+    "provider": "Smithsonian Institution (Digitization Program Office)",
+    "url": "https://3d.si.edu/explore",
+    "api_url": null,
+    "domain": "3d",
+    "record_count": {
+      "value": "3,565 CC0 models + 396 'usage conditions apply' (explore page snapshot; another snapshot shows 3,583 CC0)",
+      "source_url": "https://3d.si.edu/explore",
+      "as_of": null
+    },
+    "formats": [
+      "glTF",
+      "glb",
+      "OBJ",
+      "Voyager scene"
+    ],
+    "has_api": false,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "CC0 1.0 (CC0表示のモデルのみ)",
+    "license_url": "https://www.si.edu/openaccess",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "混在: 'usage conditions apply'のモデルはCC0ではなく、商用利用は書面許可が必要。専用APIは未確認(Open Access API経由で3Dファイル提供との記載あり)。件数はスナップショットにより変動。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "立体形状アーカイブの中核素材(CC0 3D)",
+      "other": "3Dビューア/ARコンテンツ"
+    },
+    "new_business_idea": "CC0 3D文化財を使った『かたち』比較・AR鑑賞アプリ",
+    "sources": [
+      {
+        "url": "https://3d.si.edu/explore",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://digitalproduction.com/2020/03/04/open-access-mehr-als-2000-3d-modelle/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.si.edu/openaccess/updates/21st-century-diffusion",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Art Institute of Chicago API",
+    "provider": "Art Institute of Chicago",
+    "url": "https://api.artic.edu/docs",
+    "api_url": "https://api.artic.edu/api/v1/artworks",
+    "domain": "culture",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "IIIF images"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "60 requests/minute per IP (第三者カタログ記載; 公式ドキュメントでは未確認)",
+    "update_frequency": null,
+    "license": "CC0 1.0 (データ・CC0表示画像); 一部の記述テキストはCC BY 4.0との第三者記載あり(未確認)",
+    "license_url": "https://www.artic.edu/terms",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "混在: 'CC0 Public Domain Designation'表示の画像/データのみ自由利用。非CC0画像はArt Resource経由で申請。is_public_domain=trueでフィルタ可能。説明文/場所データがCC BYかは公式で要確認。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "IIIFで高解像度画像を埋め込み可能、is_public_domainフィルタでCC0のみ表示",
+      "other": "IIIFビューア連携"
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://api.artic.edu/docs",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.artic.edu/terms",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.artic.edu/open-access/open-access-images",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://providers.apis.io/providers/art-institute-of-chicago/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Rijksmuseum Data Services (Linked Open Data APIs)",
+    "provider": "Rijksmuseum",
+    "url": "https://data.rijksmuseum.nl/docs/",
+    "api_url": "https://data.rijksmuseum.nl/docs/api",
+    "domain": "culture",
+    "record_count": null,
+    "formats": [
+      "JSON-LD (Linked Art)",
+      "EDM",
+      "IIIF"
+    ],
+    "has_api": true,
+    "auth": "unknown",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "CC0 1.0",
+    "license_url": "https://www.rijksmuseum.nl/en/data/policy",
+    "commercial_use": "allowed",
+    "redistribution": "allowed",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "データポリシーで著作権・データベース権をCC0で放棄と記載。旧API(キー必要だった旧Collection API)は非推奨となり新LOD APIへ移行中。一部古いページは『一部ライセンス下』と記載しているため、作品ごとの権利表示は要確認(依頼にある混在注意点)。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "Linked Art形式でオランダ美術の形・装飾データを取得可能",
+      "other": "Europeana経由でも取得可"
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.rijksmuseum.nl/en/data/policy",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://data.rijksmuseum.nl/docs/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://data.overheid.nl/en/dataset/rijksmuseum-api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Cleveland Museum of Art Open Access API",
+    "provider": "Cleveland Museum of Art",
+    "url": "https://www.clevelandart.org/open-access-api",
+    "api_url": "https://openaccess-api.clevelandart.org/api/artworks/",
+    "domain": "culture",
+    "record_count": {
+      "value": "61,000+ CC0 metadata records",
+      "source_url": "https://www.clevelandart.org/open-access-api",
+      "as_of": null
+    },
+    "formats": [
+      "JSON",
+      "CSV"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "CC0 1.0 (Open Access/CC0表示作品のみ)",
+    "license_url": "https://clevelandart.org/terms-and-conditions",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "?cc0=1でCC0作品に絞り込み可能。非CC0コンテンツは販売禁止(規約)。API/ドキュメントは'work in progress'、データは'as is'。GitHub(ClevelandMuseumArt/openaccess)にJSON/CSVあり。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "キー不要で取得容易、CC0フィルタ付き",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.clevelandart.org/open-access-api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://openaccess-api.clevelandart.org",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://clevelandart.org/terms-and-conditions",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/ClevelandMuseumArt/openaccess/master/README.md",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Europeana APIs",
+    "provider": "Europeana Foundation",
+    "url": "https://europeana.atlassian.net/wiki/spaces/EF/pages/2360508417/API+FAQ",
+    "api_url": "https://api.europeana.eu/",
+    "domain": "culture",
+    "record_count": {
+      "value": "60,000,000+ items; 3,500+ data providers",
+      "source_url": "https://europeana.eu/en/dataspace-culturalheritage",
+      "as_of": null
+    },
+    "formats": [
+      "JSON",
+      "JSON-LD",
+      "EDM/RDF",
+      "IIIF"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "メタデータ: CC0 1.0 / デジタルオブジェクト: 各レコードのrights statement(14種)",
+    "license_url": "https://europeana.eu/en/rights/terms-of-use",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "二層構造: APIのメタデータはCC0だが、画像等のオブジェクトはedm:rightsのrights statementに従う(プレビューも同様)。APIキーは1ソフトウェアにつき1つ、共有には同意が必要。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "rightsでフィルタしCC0/PDMのみ取り込む横断ソース",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://europeana.eu/en/rights/terms-of-use",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.europeana.eu/portal/en/rights/metadata.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://europeana.atlassian.net/wiki/spaces/EF/pages/2360508417/API+FAQ",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://europeana.eu/en/dataspace-culturalheritage",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Wikidata",
+    "provider": "Wikimedia Foundation / Wikidata community",
+    "url": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+    "api_url": "https://query.wikidata.org/sparql",
+    "domain": "other",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "RDF",
+      "SPARQL results",
+      "dumps"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "WDQS: クエリ60秒タイムアウト、1クライアント(UA+IP)あたり60秒の処理時間/60秒、エラークエリ30/分",
+    "update_frequency": null,
+    "license": "CC0 1.0 (構造化データ)",
+    "license_url": null,
+    "commercial_use": "allowed",
+    "redistribution": "allowed",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "学術論文系アイテムは別エンドポイント(query-scholarly.wikidata.org)に分割。WDQSは過負荷時にクエリをドロップすることがある。ライセンスCC0は広く知られた方針だが本調査の検索結果では公式ページを直接確認できていない。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "OSSプロジェクトのQID・公式サイト・ライセンス・リポジトリURLの名寄せに利用",
+      "KATACHI": "作品・作者・様式の典拠(ID連携)",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/WDQS_graph_split",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Wikimedia Commons",
+    "provider": "Wikimedia Foundation",
+    "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "api_url": "https://commons.wikimedia.org/w/api.php",
+    "domain": "culture",
+    "record_count": null,
+    "formats": [
+      "JPEG",
+      "PNG",
+      "SVG",
+      "TIFF",
+      "video",
+      "audio",
+      "JSON (API)"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "ファイルごとに異なる(CC BY, CC BY-SA, CC0, Public Domain等の自由ライセンスのみ)",
+    "license_url": "https://commons.wikimedia.org/wiki/Commons:Licensing",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "非営利限定ライセンスは受け入れない方針のため全ファイル商用可だが、CC BY/BY-SAは帰属・継承条件あり。imageinfo+extmetadataでライセンス/作者取得可能だが帰属情報が不完全なファイルも多い。Attribution APIはベータ。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "ファイルごとのライセンスを自動取得して表示する前提で素材補完",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/Commons:Licensing",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.mediawiki.org/wiki/Attribution_API",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Library of Congress loc.gov JSON/YAML API",
+    "provider": "Library of Congress",
+    "url": "https://www.loc.gov/apis/",
+    "api_url": "https://www.loc.gov/apis/json-and-yaml/",
+    "domain": "culture",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "YAML"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "20 requests/minute (超過で1時間ブロック); /storage-services/ は150/分。高負荷時は閾値以下でも429/CAPTCHAの可能性",
+    "update_frequency": null,
+    "license": "アイテムごとに異なる(本調査で一括ライセンスは未確認)",
+    "license_url": null,
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "レート制限は公式ページで明記。権利・再利用条件は検索結果から確認できず、各アイテムのrights情報の確認が必要。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "米国の版画・写真等の参照(権利はアイテム単位で確認)",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.loc.gov/apis/json-and-yaml/working-within-limits/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://loc.gov/apis",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Internet Archive APIs (Advanced Search / Metadata)",
+    "provider": "Internet Archive",
+    "url": "https://archive.org/developers/",
+    "api_url": "https://archive.org/advancedsearch.php",
+    "domain": "other",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "XML",
+      "CSV"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "アイテムごとに異なる(licenseurlフィールド); サイト全体はTerms of Use",
+    "license_url": "https://help.archive.org/help/rights/",
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "利用者は自己責任で非侵害を確保する必要あり(Terms)。API固有のレート制限・規約は本調査では見つからず。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "古いソフトウェア/ドキュメントのアーカイブ参照",
+      "KATACHI": "licenseurlがCC/PDのアイテムのみ取り込み候補",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://archive.org/developers/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://help.archive.org/help/rights/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://archive.org/developers/metadata-schema/index.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "ジャパンサーチ (Japan Search)",
+    "provider": "国立国会図書館(内閣府知的財産戦略推進事務局と連携)",
+    "url": "https://jpsearch.go.jp/",
+    "api_url": null,
+    "domain": "culture",
+    "record_count": {
+      "value": "メタデータ約3,200万件、連携データベース319、つなぎ役70機関(2026年8月1日時点)",
+      "source_url": "https://www.cas.go.jp/jp/seisakukaigi/titeki2/forum/2026/archivefes_shiryo2.pdf",
+      "as_of": "2026-08-01"
+    },
+    "formats": [
+      "JSON (簡易Web API)",
+      "RDF/SPARQL (利活用スキーマ)"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "メタデータ: 原則CC0 1.0 (著作物性があるものはCC BYも可、DBごとに個別条件あり) / デジタルコンテンツ: 個別の二次利用条件",
+    "license_url": "https://jpsearch.go.jp/",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "原則CC0だが民間機関等はDBごとに独自条件を設定可能。CC0でも出典明記をサイトポリシーで依頼。API提供範囲は連携機関がメタデータ項目単位で設定するため、APIで取れない項目がある。サムネイルは機関サーバへのURL参照。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "日本の文化財・デザイン資料を横断取得する最重要ソース。二次利用条件でフィルタ",
+      "other": ""
+    },
+    "new_business_idea": "ジャパンサーチの二次利用可(CC0/CC BY/PDM)画像のみを集めた『日本のかたち』テーマ別キュレーション",
+    "sources": [
+      {
+        "url": "https://www.kantei.go.jp/jp/singi/titeki2/forum/2022/2_02.pdf",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://kantei.go.jp/jp/singi/titeki2/forum/2024/301.pdf",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.cas.go.jp/jp/seisakukaigi/titeki2/forum/2026/archivefes_shiryo2.pdf",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://jpsearch.go.jp/static/pdf/cooperation/renkei_simple_20201124.pdf",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "ColBase (国立文化財機構所蔵品統合検索システム)",
+    "provider": "独立行政法人国立文化財機構",
+    "url": "https://colbase.nich.go.jp/",
+    "api_url": null,
+    "domain": "culture",
+    "record_count": null,
+    "formats": [
+      "JPEG"
+    ],
+    "has_api": false,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "ColBase利用規約(具体的なライセンス名は本調査で未確認)",
+    "license_url": null,
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "東京文化財研究所等は『利用規約に従えば追加許可なく二次利用可』と案内、京都国立博物館は『申請不要で利用できる画像もある』と記載。全画像が対象ではない可能性。公開APIは未確認。PDL1.0適用かは未確認(NDLの規約と混同注意)。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "国宝・重文を含む国立博物館所蔵品の画像。規約確認後に取り込み",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.tobunken.go.jp/joho/english/library/application/application_image.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.kyohaku.go.jp/jp/assets/application/pct/pct-guideline.pdf",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.jstage.jst.go.jp/article/jsda/10/1/10_e1/_article/-char/en",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "国立国会図書館サーチ API",
+    "provider": "国立国会図書館",
+    "url": "https://ndlsearch.ndl.go.jp/en/help/api",
+    "api_url": null,
+    "domain": "culture",
+    "record_count": null,
+    "formats": [
+      "XML",
+      "JSON",
+      "RSS"
+    ],
+    "has_api": true,
+    "auth": "unknown",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "NDL作成データはPDL1.0準拠; 第三者作成メタデータ・書影(JPRO)は別ルール",
+    "license_url": "https://www.ndl.go.jp/jp/sitepolicy/terms.html",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "API利用申請フォームに営利/非営利区分あり(一般企業は無償サービスでも営利を選択)。データプロバイダごとにAPI提供対象・権利が異なる。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "日本語技術書の書誌情報(OSS関連書籍)の紹介",
+      "KATACHI": "デザイン・工芸書の書誌リンク",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://form2.ndl.go.jp/form/pub/ndl07/api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.ndl.go.jp/jp/sitepolicy/terms.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://ndlsearch.ndl.go.jp/help/api/provider",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Poly Haven (HDRI / Textures / Models)",
+    "provider": "Poly Haven",
+    "url": "https://polyhaven.com/license",
+    "api_url": "https://api.polyhaven.com",
+    "domain": "3d",
+    "record_count": null,
+    "formats": [
+      "HDR/EXR",
+      "PNG/JPG textures",
+      "glTF",
+      "blend",
+      "fbx"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "User-Agent必須(未設定は将来ブロック)",
+    "update_frequency": null,
+    "license": "アセット: CC0 1.0 / 公開API: 別途API Terms",
+    "license_url": "https://polyhaven.com/license",
+    "commercial_use": "allowed",
+    "redistribution": "allowed",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "アセット自体はCC0。ただしAPIの商用利用条件は情報源で矛盾: API紹介ページは『商用利用はカスタムライセンス(通常スポンサー)』、GitHub README/法人ページは『商用含め無料、ライブAPI利用時は\"Powered by Poly Haven\"表記』。API Terms原文で要確認。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "3D表示用の環境光(HDRI)・素材テクスチャ",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://polyhaven.com/license",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://polyhaven.com/our-api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://github.com/Poly-Haven/Public-API",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://polyhaven.com/corporate",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Sketchfab Data API v3 / Download API",
+    "provider": "Sketchfab (Epic Games)",
+    "url": "https://sketchfab.com/developers/data-api/v3",
+    "api_url": "https://api.sketchfab.com/v3/search",
+    "domain": "3d",
+    "record_count": null,
+    "formats": [
+      "glTF",
+      "USDZ",
+      "JSON"
+    ],
+    "has_api": true,
+    "auth": "oauth",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "モデルごと(CC BY, CC BY-SA, CC0, Sketchfab Standard等) + Sketchfab API Agreement",
+    "license_url": "https://sketchfab.com/developers/terms",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "license=cc0で絞り込み可能(スラッグは第三者OpenAPIミラーで確認、公式で要確認)。ダウンロードAPIはエンドユーザーのSketchfabログインが必要。無料モデルのStandard LicenseはCCではない。生成AI利用制限の方針あり。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "文化遺産CC0 3Dの補完(機関アカウント)",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://sketchfab.com/developers/terms",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://sketchfab.com/developers/download-api/guidelines",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://sketchfab.com/blogs/community/sketchfab-launches-public-domain-dedication-for-3d-cultural-heritage",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://apis.io/apis/sketchfab/sketchfab-data-api/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Google Fonts Developer API",
+    "provider": "Google",
+    "url": "https://developers.google.com/fonts/docs/developer_api",
+    "api_url": "https://www.googleapis.com/webfonts/v1/webfonts",
+    "domain": "design",
+    "record_count": null,
+    "formats": [
+      "JSON (metadata)",
+      "TTF/WOFF2 (fonts)"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "フォント: SIL Open Font License 1.1 (一部Apache 2.0/Ubuntu Font License)",
+    "license_url": "https://developers.google.com/fonts/faq",
+    "commercial_use": "allowed",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": false,
+    "cost": "free",
+    "quality_notes": "Developer APIはメタデータのみ。フォントは商用製品で利用可。再配布はOFL条件(フォント単体販売不可、同ライセンスで配布)。ファミリーごとにライセンスファイルを確認。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "日本語フォントOSS比較ページのデータ源",
+      "KATACHI": "形・文字のデザイン資料",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://developers.google.com/fonts/faq",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://developers.google.com/fonts/docs/developer_api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://googlefonts.github.io/gf-guide/license-file",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "GitHub REST API",
+    "provider": "GitHub",
+    "url": "https://docs.github.com/en/rest",
+    "api_url": "https://api.github.com",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON"
+    ],
+    "has_api": true,
+    "auth": "oauth",
+    "rate_limit": "未認証: 60 requests/hour per IP; GITHUB_TOKEN: 1,000/hour/repo; 認証時はより高い上限(個人トークン5,000/hは公式ページで本調査未確認) + セカンダリ制限",
+    "update_frequency": null,
+    "license": "GitHub Terms of Service (API利用条件); リポジトリ内容は各リポジトリのライセンス",
+    "license_url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "スター数・リリース・最終コミット等の鮮度指標の一次ソース。2025年5月に未認証レート制限の更新あり。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "各OSS代替のスター数・最終リリース日・Issue活動を自動更新",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://github.blog/changelog/2025-05-08-updated-rate-limits-for-unauthenticated-requests/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Libraries.io API",
+    "provider": "Tidelift",
+    "url": "https://libraries.io/api",
+    "api_url": "https://libraries.io/api/",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": "60 requests/minute (第三者ラッパー記載; 公式未確認)",
+    "update_frequency": null,
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://docs.libraries.io/data.html",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "データは『スクレイプされ検証・修正されていない』と明記。検証済みライセンスデータはTidelift有料サブスクリプション。SA(継承)条件に注意。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "パッケージ依存関係・代替候補の補助データ",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://docs.libraries.io/data.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://pypi.org/project/pybraries/0.1.1",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://support.tidelift.com/hc/en-us/articles/29549173761556-Understanding-the-difference-between-data-from-Libraries-io-and-The-Tidelift-Subscription",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "ecosyste.ms APIs",
+    "provider": "Ecosyste.ms",
+    "url": "https://ecosyste.ms/api",
+    "api_url": "https://packages.ecosyste.ms/api/v1/",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON (OpenAPI 3.0.1)"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "料金ページに300/1,000/5,000 requests/hourの階層(対応関係は抽出不明瞭); polite pool(メール付与)あり",
+    "update_frequency": null,
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://ecosyste.ms/api",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "freemium",
+    "quality_notes": "商用ユーザー向けに高レートの有料プランあり。polite poolはメールアドレス必要。SA継承条件に注意。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "パッケージ/リポジトリ/依存関係/資金調達情報を横断取得しOSS比較指標に",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://ecosyste.ms/api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://ecosyste.ms/pricing",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://docs.ecosyste.ms/docs/usage/commercial/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://blog.ecosyste.ms/2025/09/01/rate-limiting-the-right-way.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "deps.dev (Open Source Insights) API / BigQuery",
+    "provider": "Google",
+    "url": "https://docs.deps.dev/",
+    "api_url": "https://api.deps.dev/v3/",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON (API)",
+      "BigQuery tables"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "deps.dev生成データ: CC BY 4.0; API利用: Google API Terms of Service",
+    "license_url": "https://github.com/google/deps.dev",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "APIデータのキャッシュは明示的に許可。上流レジストリ由来メタデータのライセンスが同一かは未確認。BigQueryはGoogle Cloud Public Dataset(クエリ料金はBigQuery側)。OpenSSF Scorecard等のセキュリティシグナルを含む。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "依存関係・ライセンス・Scorecardを各OSSページに表示",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://docs.deps.dev/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://github.com/google/deps.dev",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://docs.deps.dev/bigquery/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://blog.deps.dev/api/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "OSV.dev",
+    "provider": "Google (OpenSSF)",
+    "url": "https://osv.dev/",
+    "api_url": "https://api.osv.dev/v1/query",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON (OSV schema)",
+      "GCS bulk export"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": "継続的に集約・エクスポート",
+    "license": "ソースごとに異なる(GitHub Advisory/PyPI/Go/OSS-Fuzz: CC BY 4.0、RustSec/GSD: CC0 1.0、Rocky/Alma: BSD/MIT等、一部変換データは明記なし)",
+    "license_url": "https://google.github.io/osv.dev/data",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "単一ライセンスではないため再配布時はソース別に帰属表示が必要。バルクはgs://osv-vulnerabilities。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "各OSSの既知脆弱性件数・最新アドバイザリ表示",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://google.github.io/osv.dev/data",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://osv.dev/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Software Heritage API",
+    "provider": "Software Heritage (Inria / UNESCO)",
+    "url": "https://docs.softwareheritage.org/devel/getting-started/api.html",
+    "api_url": "https://archive.softwareheritage.org/api/1/",
+    "domain": "software",
+    "record_count": {
+      "value": "グラフ200億ノード超(メタデータのみ約1.2TB)",
+      "source_url": "https://docs.softwareheritage.org/user/using_data/",
+      "as_of": null
+    },
+    "formats": [
+      "JSON"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "時間あたり上限(X-RateLimit-Limitヘッダ; 例示値60と120で情報源が不一致)、認証で増加",
+    "update_frequency": null,
+    "license": "Software Heritage API Terms of Use (アーカイブされたコードは各ライセンス)",
+    "license_url": "https://mirror.softwareheritage.enea.it/legal/api",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "prohibited",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "クオータ回避は規約違反で恒久BANの可能性。アーカイブの大部分の抽出は不可(大量利用はミラー推奨)。redistributionは『大規模抽出』に関しprohibitedと判定、個別コードは各ライセンス。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "OSSの永続アーカイブ有無(SWHID)表示",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://mirror.softwareheritage.enea.it/legal/api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://mirror.softwareheritage.enea.it/legal/access",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://docs.softwareheritage.org/user/using_data/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "npm public registry API",
+    "provider": "npm, Inc. (GitHub)",
+    "url": "https://docs.npmjs.com/policies/crawlers",
+    "api_url": "https://registry.npmjs.org/",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "tarball"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "2017年ブログ: 月500万リクエストまでが許容範囲; 超過時HTTP 429",
+    "update_frequency": null,
+    "license": "npm Open-Source Terms (パッケージは各ライセンス)",
+    "license_url": "https://docs.npmjs.com/policies/open-source-terms",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "Public APIでのレジストリデータ複製は規約で許可。CouchDBレプリケーションによるメタデータ全量コピーは許容、ウェブサイトの高速クロールは制限/BAN対象。レート値は古い情報。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "JS系OSSのDL数・バージョン鮮度",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://docs.npmjs.com/policies/open-source-terms",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://docs.npmjs.com/policies/crawlers",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://blog.npmjs.org/post/164799520460/api-rate-limiting-rolling-out",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "PyPI JSON API / BigQuery datasets",
+    "provider": "Python Software Foundation",
+    "url": "https://docs.pypi.org/api/",
+    "api_url": "https://pypi.org/pypi/{project}/json",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "RSS",
+      "BigQuery tables"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "エッジでのレート制限は現状なし(公式); XML-RPCは劣化時に制限",
+    "update_frequency": null,
+    "license": "BigQueryテーブル: 'Creative Commons License'(版は未確認); パッケージは各ライセンス",
+    "license_url": "https://docs.pypi.org/api/bigquery/",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "BigQueryデータのCCバージョンが不明確。BigQuery利用はGoogle側の料金(無料枠あり)。無責任な利用者はBAN可能。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "Python系OSSのDL数・リリース鮮度",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://docs.pypi.org/api/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://docs.pypi.org/api/bigquery/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://apis.io/rate-limits/pypi/pypi-rate-limits/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Open Hub (Ohloh) API",
+    "provider": "Black Duck Software",
+    "url": "https://github.com/blackducksoftware/ohloh_api",
+    "api_url": "https://www.openhub.net/",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "XML"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": "1,000 requests/API key/day (初期値として記載)",
+    "update_frequency": null,
+    "license": "Open Hub API Terms of Use (論文での引用・openhub.netへのリンクを要請)",
+    "license_url": "https://github.com/blackducksoftware/ohloh_api",
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "1ユーザー最大5アプリ登録。商用利用可否は規約原文未確認。データ更新が停滞している指摘もあるため鮮度要確認(本調査では未検証)。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "コード行数・コントリビュータ数・言語構成の補助指標",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://github.com/blackducksoftware/ohloh_api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://apis.io/providers/ohloh/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "SPDX License List data",
+    "provider": "SPDX (Linux Foundation)",
+    "url": "https://spdx.org/licenses/",
+    "api_url": "https://github.com/spdx/license-list-data",
+    "domain": "software",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "XML",
+      "RDF",
+      "HTML",
+      "text"
+    ],
+    "has_api": false,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": "SPDX License Listのバージョンごとにタグ付け(vX.Y.Z)",
+    "license": "未確認(リポジトリのLICENSEファイルを本調査で確認できず)",
+    "license_url": null,
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "licenses.json/exceptions.jsonで全ライセンスの識別子・OSI承認・FSF Free等を取得可能。license-list-XMLから自動生成。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "ライセンス表記の正規化(SPDX ID)と『商用利用可/コピーレフト』バッジ",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://github.com/spdx/license-list-XML",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/5bf6d9610255540bfbee6890765a616042bf1e11/README.md",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "e-Stat API (政府統計の総合窓口)",
+    "provider": "独立行政法人統計センター / 総務省統計局",
+    "url": "https://www.e-stat.go.jp/api/",
+    "api_url": "https://api.e-stat.go.jp/rest/3.0/app/json/getStatsData",
+    "domain": "government",
+    "record_count": null,
+    "formats": [
+      "XML",
+      "JSON",
+      "CSV"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "e-Stat利用規約に準拠(政府標準利用規約系; API機能利用規約あり)",
+    "license_url": "https://www.e-stat.go.jp/api/agreement/index",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "アプリケーションIDはユーザ登録後に発行、第三者譲渡不可。FAQで商用利用可と明記、アプリ公開時はクレジット表示が必要。予告なく停止・仕様変更あり。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "国内のソフトウェア業/IT投資統計で市場文脈を補強",
+      "KATACHI": "工芸・文化関連統計",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.e-stat.go.jp/api/agreement/index",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.e-stat.go.jp/api/api-dev/faq",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Data.gov CKAN Catalog API",
+    "provider": "U.S. General Services Administration",
+    "url": "https://data.gov/developers/apis/",
+    "api_url": "https://catalog.data.gov/api/3/action/package_search",
+    "domain": "government",
+    "record_count": null,
+    "formats": [
+      "JSON (metadata only)"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "カタログメタデータ: CC0(カタログレコード記載); 連邦データはU.S. Federal Government Data Policy; 非連邦データは個別条件",
+    "license_url": "https://catalog.data.gov/dataset/data-gov-ckan-api",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "メタデータのみ(実データは各機関)。package_listは無効、package_searchを使用。コレクションは総数で1件扱い。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": null,
+      "other": "米国オープンデータの所在発見"
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://catalog.data.gov/dataset/data-gov-ckan-api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://data.gov/user-guide/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://open.gsa.gov/api/datadotgov",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "data.europa.eu (European Data Portal) API",
+    "provider": "Publications Office of the EU",
+    "url": "https://data.europa.eu/faq/",
+    "api_url": null,
+    "domain": "government",
+    "record_count": {
+      "value": "1.8 million+ datasets analysed (2025 licence report); 400+ licences in use",
+      "source_url": "https://data.europa.eu/en/news-events/news/understanding-open-data-licensing-insights-18-million-datasets",
+      "as_of": "2025"
+    },
+    "formats": [
+      "JSON",
+      "RDF/DCAT-AP"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "データセットごと(最多はCC BY 4.0)",
+    "license_url": "https://data.europa.eu/en/licence-assistant",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "ハーベスト元のライセンスをそのまま記録。Licensing Assistantで義務/許可を絞り込み可能。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": "欧州文化系データセットの発見",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://data.europa.eu/faq/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://data.europa.eu/en/news-events/news/understanding-open-data-licensing-insights-18-million-datasets",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://data.europa.eu/en/licence-assistant",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "World Bank Indicators API",
+    "provider": "World Bank",
+    "url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api",
+    "api_url": "https://api.worldbank.org/v2/",
+    "domain": "government",
+    "record_count": {
+      "value": "nearly 16,000 time series indicators",
+      "source_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api",
+      "as_of": null
+    },
+    "formats": [
+      "JSON",
+      "XML"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": null,
+    "update_frequency": null,
+    "license": "CC BY 4.0 (別途表示のあるデータセットを除く)",
+    "license_url": "https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets",
+    "commercial_use": "allowed_with_conditions",
+    "redistribution": "allowed_with_conditions",
+    "attribution_required": true,
+    "cost": "free",
+    "quality_notes": "第三者由来データセットは独自ライセンスをメタデータに記載。APIキー不要は第三者情報(公式で要確認)。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": null,
+      "other": "国際比較の市場・教育指標"
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://datacatalog.worldbank.org/public-licenses",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "OECD Data API (SDMX)",
+    "provider": "OECD",
+    "url": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+    "api_url": "https://sdmx.oecd.org/public/rest",
+    "domain": "government",
+    "record_count": null,
+    "formats": [
+      "SDMX-ML",
+      "SDMX-JSON",
+      "CSV"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "60 data downloads/hour (キャッシュ版では20 queries/min・20 downloads/hourと記載、不一致)",
+    "update_frequency": null,
+    "license": "OECD Terms and Conditions (データセット単位で追加制限の可能性)",
+    "license_url": "https://www.oecd.org/termsandconditions/",
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "APIは無料、OECD規約の受諾が条件。API向けCC BY 4.0は本調査で確認できず。2026年に一部大規模データセットでクエリパラメータ制限導入。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": null,
+      "other": "ICT・R&D統計"
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://www.oecd.org/en/data/insights/data-explainers/2024/11/Api-best-practices-and-recommendations.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.oecd.org/en/data/insights/data-explainers/2026/03/Restricted-API-parameter.html",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "OpenAlex API",
+    "provider": "OurResearch",
+    "url": "https://developers.openalex.org/",
+    "api_url": "https://api.openalex.org/",
+    "domain": "science",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "snapshot"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": "日次予算制: キーなし$0.10/日、無料キーで$1/日(超過は前払い購入)、毎日UTC0時リセット、超過でHTTP 429",
+    "update_frequency": null,
+    "license": "未確認(本調査の検索結果ではCC0を直接確認できず)",
+    "license_url": null,
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "freemium",
+    "quality_notes": "2026年2月からAPIキー必須化と利用量ベース課金に移行。旧来の10万クレジット/日の記述は古い。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "OSSに関する論文引用数(学術的影響)",
+      "KATACHI": "デザイン・文化財研究文献リンク",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://help.openalex.org/access/pricing/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://developers.openalex.org/api-reference/authentication",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://groups.google.com/g/openalex-users/c/rI1GIAySpVQ",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Zenodo REST API",
+    "provider": "CERN / OpenAIRE",
+    "url": "https://developers.zenodo.org/",
+    "api_url": "https://zenodo.org/api/records",
+    "domain": "science",
+    "record_count": null,
+    "formats": [
+      "JSON",
+      "DataCite XML"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "2026年1月27日から検索APIに新レート制限(具体値は未確認); 認証で上限増(第三者記載)",
+    "update_frequency": null,
+    "license": "レコードごと(メタデータのライセンスは本調査で未確認)",
+    "license_url": null,
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "free",
+    "quality_notes": "ソフトウェアのDOI付きリリース(GitHub連携)が多い。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "OSSのDOI付きリリース・引用情報",
+      "KATACHI": "",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://blog.zenodo.org/2025/11/25/2025-11-14-search-api-updates/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://blog.zenodo.org/2026/01/28/2026-01-28-improvements-and-support-expectations/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://developers.zenodo.org/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Crossref REST API",
+    "provider": "Crossref",
+    "url": "https://crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/",
+    "api_url": "https://api.crossref.org/works",
+    "domain": "science",
+    "record_count": null,
+    "formats": [
+      "JSON"
+    ],
+    "has_api": true,
+    "auth": "none",
+    "rate_limit": "Public: DOI単体5 req/s・一覧1 req/s・同時1; Polite(mailto付与): 10 req/s・3 req/s・同時3 (2025年12月改定)",
+    "update_frequency": null,
+    "license": "未確認(本調査でメタデータのライセンス文言を確認できず)",
+    "license_url": null,
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "freemium",
+    "quality_notes": "メールアドレス単位でレート制限。有料Plusプールあり。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": null,
+      "KATACHI": null,
+      "other": "論文DOIメタデータ"
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://crossref.org/blog/announcing-changes-to-rest-api-rate-limits/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Hugging Face Hub Datasets",
+    "provider": "Hugging Face",
+    "url": "https://huggingface.co/docs/hub/rate-limits",
+    "api_url": "https://huggingface.co/api/datasets",
+    "domain": "other",
+    "record_count": null,
+    "formats": [
+      "Parquet",
+      "JSON",
+      "CSV",
+      "Arrow"
+    ],
+    "has_api": true,
+    "auth": "api_key",
+    "rate_limit": "5分固定ウィンドウ: 匿名500 API req/IP、Free 1,000、PRO 2,500、Team 3,000 (2025年9月時点)",
+    "update_frequency": null,
+    "license": "データセットごと(データセットカードに記載)",
+    "license_url": null,
+    "commercial_use": "unclear",
+    "redistribution": "unclear",
+    "attribution_required": null,
+    "cost": "freemium",
+    "quality_notes": "ライセンスは各データセット次第で混在。認証はアクセストークン(Bearer)。 [調査制約: Firecrawlクレジット切れ・直接フェッチ不可のため、検索エンジン結果(公式ページのスニペット含む)に基づく。採用前に公式規約ページの直接確認が必要]",
+    "synergy": {
+      "OSSALT": "OSS AIモデル/データセットの代替比較",
+      "KATACHI": "文化財画像データセットの発見",
+      "other": ""
+    },
+    "new_business_idea": null,
+    "sources": [
+      {
+        "url": "https://huggingface.co/docs/hub/rate-limits",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  }
+]

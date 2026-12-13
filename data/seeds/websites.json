@@ -1,0 +1,2069 @@
+[
+  {
+    "name": "AlternativeTo",
+    "url": "https://alternativeto.net/",
+    "operator": "27 Kilobyte AB (Stockholm, Sweden); created by Markus Olausson and Ola Johansson",
+    "launched": "2009-03-11",
+    "market": "Global software users looking for alternatives to apps across Windows, Mac, Linux, web and mobile",
+    "category": "directory",
+    "features": [
+      "Crowdsourced alternatives: users suggest and vote on alternatives",
+      "Covers desktop, web and mobile apps; passed 100,000 listed apps in 2021 (operator post)",
+      "Software news section"
+    ],
+    "uniqueness": "One of the oldest crowdsourced 'X alternative to Y' directories; ranking driven by user votes rather than editors.",
+    "revenue_model": [
+      "ads",
+      "donation"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "SaaSHub",
+      "OpenAlternative",
+      "Slant",
+      "G2"
+    ],
+    "success_factors": [
+      "(analysis) Owns the long-tail '<app> alternatives' search query pattern for 17+ years",
+      "(analysis) User-generated listings scale content with a tiny team",
+      "(analysis) Ad-funded free model keeps the barrier to contribution at zero"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: copy the '<commercial app> の代替' page pattern and let Japanese users vote on alternatives, which AlternativeTo does not localize",
+      "OSSALT: add a lightweight supporter/donation option (AlternativeTo accepts financial support via Stripe) alongside ads"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/AlternativeTo",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://blog.alternativeto.net/posts/happy-10th-anniversary-alternativeto",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://alternativeto.net/news/2021/8/alternativeto-now-lists-over-100-000-apps-this-wouldn-t-be-possible-without-you-",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://alternativeto.net/privacy",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "OpenAlternative",
+    "url": "https://openalternative.co/",
+    "operator": "Piotr Kulpinski (solo founder, Krakow, Poland)",
+    "launched": null,
+    "market": "Developers and businesses seeking open-source alternatives to proprietary SaaS",
+    "category": "directory",
+    "features": [
+      "Curated directory of open-source alternatives to commercial software",
+      "Paid featured listings and sponsorship/ad slots",
+      "Founder also sells Dirstarter, a directory-site boilerplate built from the same codebase"
+    ],
+    "uniqueness": "Narrow positioning (OSS alternatives only) plus a productized spin-off (boilerplate) monetizing the builder audience.",
+    "revenue_model": [
+      "sponsorship",
+      "ads",
+      "digital_product"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "AlternativeTo",
+      "LibHunt",
+      "SaaSHub",
+      "selfh.st"
+    ],
+    "success_factors": [
+      "(analysis) Launched via Twitter, Product Hunt and a #1 Hacker News post",
+      "(analysis) Build-in-public revenue reporting drives founder brand and boilerplate sales",
+      "(analysis) Sponsorship/ads income reportedly larger than featured listings"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: this is the closest global analogue; replicate its sponsor-slot + featured-listing price ladder in JPY for Japanese SaaS vendors",
+      "OSSALT: package the OSSALT site engine as a Japanese directory boilerplate (Dirstarter-style) for other Japanese niche directory builders",
+      "OSSALT: publish a yearly revenue/traffic report in Japanese to build trust and inbound sponsors"
+    ],
+    "financial_claims": [
+      {
+        "metric": "revenue",
+        "value": "$57,361 gross revenue in 2025 (across his side projects year-in-review)",
+        "currency": "USD",
+        "as_of": "2025",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/post/79k-from-side-projects-in-2025-my-year-in-review-e145b2fa95",
+        "quote": "$57,361 in gross revenue"
+      },
+      {
+        "metric": "MRR",
+        "value": "~$6,500 MRR",
+        "currency": "USD",
+        "as_of": "2026-03",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://dirstarter.com/blog/openalternative-case-study",
+        "quote": "around $6,500 in monthly recurring revenue"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/post/79k-from-side-projects-in-2025-my-year-in-review-e145b2fa95",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://dirstarter.com/blog/openalternative-case-study",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.starterstory.com/openalternative-breakdown",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "StackShare",
+    "url": "https://stackshare.io/",
+    "operator": "FOSSA (acquired August 2024); founded by Yonas Beshawred",
+    "launched": null,
+    "market": "Developers and engineering teams researching what tools companies use",
+    "category": "community",
+    "features": [
+      "Company tech-stack profiles",
+      "Tool comparisons and developer decisions",
+      "Free community kept running after acquisition; StackShare Enterprise sunset"
+    ],
+    "uniqueness": "Crowd-sourced 'who uses what' tech-stack graph; its data was the asset an OSS-compliance company bought.",
+    "revenue_model": [
+      "enterprise",
+      "ads"
+    ],
+    "pricing": null,
+    "traffic_estimate": {
+      "value": "800,000 monthly active users (pre-acquisition)",
+      "basis": "Founder statement to TechCrunch",
+      "source_url": "https://techcrunch.com/2024/08/01/open-source-startup-fossa-is-buying-stackshare-a-site-used-by-1-5-million-developers/",
+      "claim_type": "reported_by_operator"
+    },
+    "tech_stack": [],
+    "competitors": [
+      "G2",
+      "AlternativeTo",
+      "BuiltWith"
+    ],
+    "success_factors": [
+      "(analysis) Network-effect data (stacks submitted by companies) became a strategic asset for an acquirer",
+      "(analysis) Exit path: sale to adjacent dev-tools company rather than standalone scale"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: collect '導入事例' (which Japanese companies use which OSS) as structured data; that dataset is what made StackShare acquirable",
+      "OSSALT: pitch the dataset to Japanese OSS support / SI vendors as a lead source"
+    ],
+    "financial_claims": [
+      {
+        "metric": "users",
+        "value": "1.5 million registered developers; 50,000+ company profiles",
+        "currency": null,
+        "as_of": "2024-08",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://techcrunch.com/2024/08/01/open-source-startup-fossa-is-buying-stackshare-a-site-used-by-1-5-million-developers/",
+        "quote": "a site used by 1.5 million developers"
+      },
+      {
+        "metric": "other",
+        "value": "Valuation estimated around $20 million (PitchBook)",
+        "currency": "USD",
+        "as_of": "2024",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://techcrunch.com/2024/08/01/open-source-startup-fossa-is-buying-stackshare-a-site-used-by-1-5-million-developers/",
+        "quote": "PitchBook estimated that StackShare's valuation was around $20 million"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://techcrunch.com/2024/08/01/open-source-startup-fossa-is-buying-stackshare-a-site-used-by-1-5-million-developers/",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://fossa.com/blog/fossa-acquires-stackshare-enhance-developer-tools-management-security/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://stackshare.io/posts/stackshare-is-now-part-of-fossa",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "LibHunt",
+    "url": "https://www.libhunt.com/",
+    "operator": "Stan Bright (founder of SaaSHub & LibHunt)",
+    "launched": null,
+    "market": "Developers comparing open-source libraries and projects",
+    "category": "directory",
+    "features": [
+      "Tracks mentions of open-source projects on Reddit, Hacker News and Dev.to",
+      "Popular / similar project lists compiled from mentions",
+      "Weekly newsletters; sponsorship placements (price on request per third-party review)"
+    ],
+    "uniqueness": "Rankings derived automatically from community mentions, so content grows without manual curation.",
+    "revenue_model": [
+      "sponsorship",
+      "ads"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "OpenAlternative",
+      "Awesome lists on GitHub",
+      "Open Hub",
+      "AlternativeTo"
+    ],
+    "success_factors": [
+      "(analysis) Automated content generation from public discussions",
+      "(analysis) Sister-site to SaaSHub, sharing operator and playbook"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: track mentions of OSS on Japanese communities (Qiita, Zenn, Hatena Bookmark) to rank OSS by Japanese buzz - a dataset LibHunt does not cover",
+      "OSSALT: weekly Japanese OSS newsletter with one sponsor slot"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.producthunt.com/p/awesome-python/libhunt-2-0",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://wikispore.wmflabs.org/wiki/TechR:LibHunt.com",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.gappsy.com/directories/libhunt/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "SaaSHub",
+    "url": "https://www.saashub.com/",
+    "operator": "Stan Bright",
+    "launched": "2014",
+    "market": "Buyers comparing SaaS and software alternatives; SaaS vendors seeking exposure",
+    "category": "directory",
+    "features": [
+      "User-submitted software listings",
+      "Alternatives pages",
+      "Paid featured listings for vendors"
+    ],
+    "uniqueness": "Solo-run alternatives directory monetized mainly through recurring paid featured listings.",
+    "revenue_model": [
+      "subscription",
+      "ads"
+    ],
+    "pricing": "Featured listing reported at $130/month for new customers (third-party write-up; earlier $99/month)",
+    "traffic_estimate": {
+      "value": "530k monthly page-views",
+      "basis": "Founder's Indie Hackers revenue update (circa late 2020)",
+      "source_url": "https://www.indiehackers.com/product/saashub/-MLWicCddF0VqFmG8JQd",
+      "claim_type": "reported_by_operator"
+    },
+    "tech_stack": [],
+    "competitors": [
+      "AlternativeTo",
+      "G2",
+      "Capterra",
+      "OpenAlternative"
+    ],
+    "success_factors": [
+      "(analysis) Recurring featured-listing revenue from vendors rather than one-off fees",
+      "(analysis) Long-term persistence (since 2014) compounding SEO"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: sell monthly '注目掲載' subscriptions to Japanese SaaS/OSS-support vendors instead of one-off listing fees",
+      "OSSALT: grandfather early sponsors' prices (SaaSHub kept old customers on old price) to reduce churn"
+    ],
+    "financial_claims": [
+      {
+        "metric": "revenue",
+        "value": "$2,376 monthly revenue",
+        "currency": "USD",
+        "as_of": "2020 (approx.)",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/product/saashub/-MLWicCddF0VqFmG8JQd",
+        "quote": "$2,376 - 25% growth"
+      },
+      {
+        "metric": "revenue",
+        "value": "~$10k/month estimated (approx. 108 featured listings)",
+        "currency": "USD",
+        "as_of": "2023",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://www.indiehackers.com/post/two-directory-sites-making-10-000-monthly-9e10c20aac",
+        "quote": "So, the total is still hovering around $10k/m"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/product/saashub/-MLWicCddF0VqFmG8JQd",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/two-directory-sites-making-10-000-monthly-9e10c20aac",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.producthunt.com/products/saas-hub/makers",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Open Hub (formerly Ohloh)",
+    "url": "https://openhub.net/",
+    "operator": "Black Duck",
+    "launched": "Ohloh acquired by Black Duck in 2010; renamed Open Hub 2014-07-18",
+    "market": "Developers, researchers and OSS foundations tracking open-source project activity",
+    "category": "database",
+    "features": [
+      "Index of open-source projects, contributors and lines of code",
+      "Free REST API",
+      "Data licensed CC BY 3.0 since 2012"
+    ],
+    "uniqueness": "Long-running OSS project metrics database kept alive by a security/compliance vendor as a data and lead source.",
+    "revenue_model": [
+      "api",
+      "enterprise"
+    ],
+    "pricing": "API free (per Open Hub API documentation)",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "LibHunt",
+      "GitHub",
+      "OSS Insight",
+      "deps.dev"
+    ],
+    "success_factors": [
+      "(analysis) Corporate owner treats it as a strategic data asset rather than a profit centre",
+      "(analysis) Open data license + API encourage citations and backlinks"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: show per-OSS health metrics (commits, contributors) pulled from public APIs to differentiate from pure listing directories",
+      "OSSALT: license OSSALT's own curated metadata under CC BY to earn citations from Japanese tech media"
+    ],
+    "financial_claims": [
+      {
+        "metric": "sale_price",
+        "value": "About $2.6 million (purchase of Ohloh.net from Geek.net)",
+        "currency": "USD",
+        "as_of": "2010",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://www.infoworld.com/article/2292886/black-duck-buys-ohloh-net-open-source-project-site.html",
+        "quote": "Purchased for about $2.6 million from Geek.net"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/Open_Hub",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.infoworld.com/article/2292886/black-duck-buys-ohloh-net-open-source-project-site.html",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://github.com/blackducksoftware/ohloh_api",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "selfh.st",
+    "url": "https://selfh.st/",
+    "operator": "Ethan Sholly (independent publication)",
+    "launched": null,
+    "market": "Self-hosting enthusiasts and homelab users",
+    "category": "media",
+    "features": [
+      "Weekly newsletter (renamed Self-Host Weekly, April 2025)",
+      "Self-hosted software directory",
+      "Icon collection",
+      "Podcast",
+      "Paid membership perks introduced August 2025"
+    ],
+    "uniqueness": "Newsletter + directory + podcast around one tight niche, with explicit sponsor-disclosure policy.",
+    "revenue_model": [
+      "sponsorship",
+      "donation",
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "awesome-selfhosted (GitHub)",
+      "OpenAlternative",
+      "AlternativeTo"
+    ],
+    "success_factors": [
+      "(analysis) Combines recurring media (newsletter) with an evergreen directory",
+      "(analysis) Multiple small revenue lines: sponsors, donations, Patreon, membership"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: add a Japanese weekly 'セルフホスト/OSS 週報' newsletter; directory tiles can carry sponsor labels like selfh.st",
+      "OSSALT: offer VPS/hosting providers (e.g., Japanese VPS companies) 'deploy this OSS' CTAs on listings as a sponsor product"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://selfh.st/sponsor/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://selfh.st/about/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://selfh.st/post/2025-08-08-introducing-member-perks/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Europeana",
+    "url": "https://www.europeana.eu/",
+    "operator": "Europeana Foundation (Dutch law); funded by the EU and member states",
+    "launched": "2008-11-20 (prototype)",
+    "market": "Public, researchers, educators and creative reusers of European cultural heritage",
+    "category": "archive",
+    "features": [
+      "Aggregated digitised items from thousands of European institutions (>62 million objects per French Ministry of Culture page)",
+      "Free APIs with a free key",
+      "Editorial stories and galleries"
+    ],
+    "uniqueness": "Pan-European aggregator: does not hold collections itself but normalizes metadata from 4,500+ institutions.",
+    "revenue_model": [
+      "donation"
+    ],
+    "pricing": "APIs free with a free API key",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Google Arts & Culture",
+      "Digital Public Library of America",
+      "Wikimedia Commons"
+    ],
+    "success_factors": [
+      "(analysis) Public funding removes need for monetization",
+      "(analysis) Metadata standards + API make it infrastructure for others"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: use the Europeana API to pull public-domain design artifacts and write Japanese-language curated stories around them",
+      "KATACHI: position as a 'Japanese-language lens' on global archives rather than holding originals"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/Europeana",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://ec.europa.eu/information_society/doc/library/memo-europeana.pdf",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.culture.gouv.fr/thematiques/innovation-numerique/europeana-un-acces-au-patrimoine-culturel-numerique-de-toute-l-europe",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.europeana.eu/es/apis",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://hadea.ec.europa.eu/news/cef-highlight-month-digitisation-cultural-heritage-2024-09-19_en",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Google Arts & Culture",
+    "url": "https://artsandculture.google.com/",
+    "operator": "Google",
+    "launched": "2011-02-01 (as Google Art Project, 17 museums)",
+    "market": "General public, students and museum partners worldwide",
+    "category": "archive",
+    "features": [
+      "Gigapixel artwork images",
+      "Street View museum walk-throughs",
+      "1,500+ partner institutions in 70+ countries (Google blog)"
+    ],
+    "uniqueness": "Big-tech platform turning partner collections into high-resolution, interactive experiences.",
+    "revenue_model": [
+      "unknown"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Europeana",
+      "Wikimedia Commons",
+      "Are.na"
+    ],
+    "success_factors": [
+      "(analysis) Technology (gigapixel, Street View) as the hook for institutional partnerships"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: build interactive features (zoomable images, timelines) on niche Japanese design artifacts Google A&C does not cover in depth",
+      "KATACHI: partner with small Japanese regional museums/archives too small to be prioritized by Google"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://historyofinformation.com/detail.php?entryid=3227",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://blog.google/outreach-initiatives/arts-culture/new-ways-experience-met-google-arts-culture",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.sfmoma.org/press-release/sfmoma-joins-google-and-global-museum-partners-to/",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Coolors",
+    "url": "https://coolors.co/",
+    "operator": "Coolors srl (Italy); app credited to Fabrizio Bianchi",
+    "launched": null,
+    "market": "Designers, developers and creators needing color palettes",
+    "category": "design_tool",
+    "features": [
+      "Palette generator",
+      "Mobile app (iOS)",
+      "Pro subscription"
+    ],
+    "uniqueness": "Single-purpose, fast palette tool that turned a utility into a cross-platform freemium subscription.",
+    "revenue_model": [
+      "freemium",
+      "subscription"
+    ],
+    "pricing": "App Store in-app purchases: Coolors Pro Monthly EUR 4.99, Yearly EUR 35.99 (App Store listing)",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Adobe Color",
+      "Khroma",
+      "Lospec",
+      "Paletton"
+    ],
+    "success_factors": [
+      "(analysis) Extremely focused UX on one task",
+      "(analysis) Freemium with cheap Pro tier across web and mobile"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: build a palette generator seeded from traditional Japanese colors (伝統色) and archive artworks - a niche Coolors does not own",
+      "New venture: freemium design micro-tool with JPY pricing and export to Figma/CSS"
+    ],
+    "financial_claims": [
+      {
+        "metric": "revenue",
+        "value": "~$10K monthly app revenue (estimate)",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "third_party_estimate",
+        "source_url": "https://adapty.io/paywall-library/coolors/",
+        "quote": "roughly $10K in monthly revenue"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://apps.apple.com/app/coolors/id956480678",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://adapty.io/paywall-library/coolors/",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Cosmos",
+    "url": "https://www.cosmos.so/",
+    "operator": "Cosmos (founders Andy McCune, Luca Marra)",
+    "launched": "Created 2021 as side project; public app launched 2023 (sources differ)",
+    "market": "Creatives collecting visual inspiration; positioned as Pinterest alternative",
+    "category": "design_tool",
+    "features": [
+      "Visual bookmarking/collections",
+      "Web, iOS and Android PWA",
+      "Free tier + Premium"
+    ],
+    "uniqueness": "Ad-free, aesthetic-first visual discovery for creatives with attribution features.",
+    "revenue_model": [
+      "freemium",
+      "subscription"
+    ],
+    "pricing": "Premium $8/month (per cosmos.so, via search result)",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Pinterest",
+      "Are.na",
+      "Savee",
+      "Milanote"
+    ],
+    "success_factors": [
+      "(analysis) Strong taste/curation identity attracts designers dissatisfied with Pinterest",
+      "(analysis) Founder credibility (prior exit of Unfold to Squarespace)"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: let users save KATACHI archive items into personal collections (Cosmos-style) to drive return visits",
+      "KATACHI: attribution-first sharing of archive items as differentiation"
+    ],
+    "financial_claims": [
+      {
+        "metric": "other",
+        "value": "$15M Series A; total funding $21M",
+        "currency": "USD",
+        "as_of": "2026-01",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://pulse2.com/cosmos-15-million-series-a-closed-as-it-expands-social-discovery-and-attribution-features",
+        "quote": "$15 million Series A financing round co-led by Shine Capital and Matrix"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://pulse2.com/cosmos-15-million-series-a-closed-as-it-expands-social-discovery-and-attribution-features",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.creativebloq.com/design/social-media/what-is-cosmos-the-pinterest-alternative-for-creatives",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.cosmos.so/llms.txt",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Are.na",
+    "url": "https://www.are.na/",
+    "operator": "Are.na Inc.",
+    "launched": null,
+    "market": "Artists, designers, researchers building collaborative knowledge collections",
+    "category": "community",
+    "features": [
+      "Channels/blocks for collecting and connecting content",
+      "Premium subscription; free tier limited",
+      "Education programme",
+      "Editorial publication"
+    ],
+    "uniqueness": "Ad-free, member-funded research/curation platform with equity crowdfunding from its own users.",
+    "revenue_model": [
+      "subscription",
+      "freemium"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Pinterest",
+      "Cosmos",
+      "Notion",
+      "Pinboard"
+    ],
+    "success_factors": [
+      "(analysis) Mission and independence messaging converts users into paying members",
+      "(analysis) Community equity crowdfunding aligned users with company"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: offer a 'supporter' membership framed around independence/no ads, as Are.na does",
+      "KATACHI: consider community crowdfunding (e.g., Japanese platforms like CAMPFIRE) for archive expansion"
+    ],
+    "financial_claims": [
+      {
+        "metric": "users",
+        "value": "20,516 Premium supporters",
+        "currency": null,
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.are.na/about",
+        "quote": "20,516 people support Are.na through their Premium subscriptions"
+      },
+      {
+        "metric": "other",
+        "value": "$270,206 raised in 2018 equity crowdfunding on Republic",
+        "currency": "USD",
+        "as_of": "2018",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://republic.com/arena",
+        "quote": "$270,206 raised"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.are.na/about",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.are.na/editorial/announcing-crowdfunding-campaign",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://republic.com/arena",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "The Public Domain Review",
+    "url": "https://publicdomainreview.org/",
+    "operator": "The Public Domain Review (community interest company); co-founders Adam Green and Jonathan Gray",
+    "launched": "2011-01-01",
+    "market": "Readers interested in curious public-domain art, books and history",
+    "category": "media",
+    "features": [
+      "Curated essays and image collections from public-domain works",
+      "PDR Press print publications",
+      "Friends annual-donation membership (since 2012) with postcard packs"
+    ],
+    "uniqueness": "Editorial curation of public-domain material; sustained by reader 'Friends' rather than ads.",
+    "revenue_model": [
+      "donation",
+      "digital_product"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Europeana",
+      "Atlas Obscura",
+      "Internet Archive"
+    ],
+    "success_factors": [
+      "(analysis) Distinct editorial taste over volume",
+      "(analysis) Physical rewards (postcards, books) make donations tangible"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: run a 'Friends of KATACHI' annual membership with printed postcards of archive items mailed twice a year",
+      "KATACHI: publish themed print books/zines from public-domain Japanese design material"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/The_Public_Domain_Review",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://publicdomainreview.org/about/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://publicdomainreview.org/support/become-a-friend/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Fonts In Use",
+    "url": "https://fontsinuse.com/",
+    "operator": "Fonts In Use LLC; founded by Sam Berlow, Nick Sherman, Stephen Coles",
+    "launched": "2010",
+    "market": "Designers, typographers and type foundries",
+    "category": "archive",
+    "features": [
+      "Public archive of typography in real-world use",
+      "Community-contributed examples edited by staff",
+      "Sponsorships"
+    ],
+    "uniqueness": "Searchable archive indexed by typeface, designer and location; contributions from public, curated by experts.",
+    "revenue_model": [
+      "sponsorship"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Typewolf",
+      "Letterform Archive",
+      "Savee"
+    ],
+    "success_factors": [
+      "(analysis) Expert editorial team gives authority",
+      "(analysis) Structured taxonomy (typeface x designer x place) creates SEO long tail"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: build a 'Japanese fonts in use' archive (和文フォント使用例) - typeface x designer x medium taxonomy",
+      "KATACHI: sell sponsorships to Japanese type foundries"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://fontsinuse.com/faq",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.fontsinuse.com/about",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.fontsinuse.com/colophon/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Lospec Palette List",
+    "url": "https://lospec.com/palette-list",
+    "operator": "Lospec",
+    "launched": null,
+    "market": "Pixel artists and game developers",
+    "category": "database",
+    "features": [
+      "Database of pixel-art palettes (hardware palettes and artist-made)",
+      "Tag browsing",
+      "Patreon funding with ad-removal"
+    ],
+    "uniqueness": "Hyper-niche database for pixel art that became a reference for game developers.",
+    "revenue_model": [
+      "donation",
+      "ads"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Coolors",
+      "Adobe Color"
+    ],
+    "success_factors": [
+      "(analysis) Niche community contributions",
+      "(analysis) Patreon goal banners make funding transparent"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: a niche database of palettes extracted from Japanese prints/packaging with tags, mirroring Lospec's structure"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://lospec.com/palette-list",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Mobbin",
+    "url": "https://mobbin.com/",
+    "operator": "Mobbin (Singapore)",
+    "launched": "2018",
+    "market": "UI/UX designers and product teams",
+    "category": "database",
+    "features": [
+      "Library of real app screenshots and user flows",
+      "Pro subscription"
+    ],
+    "uniqueness": "Turned screenshot curation of shipped apps into a paid reference database.",
+    "revenue_model": [
+      "subscription",
+      "sponsorship"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Page Flows",
+      "Pttrns",
+      "Refero"
+    ],
+    "success_factors": [
+      "(analysis) Labour-intensive curation creates a moat",
+      "(analysis) Clear professional use case justifies subscription"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: a paid reference library of Japanese web/app UI and print layouts that global libraries under-cover",
+      "New venture: Japanese-market UI pattern library sold to agencies"
+    ],
+    "financial_claims": [
+      {
+        "metric": "ARR",
+        "value": "Revenue run rate ~$1M (2023, estimate)",
+        "currency": "USD",
+        "as_of": "2023",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://getlatka.com/companies/mobbin",
+        "quote": "Mobbin revenue run rate hit $1M"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://mobbin.com/about",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://getlatka.com/companies/mobbin",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.tinystartups.com/tools/mobbin",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Unsplash",
+    "url": "https://unsplash.com/",
+    "operator": "Getty Images (acquired 2021)",
+    "launched": null,
+    "market": "Creators needing free high-quality photos; brands",
+    "category": "marketplace",
+    "features": [
+      "Free photos under Unsplash License",
+      "Unsplash+ paid subscription with exclusive content",
+      "API"
+    ],
+    "uniqueness": "Free contributor-driven photo library that became acquisition target for an incumbent stock company.",
+    "revenue_model": [
+      "freemium",
+      "subscription",
+      "api"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Pexels",
+      "Pixabay",
+      "Getty Images"
+    ],
+    "success_factors": [
+      "(analysis) Free content drives massive distribution; monetization layered later (Unsplash+)"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: free-to-use archive images with attribution, plus a paid high-res/commercial tier",
+      "KATACHI: note custom license restricting competing services, as Unsplash did"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://newsroom.gettyimages.com/en/getty-images/getty-images-to-acquire-unsplash-the-preeminent-image-platform-for-global-creators",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://unsplash.com/blog/unsplash-getty",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://en.wikipedia.org/wiki/Unsplash",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Nomad List",
+    "url": "https://nomadlist.com/",
+    "operator": "Pieter Levels",
+    "launched": null,
+    "market": "Digital nomads and remote workers choosing cities",
+    "category": "database",
+    "features": [
+      "City database with cost of living, internet, safety",
+      "Paid community membership"
+    ],
+    "uniqueness": "Crowdsourced city data plus paid community, built and run by one person.",
+    "revenue_model": [
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Numbeo",
+      "Teleport"
+    ],
+    "success_factors": [
+      "(analysis) Founder audience on X/Twitter",
+      "(analysis) Data + community combination"
+    ],
+    "business_ideas_for_owner": [
+      "New venture: Japan-specific city database for remote workers (地方移住/ワーケーション) combining data and paid community"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://levels.io/nomad-list-founder",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.starterstory.com/stories/nomad-list-breakdown",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Remote OK",
+    "url": "https://remoteok.com/",
+    "operator": "Pieter Levels",
+    "launched": "2015-02-22 (Product Hunt launch)",
+    "market": "Remote job seekers and employers hiring remotely",
+    "category": "marketplace",
+    "features": [
+      "Paid job posts",
+      "Job bundles valid 24 months",
+      "Jobs API"
+    ],
+    "uniqueness": "Solo-run niche job board with demand-based pricing.",
+    "revenue_model": [
+      "marketplace"
+    ],
+    "pricing": "Job post from $299 for 30 days (remoteok.com hire page via search result)",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "We Work Remotely",
+      "Remotive",
+      "Himalayas"
+    ],
+    "success_factors": [
+      "(analysis) Niche job board with paying side (employers)",
+      "(analysis) Founder distribution"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: a niche 'OSS jobs in Japan' board with paid posts targeting companies using OSS listed on OSSALT"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://remoteok.com/hire-remotely",
+        "type": "pricing_page",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.producthunt.com/products/remotejobs/launches",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Photo AI",
+    "url": "https://photoai.com/",
+    "operator": "Pieter Levels",
+    "launched": null,
+    "market": "Consumers and creators generating AI photos of themselves",
+    "category": "micro_saas",
+    "features": [
+      "AI-generated photos from user-trained models",
+      "Subscription plans"
+    ],
+    "uniqueness": "Solo-built AI SaaS reaching six-figure monthly revenue.",
+    "revenue_model": [
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Aragon AI",
+      "HeadshotPro"
+    ],
+    "success_factors": [
+      "(analysis) Shipped early in AI wave",
+      "(analysis) Founder distribution on X"
+    ],
+    "business_ideas_for_owner": [
+      "New venture: AI-assisted tool layered on KATACHI archive (e.g., generate designs in a historical Japanese style) - test demand before building"
+    ],
+    "financial_claims": [
+      {
+        "metric": "MRR",
+        "value": "Passed $100,000 a month in revenue",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/post/tech/pieter-levels-just-passed-100-000-a-month-in-revenue-with-photoai-NToMGI3ZjwSBOfTywZnG",
+        "quote": "pieter levels just passed 100 000 a month in revenue with photoai"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/post/tech/pieter-levels-just-passed-100-000-a-month-in-revenue-with-photoai-NToMGI3ZjwSBOfTywZnG",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Plausible Analytics",
+    "url": "https://plausible.io/",
+    "operator": "Plausible Insights (two co-founders, self-funded)",
+    "launched": null,
+    "market": "Website owners wanting privacy-friendly analytics",
+    "category": "micro_saas",
+    "features": [
+      "Privacy-friendly web analytics",
+      "Open source (AGPLv3) with self-hosted edition",
+      "Gives 5% of gross revenue to environmental and OSS causes"
+    ],
+    "uniqueness": "Open-source SaaS alternative to Google Analytics that reached $1M ARR bootstrapped.",
+    "revenue_model": [
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Google Analytics",
+      "Simple Analytics",
+      "Fathom",
+      "Umami"
+    ],
+    "success_factors": [
+      "(analysis) Content marketing on privacy",
+      "(analysis) Open source builds trust; SaaS convenience monetizes"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: Plausible is a model listing - write Japanese case studies of OSS-alternative businesses to attract both users and vendors",
+      "New venture: Japanese-hosted (APPI-compliant) managed hosting of a popular AGPL OSS tool"
+    ],
+    "financial_claims": [
+      {
+        "metric": "ARR",
+        "value": "Crossed $1 million ARR",
+        "currency": "USD",
+        "as_of": "2022",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://plausible.io/about",
+        "quote": "crossed $1 million in annual recurring revenue in 2022"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://plausible.io/about",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/we-just-reached-the-1m-arr-milestone-32722fc93e",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Carrd",
+    "url": "https://carrd.co/",
+    "operator": "AJ (founder); small team",
+    "launched": "2016",
+    "market": "Individuals and small businesses needing one-page websites",
+    "category": "online_tool",
+    "features": [
+      "One-page site builder",
+      "Freemium with cheap annual Pro plan"
+    ],
+    "uniqueness": "Deliberately limited feature set and very low price point.",
+    "revenue_model": [
+      "freemium",
+      "subscription"
+    ],
+    "pricing": "Paid plan from $19/year (per secondary source; verify on carrd.co/pro)",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Wix",
+      "Squarespace",
+      "Linktree"
+    ],
+    "success_factors": [
+      "(analysis) Low price lowers upgrade friction",
+      "(analysis) Zero-marketing growth via user sites' 'Made with Carrd'"
+    ],
+    "business_ideas_for_owner": [
+      "New venture: ultra-cheap annual-priced Japanese tool (年額数千円) instead of monthly subscriptions"
+    ],
+    "financial_claims": [
+      {
+        "metric": "ARR",
+        "value": "Over $1M ARR",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/post/hi-im-aj-maker-of-carrd-and-after-2-5m-sites-1m-arr-and-a-funding-round-probably-time-for-an-ama-1b7fcf52fe",
+        "quote": "after 2.5m sites, 1m arr and a funding round"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/post/hi-im-aj-maker-of-carrd-and-after-2-5m-sites-1m-arr-and-a-funding-round-probably-time-for-an-ama-1b7fcf52fe",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/dbeoP4bDlEL3zzsivdgj",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "BuiltWith",
+    "url": "https://builtwith.com/",
+    "operator": "BuiltWith (Gary Brewer)",
+    "launched": "2007",
+    "market": "Sales/marketing teams and analysts wanting website technology data",
+    "category": "data_business",
+    "features": [
+      "Technology lookup of websites",
+      "Lead lists by technology",
+      "Sales revenue data"
+    ],
+    "uniqueness": "Crawl-derived technographic data sold as lead lists; very small team.",
+    "revenue_model": [
+      "subscription",
+      "data_license",
+      "api"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Wappalyzer",
+      "SimilarTech",
+      "StackShare"
+    ],
+    "success_factors": [
+      "(analysis) Automated data collection with high-value B2B use (sales leads)"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: crawl Japanese company websites to detect OSS usage and sell 'which Japanese companies use X' lead lists to vendors"
+    ],
+    "financial_claims": [
+      {
+        "metric": "revenue",
+        "value": "~$14M per year",
+        "currency": "USD",
+        "as_of": "2023-12",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://getlatka.com/companies/builtwith",
+        "quote": "$14M"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://blog.builtwith.com/2017/07/17/10-years-of-builtwith",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://getlatka.com/companies/builtwith",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://newsletter.pragmaticengineer.com/p/lessons-from-bootstrapped-companies",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Wordle",
+    "url": "https://www.nytimes.com/games/wordle/",
+    "operator": "The New York Times (acquired 2022); created by Josh Wardle",
+    "launched": null,
+    "market": "Casual word-game players",
+    "category": "interactive",
+    "features": [
+      "Daily single puzzle",
+      "Shareable emoji result grid"
+    ],
+    "uniqueness": "Daily-limited, socially shareable browser game that sold to a media company.",
+    "revenue_model": [
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "NYT Spelling Bee",
+      "Connections"
+    ],
+    "success_factors": [
+      "(analysis) Scarcity (one puzzle per day) + shareable results drove virality"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: daily 'guess the design/era' mini-game from archive items with a shareable result grid"
+    ],
+    "financial_claims": [
+      {
+        "metric": "sale_price",
+        "value": "Low seven figures (undisclosed exact)",
+        "currency": "USD",
+        "as_of": "2022-01-31",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.npr.org/2022/01/31/1077089945/nyt-wordle",
+        "quote": "for an undisclosed price in the low-seven figures"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.npr.org/2022/01/31/1077089945/nyt-wordle",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://techcrunch.com/2022/01/31/popular-puzzle-game-wordle-is-being-purchased-by-the-new-york-times",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "remove.bg",
+    "url": "https://www.remove.bg/",
+    "operator": "Kaleido AI (Vienna), acquired by Canva in Feb 2021",
+    "launched": null,
+    "market": "Anyone needing image background removal; developers via API",
+    "category": "online_tool",
+    "features": [
+      "One-click background removal",
+      "API (now via Leonardo.ai per Canva)",
+      "As of 1 Dec 2026 functionality migrated to Canva"
+    ],
+    "uniqueness": "Single-task AI tool that became an acquisition for a design platform.",
+    "revenue_model": [
+      "freemium",
+      "api"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Canva",
+      "Adobe Express",
+      "Photoroom"
+    ],
+    "success_factors": [
+      "(analysis) Instant, single-purpose result; API for developers"
+    ],
+    "business_ideas_for_owner": [
+      "New venture: single-task AI tool for Japanese-specific needs (e.g., vertical text layout, hanko image cleanup) with API"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.kaleido.ai/b/kaleido-is-joining-the-canva-family",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.canva.com/en_au/help/removebg-migrated-to-canva/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Exploding Topics",
+    "url": "https://explodingtopics.com/",
+    "operator": "Semrush (acquired August 2024); co-founded by Brian Dean",
+    "launched": null,
+    "market": "Marketers, founders and investors spotting trends",
+    "category": "data_business",
+    "features": [
+      "Trend discovery database",
+      "Pro subscription",
+      "API"
+    ],
+    "uniqueness": "Curated trend data product sold to an SEO incumbent.",
+    "revenue_model": [
+      "subscription",
+      "api"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Google Trends",
+      "Glimpse",
+      "Treendly"
+    ],
+    "success_factors": [
+      "(analysis) Data plus newsletter audience",
+      "(analysis) Founder SEO brand (Backlinko)"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: publish 'rising OSS in Japan' trend reports from Japanese search/community data as a lead magnet"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://news.designrush.com/semrush-buys-exploding-topics-to-strengthen-market-research-capabilities",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://explodingtopics.com/pro/api",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Pinboard",
+    "url": "https://pinboard.in/",
+    "operator": "Maciej Ceglowski",
+    "launched": "2009",
+    "market": "Power users wanting private, ad-free bookmarking and archiving",
+    "category": "micro_saas",
+    "features": [
+      "Bookmarking",
+      "Archival accounts with full-text search"
+    ],
+    "uniqueness": "Paid-from-day-one, no-ads, one-person bookmarking service that has run for 15+ years.",
+    "revenue_model": [
+      "subscription"
+    ],
+    "pricing": "Reported $22/year standard, $39/year archival (third-party sources; verify)",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Raindrop.io",
+      "Are.na",
+      "Instapaper"
+    ],
+    "success_factors": [
+      "(analysis) Charging users avoids ad dependence",
+      "(analysis) Very low operating cost"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: paid archival/bookmark feature for researchers saving and annotating archive items"
+    ],
+    "financial_claims": [
+      {
+        "metric": "revenue",
+        "value": "Well over $200k/year",
+        "currency": "USD",
+        "as_of": "2016",
+        "claim_type": "unverified",
+        "source_url": "https://www.manton.org/2016/07/10/pinboard-at-years.html",
+        "quote": "well over $200k/year"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/Pinboard_(website)",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://blog.pinboard.in/2016/07/pinboard_turns_seven",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.manton.org/2016/07/10/pinboard-at-years.html",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Bannerbear",
+    "url": "https://www.bannerbear.com/",
+    "operator": "Jon Yongfook (solo founder)",
+    "launched": null,
+    "market": "Marketers and developers automating image/video generation",
+    "category": "api",
+    "features": [
+      "Image and video generation API",
+      "Templates",
+      "Integrations"
+    ],
+    "uniqueness": "Bootstrapped API product that grew by raising entry price.",
+    "revenue_model": [
+      "subscription",
+      "api"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Placid",
+      "Canva API",
+      "Templated"
+    ],
+    "success_factors": [
+      "(analysis) Raising prices from $9 to $49 entry",
+      "(analysis) Building in public"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: API to generate social images using archive patterns/colors for Japanese brands"
+    ],
+    "financial_claims": [
+      {
+        "metric": "MRR",
+        "value": "$50K MRR",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.bannerbear.com/blog/7-lessons-growing-a-bootstrapped-saas-to-50k-mrr",
+        "quote": "7 Lessons Growing a Bootstrapped SaaS to $50K MRR"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://www.bannerbear.com/blog/7-lessons-growing-a-bootstrapped-saas-to-50k-mrr",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/podcast/208-jon-yongfook",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Levels.fyi",
+    "url": "https://www.levels.fyi/",
+    "operator": "Zaheer Mohiuddin and Zuhayeer Musa",
+    "launched": "2017",
+    "market": "Tech workers comparing compensation and levels",
+    "category": "data_business",
+    "features": [
+      "Crowdsourced salary and level data",
+      "Negotiation services"
+    ],
+    "uniqueness": "Started as a spreadsheet of crowdsourced comp data; became a data business.",
+    "revenue_model": [
+      "data_license",
+      "enterprise"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Glassdoor",
+      "Blind",
+      "OpenSalary"
+    ],
+    "success_factors": [
+      "(analysis) Structured crowd data in a niche (tech levels)",
+      "(analysis) Profitable early per founders"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: crowdsource 'OSS engineer salaries in Japan' or OSS support pricing data"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://levels.fyi/about/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/interview/building-levels-fyi-in-coffee-shops-and-growing-to-profitability-da7a4f5d63",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "neal.fun",
+    "url": "https://neal.fun/",
+    "operator": "Neal Agarwal",
+    "launched": "2017",
+    "market": "General web audience",
+    "category": "interactive",
+    "features": [
+      "Interactive web toys/games such as The Password Game (2023) and Infinite Craft"
+    ],
+    "uniqueness": "Individual creator building viral interactive essays and games.",
+    "revenue_model": [
+      "unknown"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "The Pudding",
+      "Just For Fun"
+    ],
+    "success_factors": [
+      "(analysis) Highly shareable novel interactive formats"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: interactive pieces (e.g., scroll through Japanese design history) to earn links and social traffic"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/Neal_Agarwal",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://en.wikipedia.org/wiki/The_Password_Game",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "GeoGuessr",
+    "url": "https://www.geoguessr.com/",
+    "operator": "GeoGuessr AB (Stockholm); founded by Anton Wallen",
+    "launched": "2013",
+    "market": "Geography and casual game players",
+    "category": "interactive",
+    "features": [
+      "Guess location from Street View",
+      "Subscription required since Feb 2024",
+      "Esports world championships"
+    ],
+    "uniqueness": "Browser game built in two weeks on top of Google Street View that became a subscription business.",
+    "revenue_model": [
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Seterra",
+      "WorldGuessr"
+    ],
+    "success_factors": [
+      "(analysis) Built on an existing API",
+      "(analysis) Competitive community"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: 'guess the year/region of this design' game built on archive images"
+    ],
+    "financial_claims": [
+      {
+        "metric": "users",
+        "value": "Over 50 million registered players in 140+ countries",
+        "currency": null,
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://career.geoguessr.com/en-GB/people",
+        "quote": "over 50 million registered players"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/GeoGuessr",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://career.geoguessr.com/en-GB/people",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "TinyPNG",
+    "url": "https://tinypng.com/",
+    "operator": "Tinify (Voormedia, Amsterdam)",
+    "launched": null,
+    "market": "Web developers and site owners optimizing images",
+    "category": "online_tool",
+    "features": [
+      "Web compression",
+      "Developer API",
+      "WordPress plugin"
+    ],
+    "uniqueness": "Free web tool funnels developers to a usage-billed API.",
+    "revenue_model": [
+      "freemium",
+      "api"
+    ],
+    "pricing": "API: 500 free compressions/month, then pay-per-compression (tinify.com pricing page)",
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Squoosh",
+      "ImageOptim",
+      "Kraken.io"
+    ],
+    "success_factors": [
+      "(analysis) Free tool as acquisition channel for API revenue"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: offer free mini-tools (e.g., license checker) that funnel to paid services"
+    ],
+    "financial_claims": [],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://tinify.com/pricing/api",
+        "type": "pricing_page",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://wordpress.org/plugins/tiny-compress-images/",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Simple Analytics",
+    "url": "https://www.simpleanalytics.com/",
+    "operator": "Adriaan van Rossum",
+    "launched": "2018",
+    "market": "Privacy-conscious site owners",
+    "category": "micro_saas",
+    "features": [
+      "Privacy-first analytics",
+      "Public open-startup dashboard"
+    ],
+    "uniqueness": "Publishes live revenue metrics as marketing.",
+    "revenue_model": [
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Plausible",
+      "Fathom",
+      "Google Analytics"
+    ],
+    "success_factors": [
+      "(analysis) Transparency as trust signal"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: publish an open dashboard of OSSALT metrics to attract sponsors"
+    ],
+    "financial_claims": [
+      {
+        "metric": "MRR",
+        "value": "~$34.4k MRR with 1351 paying customers",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://dashboard.simpleanalytics.com/open",
+        "quote": "~$34.4k with 1351 paying customers"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://dashboard.simpleanalytics.com/open",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.simpleanalytics.com/blog/how-we-hit-our-30k-annual-recurring-revenue-milestone",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Photopea",
+    "url": "https://www.photopea.com/",
+    "operator": "Ivan Kutskir (solo developer)",
+    "launched": null,
+    "market": "People needing a free browser-based Photoshop-like editor",
+    "category": "online_tool",
+    "features": [
+      "Browser image editor supporting PSD",
+      "Ad-supported free version",
+      "Premium (ad-free)"
+    ],
+    "uniqueness": "Solo-built free alternative to commercial software, monetized by ads.",
+    "revenue_model": [
+      "ads",
+      "subscription"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "Adobe Photoshop",
+      "GIMP",
+      "Pixlr"
+    ],
+    "success_factors": [
+      "(analysis) Free alternative to expensive incumbent",
+      "(analysis) Very low infrastructure cost (client-side)"
+    ],
+    "business_ideas_for_owner": [
+      "OSSALT: feature Photopea-like free alternatives; consider building a client-side Japanese tool monetized by ads"
+    ],
+    "financial_claims": [
+      {
+        "metric": "revenue",
+        "value": "$1 million per year",
+        "currency": "USD",
+        "as_of": "2021",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://en.ain.ua/2021/04/15/photopea-history",
+        "quote": "makes $1M per year"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.ain.ua/2021/04/15/photopea-history",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/making-3m-per-year-with-a-free-product-axW4u1vB6C8f91Z3Lxu5",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Discogs",
+    "url": "https://www.discogs.com/",
+    "operator": "Zink Media, LLC (per Wikipedia); founded by Kevin Lewandowski",
+    "launched": "2000-11",
+    "market": "Record collectors and music sellers",
+    "category": "marketplace",
+    "features": [
+      "Crowdsourced discography database",
+      "Marketplace with transaction fee"
+    ],
+    "uniqueness": "Database built by collectors that monetized via a marketplace on top of the data.",
+    "revenue_model": [
+      "marketplace"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "eBay",
+      "MusicBrainz"
+    ],
+    "success_factors": [
+      "(analysis) Database creates trust and SEO; marketplace monetizes"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: database first, then a marketplace for vintage Japanese design items (posters, packaging)"
+    ],
+    "financial_claims": [
+      {
+        "metric": "profit",
+        "value": "Comfortably profitable thanks to 8% fee on sales",
+        "currency": null,
+        "as_of": "2015",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.stereogum.com/2241158/the-discontent-at-discogs/news/",
+        "quote": "comfortably profitable"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/Discogs",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.stereogum.com/2241158/the-discontent-at-discogs/news/",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Letterboxd",
+    "url": "https://letterboxd.com/",
+    "operator": "Letterboxd (majority owned by Tiny since 2023; NYT acquisition announced Dec 2026)",
+    "launched": null,
+    "market": "Film fans logging and reviewing films",
+    "category": "community",
+    "features": [
+      "Film diary and reviews",
+      "Social lists",
+      "Paid tiers"
+    ],
+    "uniqueness": "Niche social network for film with strong community and paid membership.",
+    "revenue_model": [
+      "subscription",
+      "ads"
+    ],
+    "pricing": null,
+    "traffic_estimate": null,
+    "tech_stack": [],
+    "competitors": [
+      "IMDb",
+      "Trakt"
+    ],
+    "success_factors": [
+      "(analysis) Strong design and community"
+    ],
+    "business_ideas_for_owner": [
+      "KATACHI: log/review features for design objects, building community content"
+    ],
+    "financial_claims": [
+      {
+        "metric": "sale_price",
+        "value": "60% stake to Tiny valuing ~US$50M",
+        "currency": "USD",
+        "as_of": "2023-09",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://gizmodo.com/letterboxd-majority-acquired-by-tiny-for-50-million-1850887306",
+        "quote": "acquired by tiny for 50 million"
+      },
+      {
+        "metric": "sale_price",
+        "value": "$330 million all-cash acquisition by The New York Times Company (announced)",
+        "currency": "USD",
+        "as_of": "2026-12-07",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://techcrunch.com/2026/12/07/the-new-york-times-is-acquiring-letterboxd-for-330m/",
+        "quote": "acquiring letterboxd for 330m"
+      }
+    ],
+    "japan_presence": "unknown",
+    "sources": [
+      {
+        "url": "https://techcrunch.com/2026/12/07/the-new-york-times-is-acquiring-letterboxd-for-330m/",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://gizmodo.com/letterboxd-majority-acquired-by-tiny-for-50-million-1850887306",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  }
+]

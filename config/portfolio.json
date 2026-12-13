@@ -1,0 +1,19 @@
+{
+  "$comment": "既存事業。ATLASは既存事業を停止・変更しない（読み取りと提案のみ）。verified は確認済みの事実のみ。",
+  "projects": [
+    { "id": "ossalt", "name": "OSSALT", "url": "https://ossalt.jp/", "repo": "noriyuki1113/ossalt-new", "priority": 1,
+      "keywords": ["alternative", "open source", "open-source", "self-hosted", "selfhosted", "saas", "software", "comparison", "license", "devtools", "developer-tools", "package", "awesome", "directory", "catalog", "productivity", "analytics", "cms", "crm"],
+      "verified": "COMMAND CENTER監査(2026-12-11): Cloudflare前面+GitHub Pages、sitemap 615件、比較121・代替129ページ、A8.netアフィリエイト実装（docs/command-center/AUDIT-OSS-ALTERNATIVES-2026-12-11.md）" },
+    { "id": "katachi", "name": "KATACHI", "url": "https://katachiarchive.com/", "repo": "noriyuki1113/katachi", "priority": 1,
+      "keywords": ["design", "color", "colour", "palette", "font", "typography", "shape", "pattern", "svg", "icon", "3d", "art", "museum", "archive", "culture", "image", "gallery", "iiif", "illustration", "graphic"],
+      "verified": "未確認（本セッションではサイト・リポジトリ本文を未取得）" },
+    { "id": "japan-factory-signals", "name": "Japan Factory Signals", "url": "https://japanfactorysignals.com", "repo": null, "priority": 3, "keywords": ["manufacturing", "factory", "industrial", "supply-chain"], "verified": "COMMAND CENTER記録: 公開サイト実在、オーナー事業かは未確認" },
+    { "id": "muselora", "name": "MUSELORA", "url": null, "repo": "noriyuki1113/muselora-platform", "priority": 3, "keywords": ["museum", "art", "exhibition", "culture"], "verified": "リポジトリ実在" },
+    { "id": "kaori-atlas", "name": "KAORI ATLAS", "url": null, "repo": "noriyuki1113/kaori-atlas", "priority": 3, "keywords": ["fragrance", "perfume", "scent"], "verified": "リポジトリ実在" },
+    { "id": "osake-atlas", "name": "OSAKE ATLAS", "url": null, "repo": "noriyuki1113/osake-atlas", "priority": 3, "keywords": ["sake", "wine", "beer", "brewery", "liquor"], "verified": "リポジトリ実在" },
+    { "id": "hiroshima-dayfinder", "name": "Hiroshima Dayfinder", "url": null, "repo": "noriyuki1113/hiroshima-dayfinder", "priority": 3, "keywords": ["travel", "tourism", "event", "calendar", "map", "geo"], "verified": "リポジトリ実在" },
+    { "id": "unknown", "name": "UNKNOWN", "url": null, "repo": "noriyuki1113/unknown", "priority": 3, "keywords": ["mystery", "folklore"], "verified": "リポジトリ実在" },
+    { "id": "wisdom-atlas", "name": "WISDOM ATLAS", "url": null, "repo": "noriyuki1113/wisdom-atlas", "priority": 3, "keywords": ["quote", "knowledge", "wisdom", "philosophy", "book"], "verified": "リポジトリ実在" },
+    { "id": "data-japan", "name": "DATA JAPAN", "url": null, "repo": null, "priority": 3, "keywords": ["japan", "statistics", "open-data", "opendata", "dataset", "government"], "verified": "リポジトリ未特定" }
+  ]
+}

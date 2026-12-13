@@ -1,0 +1,95 @@
+// Daily report (Japanese). Lists only what qualifies — never pads to reach a count.
+import type { Db } from '../db/db.ts';
+import { nowIso, parseJsonArray } from '../core/util.ts';
+import { BAND_LABEL_JA } from '../core/scoring.ts';
+import { OSS_CLASS_LABEL_JA, type OssClass } from '../core/oss-classify.ts';
+
+interface Cand { id: string; name: string; url: string | null; asset_type: string; current_state: string | null; summary: string | null; score: number | null; measured: number; band: string; gate_status: string; ec: string; first_seen_at: string; tags: string | null }
+
+const LATEST = `SELECT a.id, a.name, a.url, a.asset_type, a.current_state, a.summary, a.first_seen_at, a.tags, e.score, e.band, e.gate_status, e.evidence_confidence ec,
+  CAST(json_extract(e.breakdown,'$.measuredScore') AS INTEGER) measured
+  FROM assets a JOIN evaluations e ON e.id = (SELECT MAX(id) FROM evaluations WHERE asset_id=a.id)
+  WHERE a.status NOT IN ('REJECTED')`;
+
+export async function candidates(db: Db, type: string, extraWhere = '', limit = 10): Promise<Cand[]> {
+  return db.all<Cand>(`${LATEST} AND a.asset_type=? ${extraWhere} ORDER BY COALESCE(e.score, -1) DESC, measured DESC LIMIT ?`, [type, limit]);
+}
+
+const DORMANT_CLASSES = ['DORMANT', 'ABANDONED', 'ARCHIVED', 'MAINTAINER_WANTED', 'SUCCESSOR_EXISTS', 'LOW_ACTIVITY'];
+const ECJ: Record<string, string> = { high: '高', medium: '中', low: '低', insufficient: '不足' };
+const GJ: Record<string, string> = { pass: '通過', fail: '不通過', unknown: '未確認あり' };
+
+const fmt = (c: Cand) => {
+  const sc = c.score === null ? `保留（実測分 ${c.measured}点）` : `${c.score}点`;
+  return `**${c.name}** — ${sc}・証拠信頼度:${ECJ[c.ec] ?? c.ec}・ゲート:${GJ[c.gate_status] ?? c.gate_status}${c.url ? ` — ${c.url}` : ''}`;
+};
+
+export interface ReportData { generatedAt: string; sections: Record<string, unknown>; counts: Record<string, number> }
+
+export async function buildDailyReport(db: Db, now = new Date()): Promise<{ markdown: string; data: ReportData; period: string }> {
+  const period = new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10); // JST date
+  const since = new Date(now.getTime() - 24 * 3600_000).toISOString();
+  const counts: Record<string, number> = {};
+  for (const r of await db.all<{ asset_type: string; n: number }>('SELECT asset_type, COUNT(*) n FROM assets GROUP BY asset_type')) counts[r.asset_type] = r.n;
+
+  const web = await candidates(db, 'website', '', 10);
+  const oss = await candidates(db, 'repository', `AND a.current_state IN (${DORMANT_CLASSES.map((c) => `'${c}'`).join(',')}) AND e.gate_status != 'fail'`, 5);
+  const tech = await db.all<Cand>(`${LATEST} AND a.asset_type='repository' AND a.tags LIKE '%technology_scout%' ORDER BY measured DESC LIMIT 5`);
+  const acq = await candidates(db, 'acquisition', "AND e.gate_status != 'fail'", 5);
+  const data = await candidates(db, 'dataset', "AND e.gate_status != 'fail'", 5);
+  const ventures = await db.all<{ title: string; customer: string; problem: string; revenue_model: string; validation: string }>("SELECT title, customer, problem, revenue_model, validation FROM venture_proposals WHERE status='proposed' ORDER BY id LIMIT 5");
+  const imp = async (p: string) => db.all<{ title: string; feature: string; priority: number; difficulty: string; estimated_cost: string; current_issue: string }>("SELECT title, feature, priority, difficulty, estimated_cost, current_issue FROM project_improvements WHERE project_id=? AND status='proposed' ORDER BY priority, id LIMIT 3", [p]);
+  const ossalt = await imp('ossalt');
+  const katachi = await imp('katachi');
+  const others = await db.all<{ name: string; hits: string; asset: string; url: string | null }>(
+    `SELECT p.name, p.keywords hits, a.name asset, a.url FROM portfolio_projects p JOIN assets a ON a.asset_type IN ('repository','dataset')
+     WHERE p.priority > 1 AND EXISTS (SELECT 1 FROM json_each(p.keywords) k WHERE lower(a.name || ' ' || COALESCE(a.summary,'')) LIKE '%' || lower(k.value) || '%')
+     LIMIT 8`,
+  );
+  const newAssets = await db.all<{ asset_type: string; n: number }>('SELECT asset_type, COUNT(*) n FROM assets WHERE first_seen_at >= ? GROUP BY asset_type', [since]);
+  const changed = await db.all<{ name: string; band: string; prev: string | null }>(
+    `SELECT a.name, e.band, (SELECT band FROM evaluations p WHERE p.asset_id=e.asset_id AND p.id<e.id ORDER BY p.id DESC LIMIT 1) prev
+     FROM evaluations e JOIN assets a ON a.id=e.asset_id WHERE e.evaluated_at >= ? AND prev IS NOT NULL AND prev != e.band LIMIT 10`,
+    [since],
+  );
+  const approvals = await db.all<{ id: number; action: string; target: string }>("SELECT id, action, target FROM approvals WHERE status='pending' ORDER BY id");
+  const blocked = await db.all<{ name: string; notes: string | null }>("SELECT name, notes FROM sources WHERE access_mode='manual_only' OR status IN ('degraded','blocked') ORDER BY name LIMIT 12");
+  const held = (await db.get<{ n: number }>(`SELECT COUNT(*) n FROM (${LATEST}) WHERE score IS NULL`))?.n ?? 0;
+
+  const L: string[] = [];
+  const section = (title: string, items: string[], want: number, emptyNote: string) => {
+    L.push(`\n## ${title}`);
+    if (!items.length) L.push(`- 該当なし — ${emptyNote}`);
+    else items.forEach((s, i) => L.push(`${i + 1}. ${s}`));
+    if (items.length && items.length < want) L.push(`\n> 基準を満たす候補は ${items.length} 件のみ（水増ししない）。`);
+  };
+
+  L.push(`# WEB OPPORTUNITY ATLAS 日次レポート ${period}`);
+  L.push(`\n生成: ${nowIso(now)}（rules:v1。スコアは優先順位付けの補助であり成功確率ではない）`);
+  L.push(`\n資産数: ${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' / ')}・評価保留 ${held}件`);
+
+  section('1. 世界の注目Webサービス TOP10', web.map((c) => `${fmt(c)}${c.summary ? `\n   - ${c.summary.slice(0, 160)}` : ''}`), 10, 'Webサイトの登録なし');
+  section('2. 有望な新規事業候補 TOP5', ventures.map((v) => `**${v.title}** — 顧客: ${v.customer} / 課題: ${v.problem} / 収益: ${v.revenue_model}\n   - 需要検証: ${v.validation}`), 5, 'VENTURE LABの提案なし');
+  section('3. 休眠OSS再生候補 TOP5', oss.map((c) => `${fmt(c)}・分類:${OSS_CLASS_LABEL_JA[c.current_state as OssClass] ?? c.current_state}`), 5, '休眠系分類でゲート不通過でない候補なし');
+  section('3b. 技術スカウト（新興リポジトリ）', tech.map((c) => `${fmt(c)}${c.summary ? ` — ${c.summary.slice(0, 120)}` : ''}`), 5, '該当なし');
+  section('4. 放置サイト・事業譲渡候補 TOP5', acq.map((c) => `${fmt(c)}・状態:${c.current_state ?? '不明'}・ルート:${parseJsonArray(c.tags).find((t) => t.startsWith('route_'))?.slice(6) ?? '?'}`), 5, '候補なし');
+  section('5. 注目オープンデータ TOP5', data.map((c) => `${fmt(c)}・商用:${c.current_state}`), 5, '候補なし');
+  section('6. OSSALT 改善提案 TOP3', ossalt.map((x) => `**${x.title}**（優先度${x.priority}・難易度${x.difficulty}・費用${x.estimated_cost}）\n   - ${x.feature}\n   - 現状: ${x.current_issue}`), 3, '提案なし');
+  section('7. KATACHI 改善提案 TOP3', katachi.map((x) => `**${x.title}**（優先度${x.priority}・難易度${x.difficulty}・費用${x.estimated_cost}）\n   - ${x.feature}\n   - 現状: ${x.current_issue}`), 3, '提案なし');
+  section('8. その他既存事業の改善案（キーワード一致の活用候補）', others.map((o) => `${o.name} ← ${o.asset}${o.url ? ` (${o.url})` : ''}`), 1, '一致なし');
+  L.push('\n## 9. 前日からの変化');
+  L.push(newAssets.length ? `- 新規資産: ${newAssets.map((r) => `${r.asset_type} ${r.n}件`).join(' / ')}` : '- 新規資産なし');
+  L.push(changed.length ? changed.map((c) => `- 評価区分の変化: ${c.name} ${BAND_LABEL_JA[c.prev as keyof typeof BAND_LABEL_JA] ?? c.prev} → ${BAND_LABEL_JA[c.band as keyof typeof BAND_LABEL_JA] ?? c.band}`).join('\n') : '- 評価区分の変化なし（または初回）');
+  L.push('\n## 10. オーナーが判断すべき事項');
+  if (approvals.length) approvals.forEach((a) => L.push(`- [承認待ち #${a.id}] ${a.action}: ${a.target}`));
+  else L.push('- 承認待ちの外部操作なし');
+  L.push(`- 証拠不足で評価保留 ${held}件: 一次情報の取得経路（ネットワーク許可・Firecrawl等）を判断してください`);
+  if (blocked.length) L.push(`- 手動確認・停止中の情報源: ${blocked.map((b) => b.name).join('、')}`);
+
+  const markdown = L.join('\n') + '\n';
+  return { markdown, period, data: { generatedAt: nowIso(now), counts, sections: { web: web.map((c) => c.id), oss: oss.map((c) => c.id), acq: acq.map((c) => c.id), data: data.map((c) => c.id), tech: tech.map((c) => c.id) } } };
+}
+
+export async function saveReport(db: Db, kind: string, period: string, markdown: string, data: unknown): Promise<void> {
+  await db.run('INSERT INTO reports(kind, period, markdown, data, created_at) VALUES (?,?,?,?,?) ON CONFLICT(kind, period) DO UPDATE SET markdown=excluded.markdown, data=excluded.data, created_at=excluded.created_at', [kind, period, markdown, JSON.stringify(data), nowIso()]);
+}

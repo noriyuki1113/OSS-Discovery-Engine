@@ -1,0 +1,147 @@
+// HTTP API shared by the Node dev server and the Cloudflare Worker. Fetch-API style: (Request) => Response.
+import type { Db } from '../db/db.ts';
+import { authenticate, csrfOk, type AuthEnv } from './auth.ts';
+import * as Q from './queries.ts';
+import { claudeCodePrompt, existingUseIdeas, venturePlan, acquisitionPlan, saveAcquisitionPlan } from './generators.ts';
+import { GATED_ACTIONS, decideApproval, requestApproval, type GatedAction } from '../core/approvals.ts';
+import { appendAudit, verifyAuditChain } from '../core/audit.ts';
+import { setSetting } from '../core/jobs.ts';
+import { loadPortfolio } from '../pipeline/evaluate.ts';
+import { nowIso } from '../core/util.ts';
+
+export interface AppEnv extends AuthEnv {
+  db: Db;
+}
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+export const json = (data: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS, ...extra } });
+
+export const withSecurityHeaders = (r: Response): Response => {
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);
+  return new Response(r.body, { status: r.status, headers: h });
+};
+
+const ACTIONS = ['favorite', 'unfavorite', 'hold', 'reject', 'shortlist', 'restore', 'deep_dive', 'gen_existing_use', 'gen_venture_plan', 'gen_acquisition_plan', 'gen_claude_prompt'] as const;
+type Action = (typeof ACTIONS)[number];
+const STATUS_FOR: Partial<Record<Action, string>> = { hold: 'ON_HOLD', reject: 'REJECTED', shortlist: 'SHORTLISTED', restore: 'EVALUATED' };
+
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  const len = Number(req.headers.get('content-length') ?? '0');
+  if (len > 64 * 1024) throw new Error('body too large');
+  const t = await req.text();
+  if (t.length > 64 * 1024) throw new Error('body too large');
+  const v: unknown = t ? JSON.parse(t) : {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('body must be an object');
+  return v as Record<string, unknown>;
+}
+
+export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  if (!path.startsWith('/api/')) return json({ error: 'not_found' }, 404);
+  if (path === '/api/health') return json({ ok: true, at: nowIso() });
+
+  const auth = await authenticate(req, env);
+  if (!auth.ok) return json({ error: auth.code }, auth.status);
+  if (!csrfOk(req)) return json({ error: 'csrf' }, 403);
+  const db = env.db;
+  const owner = auth.owner;
+  const sp = url.searchParams;
+  const m = req.method;
+
+  try {
+    if (m === 'GET' && path === '/api/summary') return json(await Q.dashboardSummary(db));
+    if (m === 'GET' && path === '/api/assets') {
+      return json(await Q.listAssets(db, { type: sp.get('type') ?? undefined, q: sp.get('q') ?? undefined, sort: sp.get('sort') ?? undefined, band: sp.get('band') ?? undefined, state: sp.get('state') ?? undefined, gate: sp.get('gate') ?? undefined, favorite: sp.get('favorite') === '1', status: sp.get('status') ?? undefined, tag: sp.get('tag') ?? undefined, limit: Number(sp.get('limit') ?? 50), offset: Number(sp.get('offset') ?? 0) }));
+    }
+    const am = /^\/api\/assets\/(ATL-[A-Z]{3}-[0-9A-F]{10})(\/action)?$/.exec(path);
+    if (am) {
+      const id = am[1]!;
+      const p = await Q.assetPassport(db, id);
+      if (!p) return json({ error: 'not_found' }, 404);
+      if (m === 'GET' && !am[2]) return json(p);
+      if (m === 'POST' && am[2]) {
+        const body = await readBody(req);
+        const action = body.action as Action;
+        if (!ACTIONS.includes(action)) return json({ error: 'bad_action' }, 400);
+        let output: unknown = null;
+        if (action === 'favorite' || action === 'unfavorite') await db.run('UPDATE assets SET favorite=? WHERE id=?', [action === 'favorite' ? 1 : 0, id]);
+        else if (STATUS_FOR[action]) await db.run('UPDATE assets SET status=? WHERE id=?', [STATUS_FOR[action]!, id]);
+        else if (action === 'deep_dive') {
+          await db.run("INSERT INTO jobs(name, status, cursor, next_run_at) VALUES (?, 'queued', ?, ?)", [`deep_dive:${id}`, JSON.stringify({ assetId: id, requestedBy: owner }), nowIso()]);
+          output = '深掘り調査をキューに登録しました（次回の収集ジョブで実行。外部への連絡は行いません）。';
+        } else if (action === 'gen_existing_use') output = existingUseIdeas(p, await loadPortfolio(db));
+        else if (action === 'gen_venture_plan') output = venturePlan(p);
+        else if (action === 'gen_claude_prompt') output = claudeCodePrompt(p, typeof body.project === 'string' && /^[\w.-]+\/[\w.-]+$/.test(body.project) ? body.project : 'noriyuki1113/ossalt-new');
+        else if (action === 'gen_acquisition_plan') {
+          const plan = acquisitionPlan(p);
+          await saveAcquisitionPlan(db, id, plan);
+          output = plan;
+        }
+        await appendAudit(db, owner, `asset.${action}`, id, null);
+        return json({ ok: true, output });
+      }
+    }
+    if (m === 'GET' && path === '/api/compare') {
+      const ids = (sp.get('ids') ?? '').split(',').filter((x) => /^ATL-[A-Z]{3}-[0-9A-F]{10}$/.test(x)).slice(0, 4);
+      const items = [];
+      for (const id of ids) {
+        const p = await Q.assetPassport(db, id);
+        if (p) items.push({ asset: p.asset, evaluation: (p.evaluations as unknown[])[0] ?? null, evidenceCount: (p.evidence as unknown[]).length });
+      }
+      return json({ items });
+    }
+    if (m === 'GET' && path === '/api/sources') return json(await Q.listSources(db));
+    if (m === 'GET' && path === '/api/approvals') return json({ items: await Q.listApprovals(db), actions: GATED_ACTIONS });
+    if (m === 'POST' && path === '/api/approvals') {
+      const b = await readBody(req);
+      const id = await requestApproval(db, { action: b.action as GatedAction, target: String(b.target ?? ''), payload: b.payload ?? {}, necessity: String(b.necessity ?? ''), cost: String(b.cost ?? ''), effect: String(b.effect ?? ''), risk: String(b.risk ?? ''), alternatives: String(b.alternatives ?? ''), requestedBy: owner });
+      return json({ ok: true, id });
+    }
+    const ap = /^\/api\/approvals\/(\d+)$/.exec(path);
+    if (m === 'POST' && ap) {
+      const b = await readBody(req);
+      if (b.decision !== 'approved' && b.decision !== 'rejected') return json({ error: 'bad_decision' }, 400);
+      await decideApproval(db, Number(ap[1]), b.decision, owner);
+      return json({ ok: true });
+    }
+    if (m === 'GET' && path === '/api/audit') return json({ items: await Q.listAudit(db), chain: await verifyAuditChain(db) });
+    if (m === 'GET' && path === '/api/reports') return json(await Q.listReports(db));
+    if (m === 'GET' && path === '/api/portfolio') return json(await Q.listPortfolio(db));
+    if (m === 'GET' && path === '/api/improvements') return json(await Q.listImprovements(db, sp.get('project') ?? undefined));
+    if (m === 'GET' && path === '/api/ventures') return json(await Q.listVentures(db));
+    if (m === 'GET' && path === '/api/settings') return json({ settings: await Q.listSettings(db), costs: await Q.costSummary(db) });
+    if (m === 'POST' && path === '/api/settings') {
+      const b = await readBody(req);
+      const allowed: Record<string, RegExp> = { kill_switch: /^(on|off)$/, budget_usd_month: /^\d{1,4}(\.\d{1,2})?$/, github_max_requests_per_run: /^\d{1,5}$/ };
+      const key = String(b.key ?? '');
+      const value = String(b.value ?? '');
+      if (!allowed[key] || !allowed[key].test(value)) return json({ error: 'bad_setting' }, 400);
+      await setSetting(db, key, value, owner);
+      return json({ ok: true });
+    }
+    const ex = /^\/api\/export\.(json|csv)$/.exec(path);
+    if (m === 'GET' && ex) {
+      const type = sp.get('type') ?? undefined;
+      if (type && !(Q.ASSET_TYPES as readonly string[]).includes(type)) return json({ error: 'bad_type' }, 400);
+      const { items } = await Q.listAssets(db, { type, limit: 500, sort: 'score' });
+      await appendAudit(db, owner, 'export', `${ex[1]}:${type ?? 'all'}`, { n: items.length });
+      const name = `atlas-${type ?? 'all'}-${nowIso().slice(0, 10)}.${ex[1]}`;
+      if (ex[1] === 'json') return json(items, 200, { 'content-disposition': `attachment; filename="${name}"` });
+      return new Response(Q.toCsv(items), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store', ...SECURITY_HEADERS } });
+    }
+    return json({ error: 'not_found' }, 404);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return json({ error: 'bad_request', message: msg.slice(0, 300) }, 400);
+  }
+}

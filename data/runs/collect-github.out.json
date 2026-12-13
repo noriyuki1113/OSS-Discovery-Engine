@@ -1,0 +1,28 @@
+{
+  "github": {
+    "searched": 1305,
+    "unique": 1242,
+    "newAssets": 1242,
+    "enriched": 160,
+    "requests": 203,
+    "errors": [],
+    "byQuery": {
+      "archived-special": 100,
+      "archived-priority": 100,
+      "stale24-priority": 100,
+      "stale12-priority": 100,
+      "stale24-focus": 100,
+      "stale12-broad-selfhosted": 100,
+      "maintainer-wanted": 100,
+      "no-longer-maintained": 100,
+      "design-dormant": 25,
+      "trend-new": 100,
+      "trend-mcp": 100,
+      "trend-agents": 100,
+      "trend-scraping": 85,
+      "trend-dataviz": 95
+    },
+    "mode": "git",
+    "errorCount": 0
+  }
+}

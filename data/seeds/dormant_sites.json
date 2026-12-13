@@ -1,0 +1,551 @@
+[
+  {
+    "name": "GummySearch",
+    "url": "https://gummysearch.com",
+    "past_operation": "Reddit audience/pain-point research SaaS for founders and marketers",
+    "operating_period": "c.2022–2026",
+    "past_traction": [
+      {
+        "metric": "users",
+        "value": "over 135,000 (announcement) / over 140,000 (closing notice)",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://gummysearch.com/final-chapter/",
+        "quote": "over 135,000 [Page not fetched directly (Firecrawl out of credits; host blocked in session); text taken from web-search index snippet — re-verify.]"
+      },
+      {
+        "metric": "MRR",
+        "value": "$35K MRR (one source) vs $5k/month (another) — conflicting",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://newsletter.failory.com/p/when-reddit-pulls-over",
+        "quote": "$35K MRR [Page not fetched directly (Firecrawl out of credits; host blocked in session); text taken from web-search index snippet — re-verify.]"
+      }
+    ],
+    "current_status": "shut_down",
+    "status_source_url": "https://gummysearch.com/closing-time/",
+    "status_date": "2026-12-01",
+    "reason_stopped": "Could not obtain a commercial license for Reddit's Data API after 2+ years of trying.",
+    "remaining_demand": "[Analysis] Strong: many 'GummySearch alternative' pages appeared in 2026, showing persistent search demand for Reddit audience research. But the core data dependency (Reddit API licensing) is what killed it.",
+    "acquisition_route": "D",
+    "route_rationale": "Founder closed the business rather than sell; no sale announcement found. Independent rebuild only viable with licensed data (Reddit commercial API or other compliant sources).",
+    "rights_notes": "'GummySearch' name/brand belongs to its operator; do not reuse. Reddit content is subject to Reddit's Data API terms — a rebuild must license data, not scrape.",
+    "rebuild_idea": "Multi-source community research tool (HN Algolia API, public forums w/ permissive terms, licensed Reddit data) for pain-point discovery.",
+    "monetization_after_rebuild": "SaaS subscription (solo/team tiers).",
+    "sources": [
+      {
+        "url": "https://gummysearch.com/final-chapter/",
+        "type": "operator_announcement",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://gummysearch.com/closing-time/",
+        "type": "operator_announcement",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://newsletter.failory.com/p/when-reddit-pulls-over",
+        "type": "newsletter",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "neural.love",
+    "url": "https://neural.love",
+    "past_operation": "AI image/video/audio generation and enhancement web app",
+    "operating_period": "c.2020–present",
+    "past_traction": [
+      {
+        "metric": "revenue (public filings)",
+        "value": "EUR 26,133 (2020) to EUR 456,348 (2024)",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://neural.love/blog/neural-love-is-for-sale",
+        "quote": "EUR 456,348 in 2024 [Page not fetched directly (Firecrawl out of credits; host blocked in session); text taken from web-search index snippet — re-verify.]"
+      },
+      {
+        "metric": "traffic (last 365 days)",
+        "value": "6.35M visitors / 14.21M pageviews",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://neural.love/blog/neural-love-is-for-sale",
+        "quote": "6.35M visitors and 14.21M pageviews [Page not fetched directly (Firecrawl out of credits; host blocked in session); text taken from web-search index snippet — re-verify.]"
+      }
+    ],
+    "current_status": "for_sale",
+    "status_source_url": "https://neural.love/blog/neural-love-is-for-sale",
+    "status_date": null,
+    "reason_stopped": "Owners no longer plan to actively invest in it.",
+    "remaining_demand": "[Analysis] Operator reports strong organic search demand and paying customers; AI-image market is crowded, so value is mostly SEO traffic + brand.",
+    "acquisition_route": "A",
+    "route_rationale": "Owner publicly offers the whole asset bundle (brand, domain, codebase, IP) with a buyer contact route (buy@neural.love).",
+    "rights_notes": "Formal asset purchase must explicitly assign IP, code copyright, trademarks and model/licensing agreements; check third-party model licenses and customer-data transfer under GDPR.",
+    "rebuild_idea": "Not a rebuild — acquire and re-platform on cheaper inference; focus on SEO landing pages.",
+    "monetization_after_rebuild": "Credits/subscription (existing model).",
+    "sources": [
+      {
+        "url": "https://neural.love/blog/neural-love-is-for-sale",
+        "type": "operator_sale_post",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "MacUpdater",
+    "url": "https://www.corecode.io/macupdater/",
+    "past_operation": "macOS app that detected and updated outdated third-party apps",
+    "operating_period": "c.2016–2025-12-31",
+    "past_traction": [
+      {
+        "metric": "apps directly updatable",
+        "value": "fell from around 7,000 to roughly 3,500 without maintenance",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://tidbits.com/2026/01/09/macupdater-shuts-down-leaving-users-searching-for-alternatives/",
+        "quote": "around 7,000 to roughly 3,500 [Page not fetched directly (Firecrawl out of credits; host blocked in session); text taken from web-search index snippet — re-verify.]"
+      }
+    ],
+    "current_status": "shut_down",
+    "status_source_url": "https://tidbits.com/2026/01/09/macupdater-shuts-down-leaving-users-searching-for-alternatives/",
+    "status_date": "2026-01-01",
+    "reason_stopped": "Operator said it failed to build a sustainable pricing/sales model (one-time purchases); daily database maintenance cost.",
+    "remaining_demand": "[Analysis] Clear: Ask HN thread seeking a replacement and multiple alternatives articles in 2026; Mac users still need a cross-source updater.",
+    "acquisition_route": "A",
+    "route_rationale": "CoreCode offered code, user base and technology licensing for sale (May 2025). Status of any sale unknown — contact operator.",
+    "rights_notes": "Code/trademark owned by CoreCode; only acquire via written assignment. App-version database is the core asset.",
+    "rebuild_idea": "Subscription Mac app updater with community-maintained update feed (Homebrew cask/Sparkle appcast data).",
+    "monetization_after_rebuild": "Low-cost annual subscription.",
+    "sources": [
+      {
+        "url": "https://alternativeto.net/news/2025/5/macupdater-to-be-discontinued-in-january-2026-code-and-technology-up-for-sale",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://mjtsai.com/blog/2025/05/02/macupdater-for-sale",
+        "type": "blog",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://tidbits.com/2026/01/09/macupdater-shuts-down-leaving-users-searching-for-alternatives/",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://hn.svelte.dev/item/46474835",
+        "type": "hn_mirror",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Delighted",
+    "url": "https://delighted.com",
+    "past_operation": "Simple NPS/CSAT survey SaaS (owned by Qualtrics)",
+    "operating_period": "c.2012–2026-06-30",
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://help.delighted.com/article/840-delighted-sunset-faq",
+    "status_date": "2026-06-30",
+    "reason_stopped": "Qualtrics sunset it to align offerings with its AI-powered Suites.",
+    "remaining_demand": "[Analysis] Strong SMB demand for simple, cheap NPS — evidenced by many competitor 'Delighted alternative' pages and an IndieHackers thread on NPS pricing for SMB teams.",
+    "acquisition_route": "D",
+    "route_rationale": "Corporate-owned product sunset; no sale offered. Lawful independent rebuild of a simple NPS tool.",
+    "rights_notes": "'Delighted' trademark/domain owned by Qualtrics — do not use name or copy UI/content.",
+    "rebuild_idea": "Lightweight NPS/CSAT tool with Delighted-style CSV import and flat SMB pricing.",
+    "monetization_after_rebuild": "Flat monthly SaaS tiers by response volume.",
+    "sources": [
+      {
+        "url": "https://help.delighted.com/article/840-delighted-sunset-faq",
+        "type": "operator_faq",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.retently.com/blog/smb-cx-shutdowns-2026/",
+        "type": "competitor_blog",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/delighted-shutting-down-is-exposing-how-weird-nps-pricing-got-for-smb-teams-4a389a7d33",
+        "type": "forum",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "TV Time",
+    "url": "https://www.tvtime.com",
+    "past_operation": "TV show/movie tracking app with social features (Whip Media)",
+    "operating_period": "c.2012–2026-07-15",
+    "past_traction": [
+      {
+        "metric": "users",
+        "value": "more than 25 million users (marketing claim); 26M lifetime installs (other report)",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://www.techtimes.com/articles/319583/20260703/tv-time-closes-july-15-26-million-users-face-permanent-watch-history-deletion.htm",
+        "quote": "26 million [Page not fetched directly (Firecrawl out of credits; host blocked in session); text taken from web-search index snippet — re-verify.]"
+      }
+    ],
+    "current_status": "shut_down",
+    "status_source_url": "https://techcrunch.com/2026/07/02/popular-tv-tracking-app-tv-time-is-shutting-down-as-company-focuses-on-ai",
+    "status_date": "2026-07-15",
+    "reason_stopped": "Whip Media pivoted to AI SaaS platform (Helix) after 2025 acquisition by Blue Torch Capital.",
+    "remaining_demand": "[Analysis] Very strong: change.org petition to save it/launch a successor; large displaced user base with exported watch histories.",
+    "acquisition_route": "D",
+    "route_rationale": "No sale offered; independent rebuild with import of users' own GDPR exports.",
+    "rights_notes": "TV Time brand owned by Whip Media. Metadata must come from licensed sources (e.g., TMDB API terms).",
+    "rebuild_idea": "Show tracker web app that imports TV Time GDPR export files; TMDB-backed metadata.",
+    "monetization_after_rebuild": "Freemium + ads/affiliate streaming links.",
+    "sources": [
+      {
+        "url": "https://techcrunch.com/2026/07/02/popular-tv-tracking-app-tv-time-is-shutting-down-as-company-focuses-on-ai",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.macrumors.com/2026/07/02/show-tracking-app-tv-time-shutting-down/",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.change.org/p/save-tv-time-from-closure-and-launch-a-successor-soon",
+        "type": "petition",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Bildr",
+    "url": "https://www.bildr.com",
+    "past_operation": "No-code web app builder",
+    "operating_period": null,
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://www.producthunt.com/p/bildr/bildr-is-shutting-down-on-may-25-2026",
+    "status_date": "2026-05-25",
+    "reason_stopped": "Team closed the business; a migration guide attributes it to agentic-AI dev platforms making it obsolete.",
+    "remaining_demand": "[Analysis] Weak-moderate: displaced users need migration, but AI builders absorb demand.",
+    "acquisition_route": "E",
+    "route_rationale": "Shut down, data deleted; market shifted to AI builders. Possibly migration-service niche only.",
+    "rights_notes": "Brand/code owned by operator.",
+    "rebuild_idea": "Migration service from dead no-code platforms to code.",
+    "monetization_after_rebuild": "Fixed-fee migration projects.",
+    "sources": [
+      {
+        "url": "https://www.producthunt.com/p/bildr/bildr-is-shutting-down-on-may-25-2026",
+        "type": "operator_announcement",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://rapidevelopers.com/no-code-to-code/how-to-migrate-bildr-project-to-code",
+        "type": "vendor_blog",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Codedamn",
+    "url": "https://codedamn.com",
+    "past_operation": "Interactive coding courses/playgrounds platform",
+    "operating_period": null,
+    "past_traction": [],
+    "current_status": "shutting_down",
+    "status_source_url": "https://codedamn.com/news",
+    "status_date": "2026-12-31",
+    "reason_stopped": "Founder cites AI reshaping ed-tech; company focusing on Fermion white-label LMS.",
+    "remaining_demand": "[Analysis] Moderate: learners still want hands-on coding practice, but space is crowded (freeCodeCamp, Scrimba etc.).",
+    "acquisition_route": "B",
+    "route_rationale": "Operator still exists and pivoted; could ask about content/domain transfer before end-of-December sunset. No sale publicly offered.",
+    "rights_notes": "Course content copyright held by codedamn and/or instructors — any transfer needs instructor-level licenses.",
+    "rebuild_idea": "Niche hands-on coding practice site for a specific stack.",
+    "monetization_after_rebuild": "Subscription / B2B team licenses.",
+    "sources": [
+      {
+        "url": "https://codedamn.com/news",
+        "type": "operator_announcement",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Codeanywhere",
+    "url": "https://codeanywhere.com",
+    "past_operation": "Cloud IDE / dev containers",
+    "operating_period": "c.2011–2026-07-01",
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://codeanywhere.com/blog/codeanywhere-is-sunsetting",
+    "status_date": "2026-07-01",
+    "reason_stopped": "Wound down after 15+ years; changed development landscape (detailed reason not found).",
+    "remaining_demand": "[Analysis] Low for indie rebuild — Codespaces, Gitpod/Ona and AI agents cover it.",
+    "acquisition_route": "E",
+    "route_rationale": "Infrastructure-heavy, crowded market; not a good small-operator target.",
+    "rights_notes": "Brand/domain owned by operator.",
+    "rebuild_idea": "None recommended.",
+    "monetization_after_rebuild": "n/a",
+    "sources": [
+      {
+        "url": "https://codeanywhere.com/blog/codeanywhere-is-sunsetting",
+        "type": "operator_announcement",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://app.dealroom.co/news/note/codeanywhere-shuts-down-after-more-than-15-years",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Glitch (project hosting)",
+    "url": "https://glitch.com",
+    "past_operation": "Remixable web app hosting/coding community (Fastly)",
+    "operating_period": "c.2017–2025-07-08",
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://blog.glitch.com/post/changes-are-coming-to-glitch/",
+    "status_date": "2025-07-08",
+    "reason_stopped": "Cost of running millions of apps and abuse protection.",
+    "remaining_demand": "[Analysis] Moderate: beginners/educators want instant remixable hosting; free tier economics are the hard part.",
+    "acquisition_route": "D",
+    "route_rationale": "Corporate-owned; no sale. Lawful rebuild of a small, paid, education-focused remix sandbox.",
+    "rights_notes": "Glitch brand owned by Fastly; user projects are owned by their authors.",
+    "rebuild_idea": "Paid classroom sandbox for static/Node mini-apps with abuse controls.",
+    "monetization_after_rebuild": "Per-classroom subscription.",
+    "sources": [
+      {
+        "url": "https://blog.glitch.com/post/changes-are-coming-to-glitch/",
+        "type": "operator_announcement",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.theregister.com/2025/05/23/glitch_app_hosting_gone",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Pocket",
+    "url": "https://getpocket.com",
+    "past_operation": "Read-it-later service (Mozilla)",
+    "operating_period": "c.2007–2025",
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://support.mozilla.org/en-US/kb/future-of-pocket",
+    "status_date": "2025-11-12",
+    "reason_stopped": null,
+    "remaining_demand": "[Analysis] Strong long-tail demand for read-later; many alternatives exist (Instapaper, Readwise Reader, Wallabag).",
+    "acquisition_route": "D",
+    "route_rationale": "Mozilla-owned; data deleted. Only independent rebuild with Pocket-export import.",
+    "rights_notes": "Pocket trademark owned by Mozilla.",
+    "rebuild_idea": "Read-later app with Pocket CSV import and email digest.",
+    "monetization_after_rebuild": "Freemium subscription.",
+    "sources": [
+      {
+        "url": "https://support.mozilla.org/en-US/kb/future-of-pocket",
+        "type": "operator_support_page",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Farmers' Almanac",
+    "url": "https://www.farmersalmanac.com",
+    "past_operation": "Annual almanac publication with long-range weather forecasts and website",
+    "operating_period": "1818–2025/2026",
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://www.cbsnews.com/news/farmers-almanac-says-2026-edition-will-be-its-last",
+    "status_date": "2025-12",
+    "reason_stopped": "Financial challenges of producing/distributing in a 'chaotic media environment'.",
+    "remaining_demand": "[Analysis] Strong evergreen search demand (planting calendars, moon phases, frost dates, folk weather). Old Farmer's Almanac continues as competitor.",
+    "acquisition_route": "B",
+    "route_rationale": "Publisher wound down; the domain and archive may be negotiable with the publisher (unknown). Otherwise D.",
+    "rights_notes": "Brand and decades of editorial content are copyrighted/trademarked; buying the domain would NOT transfer content copyright. Do not confuse with The Old Farmer's Almanac.",
+    "rebuild_idea": "Original planting calendar / frost date / moon-phase tools using public NOAA data.",
+    "monetization_after_rebuild": "Display ads + gardening affiliate.",
+    "sources": [
+      {
+        "url": "https://www.cbsnews.com/news/farmers-almanac-says-2026-edition-will-be-its-last",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://fortune.com/2025/11/07/farmers-almanac-ceases-publication-after-208-yeras/",
+        "type": "news",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "sc2coop.com (StarCraft II Co-op community site)",
+    "url": "https://sc2coop.com",
+    "past_operation": "StarCraft II co-op mode guides, accounts and replay analyzer",
+    "operating_period": null,
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://us.forums.blizzard.com/en/sc2/t/sc2coopcom-site-will-shut-down-at-the-end-of-mar-2026/31823",
+    "status_date": "2026-03-31",
+    "reason_stopped": null,
+    "remaining_demand": "[Analysis] Small but loyal niche; the post says starcraft2coop.com stays up and source is on GitHub, so demand is partly served.",
+    "acquisition_route": "C",
+    "route_rationale": "Only the sc2coop.com address is retiring; domain may drop/expire. Content lives on at starcraft2coop.com.",
+    "rights_notes": "StarCraft is a Blizzard trademark; site content belongs to its authors; open-source code license governs reuse.",
+    "rebuild_idea": "Contribute to the open-source codebase rather than compete.",
+    "monetization_after_rebuild": "Minimal (donations).",
+    "sources": [
+      {
+        "url": "https://us.forums.blizzard.com/en/sc2/t/sc2coopcom-site-will-shut-down-at-the-end-of-mar-2026/31823",
+        "type": "community_forum",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "Eyeball",
+    "url": "https://apps.apple.com/us/app/eyeball-bookmark-everything/id6670705634",
+    "past_operation": "Minimal AI bookmarking app for iOS",
+    "operating_period": "c.2024–present",
+    "past_traction": [
+      {
+        "metric": "users",
+        "value": "several hundred users (HN post); 'Join 1,100+ people' (App Store listing)",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://hn.matthewblode.com/item/44379888",
+        "quote": "several hundred users [Page not fetched directly (Firecrawl out of credits; host blocked in session); text taken from web-search index snippet — re-verify.]"
+      }
+    ],
+    "current_status": "seeking_maintainer",
+    "status_source_url": "https://hn.matthewblode.com/item/44379888",
+    "status_date": null,
+    "reason_stopped": null,
+    "remaining_demand": "[Analysis] Small; bookmarking market crowded. Value is a working iOS codebase + small user base.",
+    "acquisition_route": "B",
+    "route_rationale": "Developer publicly sought someone to take over; negotiate handover (App Store transfer possible). Current status unconfirmed.",
+    "rights_notes": "App Store transfer moves app record; code/IP assignment must be in writing.",
+    "rebuild_idea": "Take over and add web/desktop sync.",
+    "monetization_after_rebuild": "Pro subscription (existing IAP tiers).",
+    "sources": [
+      {
+        "url": "https://hn.matthewblode.com/item/44379888",
+        "type": "hn_mirror",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://apps.apple.com/us/app/eyeball-bookmark-everything/id6670705634",
+        "type": "app_store",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "OSSInsight",
+    "url": "https://ossinsight.io",
+    "past_operation": "GitHub repository/developer analytics site (associated with PingCAP)",
+    "operating_period": null,
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://news.ycombinator.com/item?id=50652461",
+    "status_date": "2026-12-04",
+    "reason_stopped": null,
+    "remaining_demand": "[Analysis] Moderate: OSS maintainers/VCs use GitHub trend analytics; alternatives exist (Star History, GH Archive queries).",
+    "acquisition_route": "D",
+    "route_rationale": "Corporate project; details not verified. Rebuild from public GH Archive data.",
+    "rights_notes": "Brand owned by operator; GH Archive is public data, GitHub API terms apply.",
+    "rebuild_idea": "GitHub trend analytics with GH Archive + BigQuery.",
+    "monetization_after_rebuild": "Pro reports / sponsorships.",
+    "sources": [
+      {
+        "url": "https://news.ycombinator.com/item?id=50652461",
+        "type": "hn_post_title_only",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "For the Badge",
+    "url": "https://forthebadge.com",
+    "past_operation": "Humorous README badge generator",
+    "operating_period": null,
+    "past_traction": [],
+    "current_status": "shutting_down",
+    "status_source_url": "https://news.ycombinator.com/item?id=50855708",
+    "status_date": "2026-12-31",
+    "reason_stopped": null,
+    "remaining_demand": "[Analysis] Existing READMEs embed its badge URLs, so hotlink traffic persists after shutdown — a reason to seek succession of the domain.",
+    "acquisition_route": "B",
+    "route_rationale": "Ask the maintainer about domain/badge-URL succession before Dec 31 to keep embedded badges working. Details unverified (HN title only).",
+    "rights_notes": "Badge designs are the maintainer's work; check repo license.",
+    "rebuild_idea": "Keep the badge endpoint alive (static generation, CDN).",
+    "monetization_after_rebuild": "Minimal; sponsorship.",
+    "sources": [
+      {
+        "url": "https://news.ycombinator.com/item?id=50855708",
+        "type": "hn_post_title_only",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "OpenSpy",
+    "url": "https://openspy.net",
+    "past_operation": "Replacement multiplayer backend for legacy GameSpy-based games",
+    "operating_period": null,
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://jqjo.com/2026-12-11/us/technology/en/OpenSpy-Project-Shuts-Down/1348097",
+    "status_date": "2026-12-11",
+    "reason_stopped": "Inherent insecurity of the project and high server costs; focus shifted to self-hosting.",
+    "remaining_demand": "[Analysis] Real for retro-gaming communities, but the operator cited security risk; code remains on GitHub for self-hosting.",
+    "acquisition_route": "E",
+    "route_rationale": "Operator deliberately ended hosted service for security reasons; hosting a replacement carries the same risk.",
+    "rights_notes": "Game trademarks belong to publishers; follow OpenSpy repo license.",
+    "rebuild_idea": "Managed self-host guides only.",
+    "monetization_after_rebuild": "n/a",
+    "sources": [
+      {
+        "url": "https://jqjo.com/2026-12-11/us/technology/en/OpenSpy-Project-Shuts-Down/1348097",
+        "type": "news_aggregator",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  },
+  {
+    "name": "KinKeeper (Kith + Kin)",
+    "url": "https://intercom.help/kithandkin/en/articles/13624059-kinkeeper-being-discontinued-effective-may-1-2026",
+    "past_operation": "Family/personal records keeping app",
+    "operating_period": null,
+    "past_traction": [],
+    "current_status": "shut_down",
+    "status_source_url": "https://intercom.help/kithandkin/en/articles/13624059-kinkeeper-being-discontinued-effective-may-1-2026",
+    "status_date": "2026-05-01",
+    "reason_stopped": null,
+    "remaining_demand": "[Analysis] Unclear; family-organizer niche is fragmented.",
+    "acquisition_route": "D",
+    "route_rationale": "Little public info; rebuild only if demand is validated.",
+    "rights_notes": "Brand owned by operator.",
+    "rebuild_idea": "Family info vault with import.",
+    "monetization_after_rebuild": "Subscription.",
+    "sources": [
+      {
+        "url": "https://intercom.help/kithandkin/en/articles/13624059-kinkeeper-being-discontinued-effective-may-1-2026",
+        "type": "operator_help_article",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ],
+    "checked_at": "2026-12-12T23:30:00Z"
+  }
+]

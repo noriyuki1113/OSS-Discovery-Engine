@@ -92,6 +92,8 @@ export const PUSH_TABLES: TableSpec[] = [
   { name: 'reports' },
   { name: 'source_runs' },
   { name: 'asset_snapshots', where: "source_id='history'" }, // passport change history only; raw payloads stay in Actions
+  { name: 'asset_links' },
+  { name: 'domain_rebirth' },
 ];
 
 async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: string[] }> {
@@ -99,13 +101,13 @@ async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: st
   return { cols: info.map((c) => c.name), pk: info.filter((c) => c.pk > 0).sort((a, b) => a.pk - b.pk).map((c) => c.name) };
 }
 
-export interface PushResult { upserts: number; deletes: number; requests: number; byTable: Record<string, number> }
+export interface PushResult { upserts: number; deletes: number; requests: number; byTable: Record<string, number>; skippedTables: string[] }
 
 /** Pushes rows whose content changed since the last successful push. Budget-limited (D1 free tier). */
 export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; maxRequestBytes?: number } = {}): Promise<PushResult> {
   const maxRows = opts.maxRows ?? 60_000;
   const maxBytes = opts.maxRequestBytes ?? 90_000;
-  const res: PushResult = { upserts: 0, deletes: 0, requests: 0, byTable: {} };
+  const res: PushResult = { upserts: 0, deletes: 0, requests: 0, byTable: {}, skippedTables: [] };
   let batch: string[] = [];
   let batchBytes = 0;
   let pendingState: Array<[string, string, string | null]> = []; // tbl, pk, hash (null = delete)
@@ -128,8 +130,18 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
     pendingState.push(state);
   };
 
+  // a table added by a migration that the dashboard has not applied yet (Deploy dashboard runs D1 migrations) is
+  // skipped instead of failing the whole push; it is pushed on the first run after the deploy
+  let remote: Set<string> | null = null;
+  try {
+    remote = new Set((await d1.query<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table'")).map((r) => r.name));
+  } catch {
+    remote = null;
+  }
+  res.skippedTables = PUSH_TABLES.filter((t) => remote && !remote.has(t.name)).map((t) => t.name);
   const deletions: Array<{ t: string; pkCols: string[]; keys: string[] }> = [];
   for (const spec of PUSH_TABLES) {
+    if (res.skippedTables.includes(spec.name)) continue;
     const { cols, pk } = await tableColumns(db, spec.name);
     const pkCols = pk.length ? pk : ['rowid'];
     const known = new Map((await db.all<{ pk: string; hash: string }>('SELECT pk, hash FROM sync_state WHERE tbl=?', [spec.name])).map((r) => [r.pk, r.hash]));

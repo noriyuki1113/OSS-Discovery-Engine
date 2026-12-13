@@ -74,6 +74,17 @@ describe('D1 sync', () => {
     expect(await remote.get("SELECT value FROM settings WHERE key='kill_switch'")).toBeNull();
   });
 
+  it('skips tables the dashboard D1 does not have yet (migration not deployed) instead of failing the push', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    const id = await seed(local);
+    await local.run("INSERT INTO domain_rebirth(asset_id, domain) VALUES (?, 'fx.example')", [id]);
+    await remote.exec('DROP TABLE domain_rebirth');
+    const r = await pushToD1(local, fakeD1(remote));
+    expect(r.skippedTables).toEqual(['domain_rebirth']);
+    expect(r.byTable.assets).toBe(1);
+  });
+
   it('respects the row budget and continues on the next run', async () => {
     const local = await memDb();
     const remote = await memDb();

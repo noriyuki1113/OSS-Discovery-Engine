@@ -131,3 +131,27 @@ export function licenseFitnessPoints(category: LicenseCategory): number {
       return 0;
   }
 }
+
+// Full-text check: does the LICENSE text actually contain the standard wording of the detected SPDX license?
+const TEXT_SIGNATURE: Array<[RegExp, RegExp]> = [
+  [/^MIT(-0)?$/, /permission is hereby granted, free of charge/i],
+  [/^Apache-2\.0$/, /apache license[\s\S]{0,40}version 2\.0/i],
+  [/^BSD-[23]-Clause/, /redistribution and use in source and binary forms/i],
+  [/^ISC$/, /permission to use, copy, modify, and(\/or)? distribute this software/i],
+  [/^(A|L)?GPL-[23]\.0/, /gnu (affero |lesser |library )?general public license/i],
+  [/^MPL-2\.0$/, /mozilla public license[\s\S]{0,20}(version )?2\.0/i],
+  [/^Unlicense$/, /this is free and unencumbered software released into the public domain/i],
+  [/^CC0-1\.0$/, /cc0 1\.0 universal|creative commons[\s\S]{0,40}cc0/i],
+  [/^BSL-1\.0$/, /boost software license/i],
+  [/^EPL-2\.0$/, /eclipse public license[\s\S]{0,20}v(ersion)? ?2\.0/i],
+];
+export interface LicenseTextCheck { status: 'match' | 'mismatch' | 'no_text' | 'not_checked'; note: string }
+export function verifyLicenseText(spdx: string | null | undefined, text: string | null | undefined): LicenseTextCheck {
+  if (!text) return { status: 'no_text', note: 'LICENSE 全文は未取得' };
+  const id = (spdx ?? '').trim();
+  const sig = TEXT_SIGNATURE.find(([re]) => re.test(id));
+  if (!sig) return { status: 'not_checked', note: `LICENSE 全文あり（${id || 'SPDX不明'} は定型文の照合対象外。目視で確認）` };
+  return sig[1].test(text)
+    ? { status: 'match', note: `LICENSE 全文が ${id} の定型文と一致` }
+    : { status: 'mismatch', note: `LICENSE 全文に ${id} の定型文が見当たらない（改変・独自ライセンスの可能性。全文を確認）` };
+}

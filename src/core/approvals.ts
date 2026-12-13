@@ -6,6 +6,8 @@ import { appendAudit } from './audit.ts';
 
 export const GATED_ACTIONS = {
   purchase_asset: 'サイト・ドメイン・事業の購入',
+  domain_backorder: 'ドメインの取得予約（バックオーダー）',
+  domain_bid: 'ドメインの入札',
   repo_transfer_request: 'リポジトリ譲渡申請',
   contact_operator: '外部運営者への連絡',
   send_email: 'メール送信',

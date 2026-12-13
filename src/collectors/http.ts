@@ -46,7 +46,7 @@ export class HttpClient {
     };
   }
 
-  async request(url: string, init: { headers?: Record<string, string>; accept404?: boolean } = {}): Promise<{ status: number; headers: Headers; body: string }> {
+  async request(url: string, init: { headers?: Record<string, string>; accept404?: boolean; method?: 'GET' | 'POST'; body?: string } = {}): Promise<{ status: number; headers: Headers; body: string }> {
     for (let attempt = 0; ; attempt++) {
       if (this.requests >= this.opts.maxRequests) throw new RequestBudgetError(`request budget exhausted (${this.opts.maxRequests})`);
       const wait = this.last + this.opts.minIntervalMs - Date.now();
@@ -57,6 +57,7 @@ export class HttpClient {
       try {
         res = await this.opts.fetchImpl(url, {
           headers: { 'user-agent': USER_AGENT, ...this.opts.headers, ...init.headers },
+          ...(init.method === 'POST' ? { method: 'POST', body: init.body ?? '' } : {}),
           signal: AbortSignal.timeout(this.opts.timeoutMs),
           redirect: 'follow',
         });

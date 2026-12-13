@@ -49,7 +49,7 @@ export async function upsertAsset(db: Db, a: AssetUpsert, at = nowIso()): Promis
 }
 
 /** Passport change history lives in execution-independent audit-style rows (asset_snapshots with source 'history'). */
-async function addHistory(db: Db, assetId: string, kind: string, from: string | null, to: string | null, at: string): Promise<void> {
+export async function addHistory(db: Db, assetId: string, kind: string, from: string | null, to: string | null, at: string): Promise<void> {
   const raw = stableJson({ kind, from, to, at });
   await db.run('INSERT OR IGNORE INTO asset_snapshots(asset_id, source_id, captured_at, content_hash, raw_json) VALUES (?,?,?,?,?)', [assetId, 'history', at, await sha256Hex(raw), raw]);
 }

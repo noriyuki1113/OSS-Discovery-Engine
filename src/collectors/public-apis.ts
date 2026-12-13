@@ -176,3 +176,52 @@ export async function zenodoSearch(http: HttpClient, q: string, size = 20): Prom
     source: 'zenodo',
   }));
 }
+
+// ---------------- IANA RDAP bootstrap — which TLDs publish RDAP at all (official registry list)
+/** TLDs listed in the IANA RDAP bootstrap file. A 404 from rdap.org means "not registered" only for these. */
+export async function rdapBootstrapTlds(http: HttpClient): Promise<Set<string>> {
+  const { data } = await http.json<{ services: Array<[string[], string[]]> }>('https://data.iana.org/rdap/dns.json');
+  return new Set((data?.services ?? []).flatMap(([tlds]) => tlds.map((t) => t.toLowerCase())));
+}
+
+// ---------------- Wayback: one archived HTML page per year, and the page itself (title / lang / links only)
+export interface WaybackCapture { timestamp: string; original: string }
+/** One successful HTML capture per year (CDX collapse on the year), oldest first. */
+export async function waybackYearlyCaptures(http: HttpClient, host: string): Promise<WaybackCapture[]> {
+  const url = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(host)}&output=json&fl=timestamp,original&filter=statuscode:200&filter=mimetype:text/html&collapse=timestamp:4&limit=60`;
+  const r = await http.request(url, { accept404: true });
+  if (r.status === 404) return [];
+  return (JSON.parse(r.body || '[]') as string[][]).slice(1).filter((x) => /^\d{14}$/.test(x[0] ?? '') && /^https?:\/\//.test(x[1] ?? '')).map((x) => ({ timestamp: x[0]!, original: x[1]! }));
+}
+
+export interface ArchivedPage { timestamp: string; url: string; archiveUrl: string; title: string | null; lang: string | null; description: string | null; githubRepos: string[]; text: string }
+/** Fetches the raw archived page (`id_` = original bytes, no Wayback toolbar). Only short, cleaned fields are kept;
+ *  the page is untrusted data and nothing in it is ever followed or executed. */
+export async function waybackPage(http: HttpClient, cap: WaybackCapture): Promise<ArchivedPage> {
+  const archiveUrl = `https://web.archive.org/web/${cap.timestamp}/${cap.original}`;
+  const r = await http.request(`https://web.archive.org/web/${cap.timestamp}id_/${cap.original}`, { accept404: true });
+  return parseArchivedHtml(r.status === 404 ? '' : r.body.slice(0, 400_000), cap, archiveUrl);
+}
+const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&nbsp;/g, ' ');
+// eslint-disable-next-line no-control-regex -- strip control characters from archived pages
+const oneLine = (s: string | null | undefined, max: number) => (s ? decode(s).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) || null : null);
+export function parseArchivedHtml(html: string, cap: WaybackCapture, archiveUrl: string): ArchivedPage {
+  const title = oneLine(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1], 200);
+  const lang = oneLine(/<html[^>]*\blang=["']?([A-Za-z-]{2,10})/i.exec(html)?.[1], 10);
+  const description = oneLine(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i.exec(html)?.[1] ?? /<meta[^>]+content=["']([^"']*)["'][^>]*name=["']description["']/i.exec(html)?.[1], 300);
+  const githubRepos = [...new Set([...html.matchAll(/github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})/g)].map((m) => `${m[1]}/${m[2]!.replace(/\.git$/, '')}`.toLowerCase()))].slice(0, 50);
+  const text = oneLine(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' '), 3000) ?? '';
+  return { timestamp: cap.timestamp, url: cap.original, archiveUrl, title, lang, description, githubRepos, text };
+}
+
+// ---------------- Porkbun public price list (official, unauthenticated pricing endpoint) — reference only
+export interface TldPrice { registration: string; renewal: string }
+export async function porkbunPricing(http: HttpClient): Promise<Record<string, TldPrice>> {
+  // documented as needing no API key; POST with an empty JSON body as the API expects
+  const r = await http.request('https://api.porkbun.com/api/json/v3/pricing/get', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
+  const j = JSON.parse(r.body) as { status?: string; pricing?: Record<string, { registration?: string; renewal?: string }> };
+  if (j.status !== 'SUCCESS' || !j.pricing) throw new Error('porkbun pricing: unexpected response');
+  const out: Record<string, TldPrice> = {};
+  for (const [tld, p] of Object.entries(j.pricing)) if (p.registration && p.renewal && /^[\d.]+$/.test(p.registration) && /^[\d.]+$/.test(p.renewal)) out[tld.toLowerCase()] = { registration: p.registration, renewal: p.renewal };
+  return out;
+}

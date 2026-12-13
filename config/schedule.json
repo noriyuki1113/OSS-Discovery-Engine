@@ -1,7 +1,7 @@
 {
   "$comment": "GitHub Actions cron (UTC). スケジュール実行は main にマージされた後のみ有効（＝マージ承認が運用開始の承認）。status: active=ワークフローに実装済み（verify:web と collect:datasets は atlas-daily の1ステップとして日次実行） / planned=収集関数とテストはあるがパイプライン保存・ワークフローは未接続。",
   "jobs": [
-    { "name": "atlas-daily (collect:github → collect:seeds → verify:web → collect:datasets → evaluate → report:daily → export → summary)", "cron": "5 21 * * *", "jst": "毎朝 6:05 開始・7:00 までにレポート生成", "workflow": ".github/workflows/atlas-daily.yml", "status": "active", "sources": ["github-api", "wayback-cdx", "rdap", "data-gov-ckan", "data-europa", "huggingface", "zenodo"] },
+    { "name": "atlas-daily (collect:github → collect:seeds → verify:web → collect:datasets → evaluate → rebirth:domains → report:daily → export → summary)", "cron": "5 21 * * *", "jst": "毎朝 6:05 開始・7:00 までにレポート生成", "workflow": ".github/workflows/atlas-daily.yml", "status": "active", "sources": ["github-api", "wayback-cdx", "rdap", "rdap-bootstrap", "wayback-pages", "porkbun-pricing", "data-gov-ckan", "data-europa", "huggingface", "zenodo"] },
     { "name": "collect:hn-signals", "cron": "17 */6 * * *", "jst": "6時間ごと", "sources": ["hn-algolia"], "status": "planned" },
             { "name": "report:weekly-competitors", "cron": "30 23 * * 0", "jst": "毎週月曜 8:30", "sources": [], "status": "planned" },
     { "name": "report:monthly-strategy", "cron": "0 0 1 * *", "jst": "毎月1日 9:00", "sources": [], "status": "planned" }

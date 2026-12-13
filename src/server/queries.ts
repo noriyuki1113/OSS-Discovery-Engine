@@ -79,7 +79,32 @@ export async function assetPassport(db: Db, id: string): Promise<Record<string, 
   ]);
   const snapshots = (await db.get<{ n: number }>("SELECT COUNT(*) n FROM asset_snapshots WHERE asset_id=? AND source_id!='history'", [id]))?.n ?? 0;
   const deepDives = await db.all("SELECT id, status, next_run_at requested_at, finished_at, error, json_extract(cursor,'$.result') result FROM jobs WHERE name=? ORDER BY id DESC LIMIT 5", [`deep_dive:${id}`]);
-  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots, deepDives };
+  const rebirth = String(asset.asset_type) === 'domain' ? await db.get('SELECT * FROM domain_rebirth WHERE asset_id=?', [id]) : null;
+  const links = await db.all(
+    `SELECT l.relation, l.verified, l.evidence_url, a.id, a.name, a.asset_type, 'to' AS dir FROM asset_links l JOIN assets a ON a.id=l.to_id WHERE l.from_id=?
+     UNION ALL SELECT l.relation, l.verified, l.evidence_url, a.id, a.name, a.asset_type, 'from' AS dir FROM asset_links l JOIN assets a ON a.id=l.from_id WHERE l.to_id=?`,
+    [id, id],
+  );
+  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots, deepDives, rebirth, links };
+}
+
+/** DOMAIN REBIRTH list: watch = obtainable or close to it; all = every domain; excluded = spam / still operating */
+export async function listDomainRebirth(db: Db, p: { view?: string; limit?: number; offset?: number } = {}) {
+  const view = p.view === 'all' || p.view === 'excluded' ? p.view : 'watch';
+  const where = view === 'watch'
+    ? "r.availability IN ('available_maybe','pending_delete','redemption','expired_grace','expiring_soon') AND r.excluded IS NULL"
+    : view === 'excluded' ? 'r.excluded IS NOT NULL' : '1=1';
+  const total = (await db.get<{ n: number }>(`SELECT COUNT(*) n FROM domain_rebirth r JOIN assets a ON a.id=r.asset_id WHERE a.status <> 'REJECTED' AND ${where}`))?.n ?? 0;
+  const items = await db.all(
+    `SELECT r.asset_id AS id, r.domain, r.availability, r.availability_reason, r.availability_checked_at, r.spam_status, r.linkage, r.score, r.excluded, r.rights, r.cost, r.wayback,
+       (SELECT a2.name FROM asset_links l JOIN assets a2 ON a2.id=l.from_id WHERE l.to_id=r.asset_id AND a2.asset_type='repository' ORDER BY l.verified DESC LIMIT 1) AS repo
+     FROM domain_rebirth r JOIN assets a ON a.id=r.asset_id
+     WHERE a.status <> 'REJECTED' AND ${where}
+     ORDER BY r.score IS NULL, r.score DESC, r.domain LIMIT ? OFFSET ?`,
+    [Math.min(200, p.limit ?? 50), p.offset ?? 0],
+  );
+  const counts = await db.all<{ availability: string; n: number }>("SELECT availability, COUNT(*) n FROM domain_rebirth GROUP BY availability");
+  return { view, total, items, counts };
 }
 
 export async function dashboardSummary(db: Db, since?: string): Promise<Record<string, unknown>> {

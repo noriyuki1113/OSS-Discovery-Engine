@@ -214,6 +214,65 @@
       "notes": "実在・運営期間の証拠（事業実績ではない）。atlas-daily の verify web で日次最大120件・1.5秒間隔。サンドボックスでは遮断"
     },
     {
+      "id": "rdap-bootstrap",
+      "name": "IANA RDAP bootstrap (dns.json)",
+      "kind": "api",
+      "base_url": "https://data.iana.org/rdap/dns.json",
+      "terms_url": "https://www.iana.org/help/rdap-faq",
+      "api_available": "yes",
+      "auth": "none",
+      "pricing": "無料",
+      "rate_limit": null,
+      "commercial_terms": null,
+      "storage_terms": null,
+      "fields": [
+        "tld",
+        "rdap_server"
+      ],
+      "access_mode": "automated",
+      "notes": "DOMAIN REBIRTH: どのTLDがRDAPに対応しているかの確認のみ（1回/日）。RDAPで登録なし＝未登録とみなすのは対応TLDに限る"
+    },
+    {
+      "id": "wayback-pages",
+      "name": "Wayback Machine 保存ページ",
+      "kind": "api",
+      "base_url": "https://web.archive.org/web/",
+      "terms_url": "https://archive.org/about/terms.php",
+      "api_available": "yes",
+      "auth": "none",
+      "pricing": "無料",
+      "rate_limit": null,
+      "commercial_terms": null,
+      "storage_terms": "題名・言語・GitHubへのリンク先のみ保存。本文は保存・再利用しない",
+      "fields": [
+        "title",
+        "lang",
+        "github_links"
+      ],
+      "access_mode": "automated",
+      "notes": "DOMAIN REBIRTH: スパム・転用履歴と相互リンクの確認。1ドメインにつき年別一覧1回＋最大3ページ、1日最大15ドメイン、4秒間隔"
+    },
+    {
+      "id": "porkbun-pricing",
+      "name": "Porkbun 公開価格表",
+      "kind": "api",
+      "base_url": "https://api.porkbun.com/api/json/v3/pricing/get",
+      "terms_url": "https://porkbun.com/api/json/v3/documentation",
+      "api_available": "yes",
+      "auth": "none",
+      "pricing": "無料",
+      "rate_limit": null,
+      "commercial_terms": null,
+      "storage_terms": null,
+      "fields": [
+        "tld",
+        "registration",
+        "renewal"
+      ],
+      "access_mode": "automated",
+      "notes": "DOMAIN REBIRTH: 通常登録の参考価格（USD）。週1回取得。削除待ちの取得予約・オークション・プレミアム価格は含まない。購入は行わない"
+    },
+    {
       "id": "common-crawl",
       "name": "Common Crawl Index",
       "kind": "dataset",

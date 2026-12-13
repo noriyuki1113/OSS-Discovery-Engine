@@ -12,15 +12,8 @@ import { assertNotKilled, recordCost } from '../core/jobs.ts';
 import { isSafeHttpUrl } from '../core/url.ts';
 import { nowIso } from '../core/util.ts';
 
-const MULTI_PART_SUFFIX = new Set(['co.jp', 'ne.jp', 'or.jp', 'ac.jp', 'go.jp', 'co.uk', 'org.uk', 'ac.uk', 'com.au', 'net.au', 'org.au', 'co.nz', 'com.br', 'co.kr', 'com.cn', 'com.tw', 'co.in']);
-
-/** eTLD+1 approximation (no public-suffix list dependency); good enough for RDAP lookups of well-known suffixes. */
-export function registrableDomain(host: string): string {
-  const parts = host.toLowerCase().replace(/^www\./, '').split('.').filter(Boolean);
-  if (parts.length <= 2) return parts.join('.');
-  const last2 = parts.slice(-2).join('.');
-  return MULTI_PART_SUFFIX.has(last2) ? parts.slice(-3).join('.') : last2;
-}
+export { registrableDomain } from '../core/url.ts';
+import { registrableDomain } from '../core/url.ts';
 
 export interface VerifyTarget { assetId: string; type: string; url: string; waybackKey: string; domain: string | null }
 
@@ -55,13 +48,13 @@ export async function verifyWeb(
        (SELECT MAX(retrieved_at) FROM historical_evidence h WHERE h.asset_id=a.id AND h.evidence_type='web_archive') AS wb,
        (SELECT MAX(retrieved_at) FROM historical_evidence h WHERE h.asset_id=a.id AND h.evidence_type='domain_registration') AS rd
      FROM assets a LEFT JOIN acquisitions q ON q.asset_id=a.id
-     WHERE a.asset_type IN ('website','acquisition','domain') AND a.url IS NOT NULL AND a.status <> 'REJECTED'`,
+     WHERE a.asset_type IN ('website','acquisition') AND a.url IS NOT NULL AND a.status <> 'REJECTED'`,
   );
   // Each check is due on its own: a target whose Wayback lookup succeeded but whose RDAP lookup failed is retried
   // for RDAP only on the next run. Never-checked first, then stalest. Marketplace listing pages are skipped.
   const isDue = (t: string | null) => !t || now.getTime() - Date.parse(t) >= refresh;
   // dashboard deep-dive requests are re-checked now regardless of the refresh window, ahead of everything else
-  const priority = new Set((await pendingDeepDives(db, ['website', 'acquisition', 'domain'])).map((d) => d.assetId));
+  const priority = new Set((await pendingDeepDives(db, ['website', 'acquisition'])).map((d) => d.assetId));
   const cands: Array<VerifyTarget & { needWb: boolean; needRd: boolean; age: number }> = [];
   for (const r of rows) {
     if (r.kind === 'listing') continue;

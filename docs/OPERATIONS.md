@@ -16,6 +16,7 @@ npm run atlas -- export                  # data/export/*.json, *.csv
 npm run build:web && npm run serve       # http://127.0.0.1:8787（ループバック限定のローカル認証）
 npm run atlas -- kill on                 # 停止スイッチ（全ジョブが開始時に停止する）
 npm run atlas -- summary --since <ISO>  # 実行サマリー（GitHub 注釈形式）
+npm run atlas -- candidates --since <ISO> --limit 10  # 上位候補（GitHub 注釈形式）
 ```
 
 Claude Code のクラウドサンドボックス内での注意:
@@ -48,6 +49,7 @@ Claude Code のクラウドサンドボックス内での注意:
   3. どちらも無ければ新しい DB から再構築する（履歴は失われる）。
   - 復元元は実行の注釈 `ATLAS db` に `cache:<key>` / `artifact:run-<id>` / `fresh` で記録される。
   - 恒久的な保存には D1 との同期が必要（承認待ち）。
+- **上位候補**: `Top candidates` ステップが、watch 以上の上位10件を1件ずつ注釈（`ATLAS candidate N`）に出す。名前、点数、帯、前回の帯、証拠信頼度、未通過ゲート、強み、未確認項目を含む。今回の実行で初めて候補帯に入った（または上がった）ものには `[NEW]` が付く。ルール評価の結果であり、AI の判断ではない。
 - **実行結果の確認**: 実行ページの注釈（`ATLAS assets` / `ATLAS repos` / `ATLAS bands` / `ATLAS verification` / `ATLAS source runs` / `ATLAS steps`）とステップサマリー。失敗した情報源は `::warning` で表示される。
 - Artifact の容量: DB は約20MB。`atlas-db` は保持5日なので最大約100MB、レポートは1回約0.5MB×30日。
 

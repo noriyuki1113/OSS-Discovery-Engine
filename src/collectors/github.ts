@@ -35,7 +35,7 @@ export interface QuerySpec {
   q: string; // may contain {{months:N}} placeholders -> YYYY-MM-DD N months ago
   sort?: 'stars' | 'updated' | 'forks';
   pages?: number;
-  purpose: 'oss_rebirth' | 'technology_scout';
+  purpose: 'oss_rebirth' | 'technology_scout' | 'site_rebirth';
 }
 
 export function expandQuery(q: string, now: Date): string {

@@ -41,3 +41,10 @@
 
 ## DOMAIN REBIRTH
 期限切れドメインと過去のサイト・休眠リポジトリの照合は docs/DOMAIN_REBIRTH.md を参照。ドメイン・サイトの内容・ソースコード・ブランドは別々の権利として判断し、旧サービスの復元・なりすまし・検索順位目的の利用は提案しない。
+
+## FULL WEBSITE REBIRTH
+
+- 復元可能性（技術）と法的な再利用可能性は別々に評価する。Wayback 等に保存されていても再利用の権利はない。
+- 権利者の許諾または適切なライセンスが確認できた資産のみを復元・再利用の対象とする。利用者の個人情報を含むデータベースは対象外。
+- 購入・外部連絡・譲渡交渉・第三者のコード実行・復元サイトの公開は承認制（`purchase_asset` / `contact_operator` / `transfer_negotiation` / `run_third_party_code` / `publish_restored_site`）。ATLAS は承認依頼を作るだけで実行しない。
+- 予算（0〜5万円）は検索条件であり、購入の承認ではない。詳細は docs/SITE_REBIRTH.md。

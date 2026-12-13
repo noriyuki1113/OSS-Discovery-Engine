@@ -94,6 +94,7 @@ export const PUSH_TABLES: TableSpec[] = [
   { name: 'asset_snapshots', where: "source_id='history'" }, // passport change history only; raw payloads stay in Actions
   { name: 'asset_links' },
   { name: 'domain_rebirth' },
+  { name: 'site_rebirth' },
 ];
 
 async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: string[] }> {

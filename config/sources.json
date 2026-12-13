@@ -280,13 +280,15 @@
       "terms_url": null,
       "api_available": "yes",
       "auth": "none",
-      "pricing": null,
-      "rate_limit": null,
+      "pricing": "無料",
+      "rate_limit": "自主制限: 1回の実行で最大25リクエスト・3秒間隔、各ドメイン90日に1回",
       "commercial_terms": null,
-      "storage_terms": null,
-      "fields": [],
-      "access_mode": "disabled",
-      "notes": "大規模。Phase 4で必要性を検証してから採用"
+      "storage_terms": "ページ数のみ保存。本文は取得・保存しない",
+      "fields": [
+        "url count (latest crawl)"
+      ],
+      "access_mode": "automated",
+      "notes": "FULL WEBSITE REBIRTH の復元可能性（技術）の確認にのみ使用。権利の判断には使わない"
     },
     {
       "id": "rdap",
@@ -492,6 +494,26 @@
       "fields": [],
       "access_mode": "manual_only",
       "notes": "初期シード（websites/datasets/dormant/competitors）の取得経路。検索スニペット由来のため信頼度low。Firecrawlはクレジット枯渇で未使用"
+    },
+    {
+      "id": "wayback-coverage",
+      "name": "Wayback Machine CDX（サイト全体の保存状況）",
+      "kind": "api",
+      "base_url": "https://web.archive.org/cdx/search/cdx",
+      "terms_url": "https://archive.org/about/terms.php",
+      "api_available": "yes",
+      "auth": "none",
+      "pricing": "無料",
+      "rate_limit": "自主制限: 1回の実行で最大80リクエスト・4秒間隔、各サイト30日に1回",
+      "commercial_terms": null,
+      "storage_terms": "種類別の件数と期間のみ保存。保存ページの内容は取得しない",
+      "fields": [
+        "unique urls by mime type",
+        "first",
+        "last"
+      ],
+      "access_mode": "automated",
+      "notes": "FULL WEBSITE REBIRTH: 復元可能性（技術）だけを示す。保存されていても再利用の権利はない"
     }
   ]
 }

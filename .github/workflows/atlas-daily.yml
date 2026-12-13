@@ -103,6 +103,10 @@ jobs:
         if: env.KILLED != '1'
         continue-on-error: true
         run: npm run -s atlas -- rebirth domains --limit "${{ inputs.rebirth_limit || '150' }}"
+      - name: FULL WEBSITE REBIRTH (seeds + ATLAS cross-match + Wayback/Common Crawl coverage; read-only)
+        if: env.KILLED != '1'
+        continue-on-error: true
+        run: npm run -s atlas -- rebirth sites
       - name: Daily report (07:00 JST)
         if: env.KILLED != '1'
         run: npm run -s atlas -- report

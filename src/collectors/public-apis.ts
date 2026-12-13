@@ -225,3 +225,40 @@ export async function porkbunPricing(http: HttpClient): Promise<Record<string, T
   for (const [tld, p] of Object.entries(j.pricing)) if (p.registration && p.renewal && /^[\d.]+$/.test(p.registration) && /^[\d.]+$/.test(p.renewal)) out[tld.toLowerCase()] = { registration: p.registration, renewal: p.renewal };
   return out;
 }
+
+// ---------------- FULL WEBSITE REBIRTH: archive coverage (restorability only; says nothing about rights)
+export interface ArchiveCoverage { html: number; images: number; styles: number; scripts: number; other: number; capped: boolean; first: string | null; last: string | null }
+/** Unique archived URLs of a site by MIME type (Wayback CDX, collapsed by URL key; one request, capped). */
+export async function waybackCoverage(http: HttpClient, domain: string, limit = 5000): Promise<ArchiveCoverage> {
+  const url = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}&matchType=domain&output=json&fl=timestamp,mimetype&filter=statuscode:200&collapse=urlkey&limit=${limit}`;
+  const r = await http.request(url, { accept404: true });
+  return parseCoverage(r.status === 404 ? '[]' : r.body, limit);
+}
+export function parseCoverage(body: string, limit: number): ArchiveCoverage {
+  const rows = (JSON.parse(body || '[]') as string[][]).slice(1);
+  const c: ArchiveCoverage = { html: 0, images: 0, styles: 0, scripts: 0, other: 0, capped: rows.length >= limit, first: null, last: null };
+  const ts: string[] = [];
+  for (const [t, m = ''] of rows) {
+    if (t && /^\d{14}$/.test(t)) ts.push(t);
+    if (/html/.test(m)) c.html++;
+    else if (/^image\//.test(m)) c.images++;
+    else if (/css/.test(m)) c.styles++;
+    else if (/javascript|ecmascript/.test(m)) c.scripts++;
+    else c.other++;
+  }
+  ts.sort();
+  const iso = (t?: string) => (t ? `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}` : null);
+  c.first = iso(ts[0]);
+  c.last = iso(ts.at(-1));
+  return c;
+}
+
+/** Common Crawl URL index: number of captured pages of a domain in the latest crawl (capped, one request + collinfo). */
+export async function commonCrawlPages(http: HttpClient, domain: string, limit = 1000): Promise<{ pages: number; indexes: string[]; capped: boolean }> {
+  const info = await http.request('https://index.commoncrawl.org/collinfo.json');
+  const latest = (JSON.parse(info.body) as Array<{ id: string; 'cdx-api': string }>)[0];
+  if (!latest || !/^https:\/\/index\.commoncrawl\.org\//.test(latest['cdx-api'])) return { pages: 0, indexes: [], capped: false };
+  const r = await http.request(`${latest['cdx-api']}?url=${encodeURIComponent(`*.${domain}`)}&output=json&fl=url&limit=${limit}`, { accept404: true });
+  const pages = r.status === 404 ? 0 : r.body.split('\n').filter((l) => l.trim().startsWith('{')).length;
+  return { pages, indexes: [latest.id], capped: pages >= limit };
+}

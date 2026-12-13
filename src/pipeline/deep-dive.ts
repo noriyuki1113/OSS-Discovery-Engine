@@ -94,7 +94,7 @@ export function tagsToPurposesQueries(tags: string | null): { purposes: string[]
   try { arr = JSON.parse(tags ?? '[]'); } catch { /* ignore */ }
   const list = Array.isArray(arr) ? arr.map(String) : [];
   return {
-    purposes: list.filter((t) => t === 'oss_rebirth' || t === 'technology_scout'),
+    purposes: list.filter((t) => t === 'oss_rebirth' || t === 'technology_scout' || t === 'site_rebirth'),
     queries: list.filter((t) => t.startsWith('q:')).map((t) => t.slice(2)),
   };
 }

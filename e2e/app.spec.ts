@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const PAGES = ['/dashboard', '/radar', '/websites', '/businesses', '/acquisitions', '/domains', '/repositories', '/oss-rebirth', '/domain-rebirth', '/datasets', '/portfolio', '/evolution', '/reports', '/approvals', '/sources', '/audit', '/settings', '/compare', '/menu', '/automation', '/candidates', '/new?since=2026-01-01T00:00:00Z'];
+const PAGES = ['/dashboard', '/radar', '/websites', '/businesses', '/acquisitions', '/domains', '/repositories', '/oss-rebirth', '/domain-rebirth', '/site-rebirth', '/datasets', '/portfolio', '/evolution', '/reports', '/approvals', '/sources', '/audit', '/settings', '/compare', '/menu', '/automation', '/candidates', '/new?since=2026-01-01T00:00:00Z'];
 
 async function noHorizontalScroll(page: Page) {
   const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
@@ -66,7 +66,7 @@ test('API refuses non-allowlisted settings and accepts kill switch with CSRF', a
 test('accessibility: no serious/critical axe violations on key pages', async ({ page }) => {
   // the workflow-run list comes from GitHub; mock it so the populated state is always audited
   await page.route('**/api/automation/runs', (r) => r.fulfill({ json: { items: [{ id: 1, status: 'completed', conclusion: 'success', event: 'schedule', created_at: '2026-12-12T21:05:00Z', html_url: 'https://github.com/x/y/actions/runs/1' }] } }));
-  for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/domain-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
+  for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/domain-rebirth', '/site-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
     await page.goto(p);
     if (p === '/automation') await expect(page.getByRole('link', { name: 'GitHubで開く' })).toBeVisible();
     await expect(page.locator('main h1').first()).toBeVisible();
@@ -225,6 +225,36 @@ test('DOMAIN REBIRTH passport has no accessibility violations', async ({ page })
   await page.goto('/domain-rebirth');
   await page.getByRole('link', { name: 'test-fixture-tool.example' }).click();
   await expect(page.locator('section.rebirth')).toBeVisible();
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
+});
+
+test('FULL WEBSITE REBIRTH: real-count targets, per-component judgement, 12-section plan, approval request that executes nothing', async ({ page }) => {
+  await page.goto('/site-rebirth');
+  await expect(page.getByRole('heading', { name: 'サイト再生' })).toBeVisible();
+  await expect(page.getByText('目標件数に対する実数（水増しなし）')).toBeVisible();
+  await expect(page.getByText(/予算（0〜5万円）は検索条件で、購入の承認ではありません/)).toBeVisible();
+  await page.getByRole('link', { name: /^すべて$/ }).click();
+  await page.getByRole('link', { name: 'test-owner/repo-2' }).click();
+  const sec = page.locator('section.site-rebirth');
+  await expect(sec.locator('table.site-comps tbody tr')).toHaveCount(13);
+  await expect(sec.getByText('法的な再利用可能性:')).toBeVisible();
+  await sec.getByRole('button', { name: '再生計画を作る' }).click();
+  const plan = page.locator('main pre').filter({ hasText: '再生計画ドラフト' });
+  await expect(plan).toContainText('## 12. 将来的な売却戦略');
+  await expect(plan).toContainText('期限切れドメインの利用');
+  await sec.locator('#site-request-kind').selectOption('publish');
+  await sec.getByRole('button', { name: '承認依頼を作成' }).click();
+  await expect(page.locator('main pre').filter({ hasText: '承認依頼 #' })).toContainText('公開を行いません');
+  await page.goto('/approvals');
+  await expect(page.locator('main .title', { hasText: '復元・再生したサイトの公開' }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+});
+
+test('FULL WEBSITE REBIRTH passport has no accessibility violations', async ({ page }) => {
+  await page.goto('/site-rebirth?tier=all');
+  await page.getByRole('link', { name: 'test-owner/repo-2' }).click();
+  await expect(page.locator('section.site-rebirth')).toBeVisible();
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
 });

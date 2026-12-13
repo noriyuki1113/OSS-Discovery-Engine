@@ -134,6 +134,27 @@ describe('queries: tag filter (regression: "_" in tag names)', () => {
   });
 });
 
+describe('queries: revival filter and sort (OSS再生 page)', () => {
+  it('lists only assets with a 再生スコア, highest first, and exposes the score', async () => {
+    const { listAssets } = await import('../../src/server/queries.ts');
+    const { upsertAsset } = await import('../../src/db/store.ts');
+    const db = await memDb();
+    const at = '2026-12-12T00:00:00Z';
+    const add = async (n: string, score: number, revival: unknown) => {
+      const { id } = await upsertAsset(db, { type: 'repository', canonicalKey: `https://github.com/t/${n}`, name: `TEST FIXTURE ${n}`, url: `https://github.com/t/${n}` }, at);
+      await db.run("INSERT INTO evaluations(asset_id,rubric,score,breakdown,evidence_confidence,band,hard_gates,gate_status,evaluator,evaluated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [id, 'oss_v1', score, JSON.stringify({ criteria: [], measuredScore: score, unmeasuredWeight: 0, actionable: true, ...(revival ? { revival } : {}) }), 'high', 'low', '[]', 'pass', 'rules:v1', at]);
+    };
+    await add('active', 85, null);
+    await add('dormant-a', 60, { score: 72, excluded: null, parts: [], notes: [] });
+    await add('dormant-b', 64, { score: 81, excluded: null, parts: [], notes: [] });
+    await add('no-license', 55, { score: null, excluded: 'ライセンスなし', parts: [], notes: [] });
+    const r = await listAssets(db, { type: 'repository', revival: true, sort: 'revival' });
+    expect(r.items.map((x) => [x.name, x.revival])).toEqual([['TEST FIXTURE dormant-b', 81], ['TEST FIXTURE dormant-a', 72], ['TEST FIXTURE no-license', null]]);
+    expect(r.items[2]!.revival_excluded).toBe('ライセンスなし');
+  });
+});
+
 describe('API: automation status, run-now dispatch, deep-dive request', () => {
   const ORIGIN = 'http://127.0.0.1:8787';
   const call = (e: AppEnv, path: string, body?: unknown) =>

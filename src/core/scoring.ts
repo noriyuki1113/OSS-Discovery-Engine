@@ -70,6 +70,16 @@ export interface Evaluation {
   gateStatus: 'pass' | 'fail' | 'unknown';
   evidenceConfidence: EvidenceConfidence;
   actionable: boolean; // gates pass AND not held AND evidence not insufficient
+  /** OSS only: separate "revival" view for dormant / archived repos. Never mixed into score or band. */
+  revival?: RevivalIndex | null;
+}
+
+export interface RevivalPart { label: string; max: number; points: number; reason: string }
+export interface RevivalIndex {
+  score: number | null; // null when a fork/rebuild is not permitted (excluded)
+  excluded: string | null;
+  parts: RevivalPart[];
+  notes: string[];
 }
 
 export function bandFor(score: number | null): Band {
@@ -267,7 +277,61 @@ export function scoreOss(r: RepoFacts, portfolio: PortfolioProfile[], ec: Eviden
   if (r.ossFlags.includes('SECURITY_RISK')) maint -= 2;
   c.push({ key: 'maintenance_cost', label: '維持費', max: 5, points: clamp(maint, 0, 5), reason: 'リポジトリ規模・サーバー要否・脆弱性からの推定', basis: 'heuristic' });
 
-  return finalize('oss_v1', c, ossGates(r), ec);
+  const ev = finalize('oss_v1', c, ossGates(r), ec);
+  ev.revival = revivalIndex(r, c, now);
+  return ev;
+}
+
+const CONTENT_TOPICS = new Set(['awesome', 'awesome-list', 'awesome-lists', 'list', 'lists', 'resources', 'books', 'book', 'ebook', 'tutorial', 'tutorials', 'course', 'courses', 'cheatsheet', 'cheat-sheet', 'interview', 'interview-questions', 'roadmap', 'learning-resources', 'education', 'free-programming-books', 'curated-list']);
+/** Link lists, books, courses and cheat sheets: popular, but there is no software to take over. */
+export function isContentCollection(r: Pick<RepoFacts, 'fullName' | 'description' | 'topics' | 'language'>): boolean {
+  const name = r.fullName.split('/').pop() ?? '';
+  if (/(^|[-_.])awesome([-_.]|$)/i.test(name)) return true;
+  if (r.topics.some((t) => CONTENT_TOPICS.has(t.toLowerCase()))) return true;
+  if (/\b(?:(?:a |an )?(?:curated |collection of |list of )(?:awesome |useful |free )?(?:list|links|resources|tools|websites|books|papers)|awesome list|cheat ?sheet|interview questions)\b/i.test(r.description ?? '')) return true;
+  return r.language === null;
+}
+
+/**
+ * 再生スコア (0-100) for repositories whose maintainers have stopped (archived, or no commit/push/release for
+ * 6+ months, or asking for maintainers). The main score rewards *current* demand, which is exactly what a
+ * dormant project lacks, so dormant projects are ranked here instead: past adoption, users left behind,
+ * whether a fork is permitted, and whether the code is worth taking over. Heuristic; not a success probability.
+ */
+export function revivalIndex(r: RepoFacts, criteria: CriterionResult[], now = new Date()): RevivalIndex | null {
+  const idle = monthsBetween(r.lastActivityAt, now);
+  // "maintainers wanted" alone is not enough: an active project asking for help is not dormant
+  const stopped = r.archived || (idle !== null && idle >= 6) || (r.ossFlags.includes('MAINTAINER_WANTED') && idle !== null && idle >= 3);
+  if (!stopped) return null;
+  const pts = (key: string) => criteria.find((x) => x.key === key)?.points ?? 0;
+  const why = (key: string) => criteria.find((x) => x.key === key)?.reason ?? '';
+  const notes: string[] = [];
+  const status = r.archived ? 'アーカイブ済み（オーナーが開発終了を明示）' : r.ossFlags.includes('MAINTAINER_WANTED') && (idle ?? 0) < 6 ? 'メンテナー募集中' : `最終活動から${Math.floor(idle ?? 0)}か月`;
+  notes.push(status);
+  if (isContentCollection(r)) return { score: null, excluded: 'リンク集・教材・資料集など（引き継ぐソフトウェアがないため再生対象外）', parts: [], notes };
+  if (r.licenseCategory === 'none' || r.licenseCategory === 'source_available') {
+    return { score: null, excluded: r.licenseCategory === 'none' ? 'ライセンスなし（全著作権留保）のためFork・再配布できない' : 'ソース公開型ライセンスのためFork後の商用・サービス提供に制限', parts: [], notes };
+  }
+  const parts: RevivalPart[] = [];
+  parts.push({ label: '過去の利用実績', max: 25, points: Math.round(clamp((Math.log10(Math.max(1, r.stars)) - 2) * 8.4, 0, 25)), reason: `★${r.stars.toLocaleString()} / Fork ${r.forks.toLocaleString()}` });
+  if (r.packageDownloadsMonthly !== null) {
+    parts.push({ label: '取り残された利用者', max: 20, points: Math.round(clamp(Math.log10(1 + r.packageDownloadsMonthly) * 2.6, 0, 20)), reason: `パッケージDL ${r.packageDownloadsMonthly.toLocaleString()}/月（実測）` });
+  } else if (r.recentIssueActivity !== null) {
+    parts.push({ label: '取り残された利用者', max: 20, points: Math.round(clamp(Math.log2(1 + r.recentIssueActivity) * 2.6, 0, 20)), reason: `直近90日のIssue/PR更新 ${r.recentIssueActivity}${r.recentIssueActivity >= 100 ? '+' : ''}件（メンテナー不在のまま寄せられた要望）${r.archived ? '。アーカイブ後は新規Issueを受け付けないため、アーカイブ前の数値' : ''}` });
+  } else parts.push({ label: '取り残された利用者', max: 20, points: 0, reason: '未確認（Issue活動・パッケージ利用とも未取得。推測で加点しない）' });
+  const lic = licenseFitnessPoints(r.licenseCategory);
+  parts.push({ label: 'Fork・再配布の可否', max: 20, points: Math.round((lic / 15) * 20), reason: r.licenseCategory === 'unknown' ? 'ライセンス判定不能（全文確認が必要）' : `区分: ${r.licenseCategory}` });
+  parts.push({ label: 'コードの引き継ぎやすさ', max: 10, points: pts('code_quality'), reason: why('code_quality') });
+  parts.push({ label: '再開発の容易さ', max: 10, points: pts('rebuild_ease'), reason: why('rebuild_ease') });
+  parts.push({ label: '既存事業との相乗効果', max: 10, points: pts('synergy'), reason: why('synergy') });
+  parts.push(r.successorName
+    ? { label: '後継の不在', max: 5, points: 0, reason: `後継の記載あり（${r.successorName}）。利用者は移行済みの可能性` }
+    : { label: '後継の不在', max: 5, points: 5, reason: '後継の記載なし' });
+  let score = parts.reduce((t, x) => t + x.points, 0);
+  if ((r.severeAdvisories ?? 0) > 0) { score -= 5; notes.push(`未修正の重大/高アドバイザリ ${r.severeAdvisories}件（引き継ぎ前に修正が必要・5点減）`); }
+  if (r.severeAdvisories === null) notes.push('脆弱性は未照会');
+  notes.push('Forkは開発継続の手段で、正式な譲渡ではない。名称・ロゴは商標の可能性があるため変更が前提');
+  return { score: clamp(score, 0, 100), excluded: null, parts, notes };
 }
 
 export function ossGates(r: RepoFacts): GateResult[] {

@@ -140,6 +140,7 @@ function assetItem(r: Row) {
     r.evidence_confidence ? h('span', { class: `chip ${ecClass(r.evidence_confidence)}` }, EC_JA[String(r.evidence_confidence)] ?? String(r.evidence_confidence)) : null,
     r.gate_status ? h('span', { class: `chip ${gateClass(r.gate_status)}` }, GATE_JA[String(r.gate_status)] ?? String(r.gate_status)) : null,
     r.asset_type === 'repository' && r.current_state ? h('span', { class: 'chip' }, OSS_JA[String(r.current_state)] ?? String(r.current_state)) : null,
+    r.revival != null ? h('span', { class: 'chip good', title: '休眠・アーカイブ済みOSS向けの再生スコア（本スコアとは別）' }, `再生 ${r.revival}`) : r.revival_excluded ? h('span', { class: 'chip bad', title: String(r.revival_excluded) }, '再生不可') : null,
     r.stars != null ? h('span', { class: 'chip' }, `★${Number(r.stars).toLocaleString()}`) : null,
     r.license_spdx ? h('span', { class: 'chip' }, String(r.license_spdx)) : null,
     r.favorite ? h('span', { class: 'chip good' }, '保存済み') : null,
@@ -155,16 +156,16 @@ function assetItem(r: Row) {
 }
 
 // ---------------------------------------------------------------- list page (search / filter / sort / export)
-interface ListCfg { title: string; lead: string; type?: string; preset?: Record<string, string>; states?: string[] }
+interface ListCfg { title: string; lead: string; type?: string; preset?: Record<string, string>; states?: string[]; sorts?: Array<[string, string]>; defaultSort?: string }
 async function listPage(cfg: ListCfg) {
   const params = new URLSearchParams(location.search);
   const q = h('input', { type: 'search', placeholder: '名前・概要・URLで検索', 'aria-label': '検索', value: params.get('q') ?? '' }) as HTMLInputElement;
-  const sort = h('select', { 'aria-label': '並び替え' }, ...[['score', 'スコア順'], ['measured', '実測点順'], ['recent', '新着順'], ['name', '名前順'], ...(cfg.type === 'repository' ? [['stars', 'スター順']] : [])].map(([v, l]) => h('option', { value: v }, l))) as HTMLSelectElement;
+  const sort = h('select', { 'aria-label': '並び替え' }, ...[...(cfg.sorts ?? []), ['score', 'スコア順'], ['measured', '実測点順'], ['recent', '新着順'], ['name', '名前順'], ...(cfg.type === 'repository' ? [['stars', 'スター順']] : [])].map(([v, l]) => h('option', { value: v }, l))) as HTMLSelectElement;
   const band = h('select', { 'aria-label': '評価区分' }, h('option', { value: '' }, '全区分'), ...Object.entries(BAND_JA).map(([v, l]) => h('option', { value: v }, l))) as HTMLSelectElement;
   const gate = h('select', { 'aria-label': 'ハードゲート' }, h('option', { value: '' }, '全ゲート'), h('option', { value: 'pass' }, '通過'), h('option', { value: 'unknown' }, '未確認あり'), h('option', { value: 'fail' }, '不通過')) as HTMLSelectElement;
   const state = cfg.states ? (h('select', { 'aria-label': '状態' }, h('option', { value: '' }, '全状態'), ...cfg.states.map((s) => h('option', { value: s }, OSS_JA[s] ?? s))) as HTMLSelectElement) : null;
   const fav = h('button', { type: 'button', 'aria-pressed': 'false' }, '★ 保存のみ');
-  sort.value = params.get('sort') ?? 'score';
+  sort.value = params.get('sort') ?? cfg.defaultSort ?? 'score';
   band.value = params.get('band') ?? '';
   gate.value = params.get('gate') ?? '';
   const listEl = h('ul', { class: 'list' });
@@ -267,7 +268,7 @@ const ROUTES: Record<string, () => Promise<void>> = {
   '/acquisitions': () => listPage({ title: 'サイト買収・事業譲渡候補', lead: '取得ルート A:正式譲渡 B:無償継承交渉 C:ドメインのみ D:独自再構築 E:対象外。外部連絡・購入は承認ゲート対象です。', type: 'acquisition' }),
   '/domains': () => listPage({ title: '中古・期限切れドメイン', lead: 'ドメインを取得しても旧サイトの著作権は移転しません。RDAP/Wayback確認は収集ジョブで実施。', type: 'domain' }),
   '/repositories': () => listPage({ title: '有望なGitHubリポジトリ', lead: 'GitHub公式APIで取得。スター数だけで評価していません。', type: 'repository', states: Object.keys(OSS_JA) }),
-  '/oss-rebirth': () => listPage({ title: '休眠OSS再生候補', lead: 'Forkは開発継続の手段であり、正式譲渡とは異なります。ライセンス区分とゲートを確認してください。', type: 'repository', preset: { tag: 'oss_rebirth' }, states: Object.keys(OSS_JA) }),
+  '/oss-rebirth': () => listPage({ title: '休眠OSS再生候補', lead: 'アーカイブ済み・6か月以上活動のない・メンテナー募集中のリポジトリを「再生スコア」順に表示します。本スコアは現在の需要を重視するため休眠OSSは低くなります。再生スコアは過去の利用実績・取り残された利用者・Fork可否・引き継ぎやすさで別に評価した推定値です。Forkは開発継続の手段であり、正式譲渡とは異なります。', type: 'repository', preset: { revival: '1' }, states: Object.keys(OSS_JA), sorts: [['revival', '再生スコア順']], defaultSort: 'revival' }),
   '/datasets': () => listPage({ title: 'オープンデータ・API', lead: '商用利用・再配布・帰属表示の条件を個別に確認してください。', type: 'dataset' }),
   '/portfolio': portfolioPage,
   '/evolution': evolutionPage,
@@ -563,7 +564,8 @@ async function passportPage(id: string) {
   const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[] }>(`/api/assets/${encodeURIComponent(id)}`);
   const a = p.asset;
   const e = p.evaluations[0];
-  const bd = e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ label: string; points: number | null; max: number; reason: string; basis: string }>; measuredScore: number; unmeasuredWeight: number }) : null;
+  const bd = e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ label: string; points: number | null; max: number; reason: string; basis: string }>; measuredScore: number; unmeasuredWeight: number; revival?: { score: number | null; excluded: string | null; parts: Array<{ label: string; max: number; points: number; reason: string }>; notes: string[] } }) : null;
+  const rv = bd?.revival;
   const gates = e ? (JSON.parse(String(e.hard_gates)) as Array<{ gate: string; status: string; reason: string }>) : [];
   const out = h('div', { 'aria-live': 'polite' });
   const act = (action: string, label: string, extra: Record<string, unknown> = {}) => h('button', { type: 'button', onclick: async () => {
@@ -591,6 +593,10 @@ async function passportPage(id: string) {
     out,
     bd ? h('section', {}, h('h2', {}, `評価内訳（${str(e?.rubric)}・実測 ${bd.measuredScore}点・未確認配点 ${bd.unmeasuredWeight}点）`), h('p', { class: 'small muted' }, 'スコアは成功確率ではありません。「推定」は代理指標・ルールに基づく値です。'),
       h('div', { class: 'card' }, bd.criteria.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label, ' ', h('span', { class: 'chip' }, c.basis === 'measured' ? '実測' : c.basis === 'heuristic' ? '推定' : '未確認')), h('b', {}, c.points == null ? '未確認' : `${c.points}/${c.max}`), h('div', { class: `bar ${c.points == null ? 'null' : ''}`, role: 'img', 'aria-label': `${c.label} ${c.points ?? 0}/${c.max}` }, h('i', { style: `width:${Math.round(((c.points ?? 0) / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason))))) : null,
+    rv ? h('section', {}, h('h2', {}, rv.score == null ? '再生スコア: 対象外' : `再生スコア ${rv.score}/100（休眠・アーカイブ済みOSS向け）`),
+      h('p', { class: 'small muted' }, '本スコア・評価区分とは別の推定値です。成功確率ではありません。'),
+      rv.excluded ? h('p', { class: 'notice' }, rv.excluded) : h('div', { class: 'card' }, rv.parts.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label), h('b', {}, `${c.points}/${c.max}`), h('div', { class: 'bar', role: 'img', 'aria-label': `${c.label} ${c.points}/${c.max}` }, h('i', { style: `width:${Math.round((c.points / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason)))),
+      rv.notes.length ? h('ul', { class: 'small' }, rv.notes.map((n) => h('li', {}, n))) : null) : null,
     gates.length ? h('section', {}, h('h2', {}, 'ハードゲート'), h('ul', { class: 'list' }, gates.map((g) => h('li', { class: 'card small' }, h('span', { class: `chip ${gateClass(g.status)}` }, GATE_JA[g.status] ?? g.status), ' ', h('b', {}, g.gate), ' — ', g.reason)))) : null,
     h('section', {}, h('h2', {}, '過去実績の証拠'), evList(past), h('h2', {}, '現在の状態・需要の証拠'), evList(cur)),
     p.financial.length ? h('section', {}, h('h2', {}, '収益・規模の主張'), h('div', { class: 'notice' }, '実績値・推定値・自己申告・未確認を区別しています。自己申告は検証済みの事実ではありません。'), h('ul', { class: 'small' }, p.financial.map((f) => h('li', {}, h('span', { class: 'chip' }, CLAIM_JA[String(f.claim_type)] ?? str(f.claim_type)), ` ${str(f.metric)}: ${str(f.value)} `, f.quote ? h('q', {}, String(f.quote)) : null, ' — ', ext(f.source_url, '出典'))))) : null,

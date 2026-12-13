@@ -67,8 +67,12 @@ const WEAK_MW = /(unmaintained|no longer (actively )?maintained|not (actively )?
 const SELF_WEAK_MW = /(this|the) (project|repo|repository|library|package|tool|module|plugin|extension|app|crate|gem|fork)( is| has been)? (now )?(unmaintained|no longer (actively )?maintained|not (actively )?maintained)/i;
 const DEPRECATED = /(\bdeprecated\b|end[- ]of[- ]life|\beol\b|no longer (being )?developed|development (has )?(stopped|ended|ceased)|this project is (dead|discontinued|archived))/i;
 const COMPLETE = /(feature[- ]complete|considered (complete|done|finished)|is (complete|done|finished) and stable|stable and complete)/i;
-// "use X instead" / "moved to X" / "superseded by X" / "successor: X"
-const SUCCESSOR = /(?:use|try|see|moved to|migrated to|superseded by|replaced by|successor(?: is|:)?|continued (?:at|in|as))\s+\[?([A-Za-z0-9_.\-/ ]{2,60}?)\]?\s*(?:\((https?:\/\/[^)\s]+)\))?\s*(?:instead|\.|,|\n|$)/i;
+// Successor pointers. Strong phrases ("superseded by X", "moved to X") count on their own; "use X instead" only
+// when the project itself is deprecated / looking for maintainers. "try X" / "see X" are promotional or
+// cross-references far more often than successor notices, so they are not accepted.
+const SUCCESSOR_STRONG = /(?:moved to|migrated to|superseded by|replaced by|successor(?: is|:)|continued (?:at|in|as))\s+\[?([A-Za-z0-9_.\-/ ]{2,60}?)\]?\s*(?:\((https?:\/\/[^)\s]+)\))?\s*(?:instead|\.|,|\n|$)/i;
+const SUCCESSOR_USE = /\buse\s+\[?([A-Za-z0-9_.\-/ ]{2,60}?)\]?\s*(?:\((https?:\/\/[^)\s]+)\))?\s*instead\b/i;
+const NOT_A_NAME = /^(?:the|this|a|an|it|our|my|your|their|its|issues?|github|here|there|version|v?\d[\d.]*)\b/i;
 
 /** Regex-only extraction from README text (untrusted). Never interprets instructions. */
 export function readmeSignalsFrom(text: string | null | undefined, description?: string | null): ReadmeSignals {
@@ -77,11 +81,9 @@ export function readmeSignalsFrom(text: string | null | undefined, description?:
   const maintainerWanted = MW.test(head) || SELF_WEAK_MW.test(head) || WEAK_MW.test(opening);
   const deprecated = DEPRECATED.test(head);
   let successor: ReadmeSignals['successor'] = null;
-  if (deprecated || maintainerWanted || /superseded|successor|moved to|instead/i.test(head)) {
-    const m = SUCCESSOR.exec(head);
-    if (m && m[1] && !/^(the|this|a|an|it|our|issues?|github)$/i.test(m[1].trim())) {
-      successor = { name: m[1].trim(), url: m[2] ?? null };
-    }
+  for (const re of deprecated || maintainerWanted ? [SUCCESSOR_STRONG, SUCCESSOR_USE] : [SUCCESSOR_STRONG]) {
+    const m = re.exec(head);
+    if (m && m[1] && !NOT_A_NAME.test(m[1].trim())) { successor = { name: m[1].trim(), url: m[2] ?? null }; break; }
   }
   return { maintainerWanted: maintainerWanted && !/maintainers? wanted.*(?:filled|found)/i.test(head), deprecated, successor, featureComplete: COMPLETE.test(head) };
 }

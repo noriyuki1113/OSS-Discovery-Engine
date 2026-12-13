@@ -160,10 +160,22 @@ const SAAS_WORDS = ['self-hosted', 'selfhosted', 'dashboard', 'saas', 'cms', 'an
 
 const text = (r: RepoFacts) => `${r.fullName} ${r.description ?? ''} ${r.topics.join(' ')}`.toLowerCase();
 
+// Whole-word match (plural -s/-es allowed) so "art" does not hit "artificial" / "artifacts".
+const kwCache = new Map<string, RegExp>();
+function keywordRe(k: string): RegExp {
+  let re = kwCache.get(k);
+  if (!re) {
+    const esc = k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    re = new RegExp(`(?<![a-z0-9])${esc}(?:s|es)?(?![a-z0-9])`);
+    kwCache.set(k, re);
+  }
+  return re;
+}
+
 export function synergyMatches(r: RepoFacts, portfolio: PortfolioProfile[]): Array<{ id: string; name: string; hits: string[] }> {
   const t = text(r);
   return portfolio
-    .map((p) => ({ id: p.id, name: p.name, hits: p.keywords.filter((k) => t.includes(k.toLowerCase())) }))
+    .map((p) => ({ id: p.id, name: p.name, hits: p.keywords.filter((k) => keywordRe(k).test(t)) }))
     .filter((m) => m.hits.length > 0)
     .sort((a, b) => b.hits.length - a.hits.length);
 }

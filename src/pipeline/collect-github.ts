@@ -163,7 +163,8 @@ export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | n
     owner: it.owner?.login ?? null,
     currentState: cls.primary,
     summary: desc.text || null,
-    tags: [...purposes, ...queries, ...(it.topics ?? []).slice(0, 10)],
+    // query ids are prefixed: they say which search found the repo, not what the repo is
+    tags: [...purposes, ...queries.map((q) => `q:${q}`), ...(it.topics ?? []).slice(0, 10)],
   }, at);
 
   // search payload and enrichment are stored separately so an unchanged repository is not re-snapshotted

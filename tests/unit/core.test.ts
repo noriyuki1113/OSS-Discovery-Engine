@@ -90,6 +90,13 @@ describe('OSS classification (not date-only)', () => {
     expect(c.primary).toBe('SECURITY_RISK');
     expect(c.flags).toEqual(expect.arrayContaining(['ARCHIVED', 'SUCCESSOR_EXISTS', 'MAINTAINER_WANTED', 'RIGHTS_UNCLEAR', 'SECURITY_RISK']));
   });
+  it('does not treat promotional "try X" or cross-references as a successor', () => {
+    expect(readmeSignalsFrom('# OpenSEO\n\nDon\'t want to self-host? try OpenSEO for free on our website.\nUse it instead of Semrush.').successor).toBeNull();
+    expect(readmeSignalsFrom('Skills for marketers. See [Magister](https://example.com/magister), our hosted app.').successor).toBeNull();
+    // "use X instead" without a deprecation / maintainer notice is a comparison, not a successor
+    expect(readmeSignalsFrom('Prefer speed? Use [Bar](https://x/bar) instead.').successor).toBeNull();
+    expect(readmeSignalsFrom('This repository has been superseded by [newlib](https://github.com/x/newlib).').successor?.name).toBe('newlib');
+  });
   it('feature-complete README => STABLE_COMPLETE', () => {
     const sig = readmeSignalsFrom('This library is feature-complete and stable.');
     expect(classifyRepository({ ...base, openIssues: 80, pushedAt: '2024-01-01T00:00:00Z', readmeSignals: sig }, NOW).primary).toBe('STABLE_COMPLETE');

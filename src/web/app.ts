@@ -620,17 +620,23 @@ document.addEventListener('visibilitychange', () => {
   else if (hiddenAt && Date.now() - hiddenAt > 10 * 60_000 && !main.querySelector('input:focus, textarea:focus')) route();
 });
 
-// service worker: a new deploy installs a waiting worker -> offer to update instead of reloading mid-task
+// service worker: a new deploy activates by itself (skipWaiting); the page reloads onto the new version unless the
+// owner is typing, in which case a banner offers the reload. Only the static shell is involved (no data is cached).
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
-  // reload only after the owner pressed "更新" (the first install also fires controllerchange via clients.claim())
-  let updateRequested = false;
-  const offerUpdate = (w: ServiceWorker) => banner('新しいバージョンがあります。', { label: '更新', run: () => { updateRequested = true; w.postMessage('skip-waiting'); } });
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updateRequested) { updateRequested = false; location.reload(); } });
+  const hadController = !!navigator.serviceWorker.controller; // first install: nothing to refresh
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    if (document.querySelector('input:focus, textarea:focus, select:focus')) banner('新しいバージョンに更新しました。', { label: '再読み込み', run: () => location.reload() });
+    else { reloading = true; location.reload(); }
+  });
   navigator.serviceWorker.register('/sw.js').then((reg) => {
-    if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+    // a worker from the earlier "wait for the owner" model may still be waiting: let it take over now
+    const activate = (w: ServiceWorker | null) => w?.postMessage('skip-waiting');
+    activate(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
-      w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(w); });
+      w?.addEventListener('statechange', () => { if (w.state === 'installed') activate(w); });
     });
     // check for a new deploy when the app comes back to the foreground
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });

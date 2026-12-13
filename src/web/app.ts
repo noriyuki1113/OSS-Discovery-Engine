@@ -23,7 +23,15 @@ function h(tag: string, attrs: Record<string, unknown> = {}, ...children: Child[
 }
 function render(...c: Child[]) {
   const tmp = h('div', {}, ...c);
+  labelStackTables(tmp);
   main.replaceChildren(...Array.from(tmp.childNodes));
+}
+/** table.stack becomes one card per row on phones (CSS); each cell carries its column name for that layout. */
+function labelStackTables(root: ParentNode) {
+  root.querySelectorAll('table.stack').forEach((t) => {
+    const heads = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent ?? '');
+    t.querySelectorAll('tbody tr').forEach((tr) => Array.from(tr.children).forEach((td, i) => td.setAttribute('data-label', heads[i] ?? '')));
+  });
 }
 const safeUrl = (u: unknown): string | null => {
   if (typeof u !== 'string') return null;
@@ -255,7 +263,7 @@ async function dashboard() {
     h('h2', {}, '上位候補'), h('ul', { class: 'list' }, s.top.map(assetItem)),
     h('h2', {}, 'OSS分類'), h('div', { class: 'card' }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, s.ossClasses.map((c) => link(`/repositories?state=${c.oss_class}`, h('span', { class: 'chip' }, `${OSS_JA[String(c.oss_class)] ?? c.oss_class} ${c.n}`))))),
     h('h2', {}, '直近の収集'),
-    h('div', { class: 'card table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['情報源', '開始', '状態', 'リクエスト', '取得', '新規'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.runs.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, str(r.started_at).slice(5, 16)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.requests)), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new))))))),
+    h('div', { class: 'card table-wrap' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['情報源', '開始', '状態', 'リクエスト', '取得', '新規'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.runs.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, fmtTime(r.started_at)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.requests)), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new))))))),
     s.latestReport ? h('p', {}, link('/reports', `最新レポート: ${s.latestReport.period}`)) : null,
   );
 }
@@ -403,8 +411,8 @@ async function automationPage() {
     h('h2', {}, '通知'), notifyEl,
     h('h2', {}, '直近のワークフロー実行'), runsEl,
     h('h2', {}, '取得元ごとの最新状況'),
-    h('div', { class: 'card table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['取得元', '開始', '状態', '取得', '新規', 'エラー'].map((x) => h('th', { scope: 'col' }, x)))),
-      h('tbody', {}, a.sources.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, fmtTime(r.started_at)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new)), h('td', { class: 'small' }, str(r.error).slice(0, 160))))))),
+    h('div', { class: 'card table-wrap' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['取得元', '開始', '状態', '取得', '新規', 'エラー'].map((x) => h('th', { scope: 'col' }, x)))),
+      h('tbody', {}, a.sources.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, fmtTime(r.started_at)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new)), h('td', { class: 'small wide' }, r.error ? String(r.error).slice(0, 160) : '')))))),
     h('h2', {}, '優先再調査キュー'),
     h('p', { class: 'small muted' }, '資産ページの「優先再調査」で登録。次回の日次実行で最優先に再取得（GitHub / Wayback / RDAP）して再評価します。'),
     a.deepDives.length ? h('ul', { class: 'list' }, a.deepDives.map((d) => h('li', { class: 'card small' },
@@ -508,7 +516,7 @@ async function auditPage() {
   const d = await api<{ items: Row[]; chain: { ok: boolean; count: number; brokenAt: number | null } }>('/api/audit');
   render(h('h1', {}, '監査履歴'), h('p', { class: 'lead' }, 'ハッシュチェーンで改ざんを検出します。'),
     h('div', { class: d.chain.ok ? 'card' : 'notice' }, d.chain.ok ? `チェーン検証: 正常（${d.chain.count}件）` : `チェーン破損: #${d.chain.brokenAt}`),
-    h('div', { class: 'card table-wrap', style: 'margin-top:10px' }, h('table', {}, h('thead', {}, h('tr', {}, ['日時', '実行者', '操作', '対象'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.items.map((a) => h('tr', {}, h('td', {}, str(a.at).replace('T', ' ').slice(0, 16)), h('td', {}, str(a.actor)), h('td', {}, str(a.action)), h('td', {}, str(a.target))))))));
+    h('div', { class: 'card table-wrap', style: 'margin-top:10px' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['日時', '実行者', '操作', '対象'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.items.map((a) => h('tr', {}, h('td', {}, str(a.at).replace('T', ' ').slice(0, 16)), h('td', {}, str(a.actor)), h('td', {}, str(a.action)), h('td', {}, str(a.target))))))));
 }
 
 async function settingsPage() {
@@ -522,7 +530,7 @@ async function settingsPage() {
     h('section', { class: 'card', style: 'margin-top:12px' }, h('h2', { style: 'margin-top:0' }, '月間予算上限（USD）'), h('p', { class: 'small muted' }, '0 = 無料枠のみ。上限を超える有料処理は実行前に拒否されます。'),
       h('div', { class: 'toolbar' }, budget, h('button', { type: 'button', onclick: async () => { await api('/api/settings', { key: 'budget_usd_month', value: budget.value || '0' }); toast('保存しました'); } }, '保存'))),
     h('h2', {}, '費用・使用量'),
-    h('div', { class: 'card table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['月', 'サービス', '単位', '数量', '費用USD'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.costs.map((c) => h('tr', {}, h('td', {}, str(c.month)), h('td', {}, str(c.service)), h('td', {}, str(c.unit)), h('td', {}, str(c.quantity)), h('td', {}, Number(c.cost_usd ?? 0).toFixed(2))))))),
+    h('div', { class: 'card table-wrap' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['月', 'サービス', '単位', '数量', '費用USD'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.costs.map((c) => h('tr', {}, h('td', {}, str(c.month)), h('td', {}, str(c.service)), h('td', {}, str(c.unit)), h('td', {}, str(c.quantity)), h('td', {}, Number(c.cost_usd ?? 0).toFixed(2))))))),
     h('h2', {}, '設定値'), h('pre', {}, d.settings.map((s) => `${s.key} = ${s.value}`).join('\n')));
 }
 

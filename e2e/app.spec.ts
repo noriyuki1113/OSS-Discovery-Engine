@@ -154,3 +154,16 @@ test('OSS再生 page ranks dormant repos by 再生スコア and the passport exp
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
+
+test('data tables become labelled cards on a phone-width screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/automation');
+  const row = page.locator('table.stack tbody tr').first();
+  await expect(row).toBeVisible();
+  await expect(row.locator('td').nth(1)).toHaveAttribute('data-label', '開始');
+  expect(await row.evaluate((tr) => getComputedStyle(tr).display)).toBe('grid');
+  // the start-time cell is one line, not wrapped character by character
+  const box = await row.locator('td').nth(1).boundingBox();
+  expect(box!.height).toBeLessThan(40);
+  await noHorizontalScroll(page);
+});

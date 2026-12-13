@@ -20,7 +20,7 @@
 | product-hunt | Product Hunt | api | yes | oauth | manual_only | OAuthトークン未設定。商用条件確認まで手動 |
 | indie-hackers | Indie Hackers | manual | no | none | manual_only | 公式APIなし。運営者の自己申告収益は reported_by_operator として手動登録 |
 | reddit | Reddit Data API | api | partial | oauth | manual_only | 商用ライセンスなしでは自動取得しない |
-| wayback-cdx | Wayback Machine CDX API | api | yes | none | automated | 実在・運営期間の証拠（存在の証拠。事業実績ではない）。日次で最大120件、1.5秒間隔、月単位に集約して取得。サンドボックスでは遮断 |
+| wayback-cdx | Wayback Machine CDX API | api | yes | none | automated | 実在・運営期間の証拠（存在の証拠。事業実績ではない）。日次で最大120件、4秒間隔（接続拒否を避けるため）、月単位に集約して取得。サンドボックスでは遮断 |
 | common-crawl | Common Crawl Index | dataset | yes | none | disabled | 大規模。Phase 4で必要性を検証してから採用 |
 | rdap | RDAP (rdap.org bootstrap) | api | yes | none | automated | ドメインの登録日・期限・状態。ルートURLの資産のみ、登録ドメイン単位で1回。404は「未登録の可能性・要確認」（信頼度medium）。ドメイン取得で旧サイトの著作権は得られない。サンドボックスでは遮断 |
 | expireddomains | ExpiredDomains.net | manual | no | login | manual_only | ログイン必須・自動取得しない |
@@ -29,7 +29,7 @@
 | zenodo | Zenodo REST API | api | yes | none | automated | サンドボックスでは遮断 |
 | huggingface | Hugging Face Hub API | api | yes | none | automated | サンドボックスでは遮断 |
 | wikidata | Wikidata API / SPARQL | api | yes | none | automated | サンドボックスでは遮断 |
-| data-gov-ckan | data.gov (CKAN API) | api | yes | none | automated | サンドボックスでは遮断 |
+| data-gov-ckan | data.gov (CKAN API) | api | yes | none | disabled | 停止中。2026-12-13 の Actions 実行で HTTP 404（data.gov のカタログ刷新で旧APIが移動したとみられる）。新しい Catalog API を確認してから再開 |
 | data-europa | data.europa.eu Search API | api | yes | none | automated | サンドボックスでは遮断 |
 | e-stat | e-Stat API | api | yes | api_key | disabled | アプリケーションID未取得 |
 | google-trends | Google Trends | manual | partial | none | manual_only | 公式APIはアルファ（限定提供）。非公式ライブラリは使わない |

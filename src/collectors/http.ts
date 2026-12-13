@@ -24,6 +24,8 @@ export interface HttpClientOptions {
   fetchImpl?: typeof fetch;
   sleepImpl?: (ms: number) => Promise<void>;
   timeoutMs?: number;
+  /** base delay for retrying network errors (default 1000 ms, exponential) */
+  retryBaseMs?: number;
 }
 
 export class HttpClient {
@@ -40,6 +42,7 @@ export class HttpClient {
       fetchImpl: opts.fetchImpl ?? ((...a) => fetch(...a)),
       sleepImpl: opts.sleepImpl ?? sleep,
       timeoutMs: opts.timeoutMs ?? 20_000,
+      retryBaseMs: opts.retryBaseMs ?? 1000,
     };
   }
 
@@ -59,7 +62,7 @@ export class HttpClient {
         });
       } catch (e) {
         if (attempt >= this.opts.maxRetries) throw new HttpError(0, url, `network error: ${String(e)}`);
-        await this.opts.sleepImpl(backoffMs(attempt));
+        await this.opts.sleepImpl(backoffMs(attempt, this.opts.retryBaseMs));
         continue;
       }
       const body = await res.text();

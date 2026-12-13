@@ -1,23 +1,28 @@
 name: ATLAS daily
 # Runs only after this file is on the default branch (merging = owner approval to start operations).
-# Read-only against external services: GitHub search/REST + anonymous git clone. No posting, no purchases.
+# Read-only against external services: GitHub search/REST, anonymous git clone, Wayback CDX, RDAP and
+# public data-catalog search APIs (all free, unauthenticated, rate-limited politely). No posting, no purchases.
 on:
   schedule:
     - cron: '5 21 * * *' # 06:05 JST
   workflow_dispatch:
     inputs:
       max_enrich:
-        description: 'repositories to enrich'
-        default: '160'
+        description: 'repositories to enrich this run (daily rotation: never-enriched first, then stalest)'
+        default: '300'
+      verify_limit:
+        description: 'websites/domains to verify with Wayback + RDAP this run'
+        default: '120'
 permissions:
   contents: read
+  actions: read # read the previous run's atlas-db artifact (fallback when the cache misses)
 concurrency:
   group: atlas-daily
   cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,27 +30,60 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The SQLite DB is carried between runs with the Actions cache (best effort; see docs/OPERATIONS.md).
-      - name: Restore database
+      - name: Mark run start
+        run: echo "RUN_START=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+      # The SQLite DB is carried between runs: 1) Actions cache, 2) fallback: atlas-db artifact of a previous run.
+      - name: Restore database (cache)
+        id: dbcache
         uses: actions/cache/restore@v4
         with:
           path: data/atlas.db
           key: atlas-db-${{ github.run_id }}
           restore-keys: atlas-db-
+      - name: Restore database (artifact fallback)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MATCHED: ${{ steps.dbcache.outputs.cache-matched-key }}
+        run: |
+          if [ -n "$MATCHED" ] && [ -s data/atlas.db ]; then
+            echo "ATLAS_DB_SOURCE=cache:$MATCHED" >> "$GITHUB_ENV"; exit 0; fi
+          src=fresh
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow atlas-daily.yml --status completed --limit 10 --json databaseId -q '.[].databaseId'); do
+            [ "$id" = "$GITHUB_RUN_ID" ] && continue
+            rm -rf .dbdl && mkdir -p .dbdl
+            if gh run download "$id" -R "$GITHUB_REPOSITORY" -n atlas-db -D .dbdl >/dev/null 2>&1 && [ -s .dbdl/atlas.db ]; then
+              mkdir -p data && mv .dbdl/atlas.db data/atlas.db && src="artifact:run-$id"; break; fi
+          done
+          rm -rf .dbdl
+          echo "database source: $src"
+          echo "ATLAS_DB_SOURCE=$src" >> "$GITHUB_ENV"
       - name: Kill switch
         run: |
           if [ -f data/atlas.db ] && npm run -s atlas -- status | grep -q '"kill_switch": "on"'; then
             echo "kill switch is ON - skipping"; echo "KILLED=1" >> "$GITHUB_ENV"; fi
+      # Collection steps are independent: one failing source must not stop evaluation/report of the rest.
       - name: Collect GitHub
+        id: github
         if: env.KILLED != '1'
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run -s atlas -- collect github --max-enrich "${{ inputs.max_enrich || '160' }}"
+        run: npm run -s atlas -- collect github --mode git --max-enrich "${{ inputs.max_enrich || '300' }}"
       - name: Import curated seeds and ventures
         if: env.KILLED != '1'
         run: |
           npm run -s atlas -- collect seeds
           npm run -s atlas -- collect ventures
+      - name: Verify websites and domains (Wayback CDX + RDAP)
+        id: verify
+        if: env.KILLED != '1'
+        continue-on-error: true
+        run: npm run -s atlas -- verify web --limit "${{ inputs.verify_limit || '120' }}"
+      - name: Collect public datasets (data.gov / data.europa / Hugging Face / Zenodo)
+        id: datasets
+        if: env.KILLED != '1'
+        continue-on-error: true
+        run: npm run -s atlas -- collect datasets
       - name: Evaluate
         if: env.KILLED != '1'
         run: npm run -s atlas -- evaluate
@@ -55,12 +93,25 @@ jobs:
       - name: Export
         if: env.KILLED != '1'
         run: npm run -s atlas -- export
-      - name: Save database
+      - name: Run summary
+        if: always() && env.KILLED != '1'
+        run: |
+          echo "::notice title=ATLAS steps::github=${{ steps.github.outcome }} verify=${{ steps.verify.outcome }} datasets=${{ steps.datasets.outcome }}"
+          npm run -s atlas -- summary --since "$RUN_START"
+      - name: Save database (cache)
         if: always()
         uses: actions/cache/save@v4
         with:
           path: data/atlas.db
           key: atlas-db-${{ github.run_id }}
+      - name: Save database (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-db
+          path: data/atlas.db
+          retention-days: 5
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: env.KILLED != '1'
         with:

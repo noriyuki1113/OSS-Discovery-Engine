@@ -97,7 +97,7 @@
 
 ## 5. 未実装・制約（実装済みと報告しないもの）
 
-- 公開API（HN、Wayback、RDAP、CKAN、data.europa、HF、Zenodo、npm のダウンロード数）の**パイプライン接続**。収集関数と fixture テストのみ。
+- 公開API: Wayback・RDAP・データカタログ4種は Phase 3（PR #2）で日次ジョブに接続した。ただし**実データでの動作は未確認**（サンドボックスから遮断。Actions の実行で確認する）。HN と npm ダウンロード数は未接続。
 - 深掘りジョブの実行器（ジョブを登録するだけ）、週次・月次レポート、LLM による分析。
 - Web サイト・データの一次情報の取得（サンドボックスの通信制限と Firecrawl のクレジット枯渇）。
 - KATACHI の現状確認（リポジトリが非公開または到達不可）。katachiarchive.com と ossalt.jp のサイト本体も未確認。

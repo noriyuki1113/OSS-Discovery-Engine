@@ -34,6 +34,8 @@ export interface RunJobOptions {
   maxAttempts?: number;
   rand?: () => number;
   now?: () => Date;
+  /** a 'running' lock older than this is treated as left behind by a dead process (default 3h) */
+  staleLockMs?: number;
 }
 
 /**
@@ -45,6 +47,14 @@ export async function runJob(db: Db, name: string, fn: (ctx: JobContext) => Prom
   const now = opts.now ?? (() => new Date());
   if ((await getSetting(db, 'kill_switch')) === 'on') return 'killed';
   const maxAttempts = opts.maxAttempts ?? 3;
+
+  // stale lock recovery: a process killed mid-run (runner timeout, cancel) never releases its lock.
+  // Without this, a DB persisted after such a run would report 'locked' forever.
+  const staleBefore = nowIso(new Date(now().getTime() - (opts.staleLockMs ?? 3 * 3600_000)));
+  await db.run(
+    "UPDATE jobs SET status='failed', lock_key=NULL, next_run_at=NULL, finished_at=?, error='stale lock released (process did not finish)' WHERE name=? AND status='running' AND started_at < ?",
+    [nowIso(now()), name, staleBefore],
+  );
 
   // resume: latest non-ok job of this name keeps its cursor/attempt
   const prev = await db.get<{ id: number; attempt: number; cursor: string | null; status: string; next_run_at: string | null }>(

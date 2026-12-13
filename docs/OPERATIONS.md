@@ -5,7 +5,9 @@
 ```bash
 npm ci
 npm run atlas -- init                    # DBの作成とマイグレーション、情報源・既存事業の登録
-GITHUB_TOKEN=<任意> npm run atlas -- collect github --max-enrich 160
+GITHUB_TOKEN=<任意> npm run atlas -- collect github --mode git --max-enrich 300   # 未補強→古い順のローテーション
+npm run atlas -- verify web --limit 120  # Wayback CDX + RDAP（1.5秒間隔、14日以内に確認済みの資産はスキップ）
+npm run atlas -- collect datasets        # config/dataset-queries.json の検索（メタデータのみ）
 npm run atlas -- collect seeds           # data/seeds/*.json（検索スニペット由来＝信頼度low）
 npm run atlas -- collect ventures        # config/ventures.json（DB内の根拠資産に紐付くもののみ）
 npm run atlas -- evaluate
@@ -13,6 +15,7 @@ npm run atlas -- report                  # data/reports/daily-YYYY-MM-DD.md
 npm run atlas -- export                  # data/export/*.json, *.csv
 npm run build:web && npm run serve       # http://127.0.0.1:8787（ループバック限定のローカル認証）
 npm run atlas -- kill on                 # 停止スイッチ（全ジョブが開始時に停止する）
+npm run atlas -- summary --since <ISO>  # 実行サマリー（GitHub 注釈形式）
 ```
 
 Claude Code のクラウドサンドボックス内での注意:
@@ -26,6 +29,8 @@ Claude Code のクラウドサンドボックス内での注意:
 - **再試行**: 指数バックオフで再試行し、待機中は状態を `waiting` にする。
 - **失敗キュー**: `maxAttempts` を超えたジョブは `dead` になる。
 - **再開**: 失敗したジョブのカーソルから再開する。
+- **ロックの自動解放**: 3時間を超えて `running` のままのジョブは、プロセスが途中で終了したものとみなして `failed` に戻す（タイムアウトやキャンセルの後もジョブが永久に `locked` にならない）。
+- **サーキットブレーカー**: 公開APIが連続で失敗したら、その実行ではそのAPIへのアクセスをやめる（Wayback/RDAP は5回、データカタログは2回）。
 - **停止スイッチ**: `settings.kill_switch=on` の間は、ジョブを開始しない。
 - **予算**: `budget_usd_month` を超える有料処理は開始しない。
 
@@ -34,11 +39,17 @@ Claude Code のクラウドサンドボックス内での注意:
 | ワークフロー | トリガー | 内容 |
 |---|---|---|
 | `ci.yml` | PR / main への push | 型チェック、Lint、テスト、ビルド、秘密情報スキャン、npm audit、ライセンス監査、Worker の dry-run、E2E（iPhone幅＋axe） |
-| `atlas-daily.yml` | 毎日 21:05 UTC（06:05 JST）と手動実行 | 収集 → 評価 → 日次レポート → エクスポートを実行し、結果を Artifact に保存。DB は Actions cache で引き継ぐ |
+| `atlas-daily.yml` | 毎日 21:05 UTC（06:05 JST）と手動実行 | GitHub 収集 → シード → Wayback/RDAP 検証 → データカタログ → 評価 → 日次レポート → エクスポート → サマリー。収集の各ステップは失敗しても後続を止めない（`continue-on-error`）。結果を Artifact に保存 |
 
 - **schedule は main に置かれて初めて動く。** つまり、この PR のマージ（承認ゲート「GitHub mainへのマージ」）が運用開始の承認になる。
-- Actions cache は7日間アクセスがないと消える。日次で実行していれば維持されるが、消えた場合は次回の実行で新しい DB から再構築される（履歴は失われる）。
-  - 恒久的に保存するには、D1 との同期（Phase 3）が必要。
+- **DB の引き継ぎ**（2段構え）:
+  1. Actions cache（`atlas-db-<run_id>`、前方一致で最新を復元）。7日間アクセスがないと消える。
+  2. cache が無ければ、直近の完了済み実行の Artifact `atlas-db`（保持5日）を `gh run download` で復元する（`permissions: actions: read`）。
+  3. どちらも無ければ新しい DB から再構築する（履歴は失われる）。
+  - 復元元は実行の注釈 `ATLAS db` に `cache:<key>` / `artifact:run-<id>` / `fresh` で記録される。
+  - 恒久的な保存には D1 との同期が必要（承認待ち）。
+- **実行結果の確認**: 実行ページの注釈（`ATLAS assets` / `ATLAS repos` / `ATLAS bands` / `ATLAS verification` / `ATLAS source runs` / `ATLAS steps`）とステップサマリー。失敗した情報源は `::warning` で表示される。
+- Artifact の容量: DB は約20MB。`atlas-db` は保持5日なので最大約100MB、レポートは1回約0.5MB×30日。
 
 ## 本番デプロイ（未実施。承認が必要）
 

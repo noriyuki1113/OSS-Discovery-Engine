@@ -12,7 +12,7 @@
 ```bash
 npm ci
 npm run atlas -- init
-GITHUB_TOKEN=<token> npm run atlas -- collect github --max-enrich 160
+GITHUB_TOKEN=<token> npm run atlas -- collect github --mode git --max-enrich 300
 npm run atlas -- collect seeds && npm run atlas -- collect ventures
 npm run atlas -- evaluate && npm run atlas -- report && npm run atlas -- export
 npm run build:web && npm run serve   # http://127.0.0.1:8787

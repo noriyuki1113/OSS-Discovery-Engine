@@ -211,7 +211,7 @@
         "statuscode"
       ],
       "access_mode": "automated",
-      "notes": "過去実績の証拠。サンドボックスでは遮断。Actionsで低頻度実行"
+      "notes": "実在・運営期間の証拠（事業実績ではない）。atlas-daily の verify web で日次最大120件・1.5秒間隔。サンドボックスでは遮断"
     },
     {
       "id": "common-crawl",
@@ -248,7 +248,7 @@
         "status"
       ],
       "access_mode": "automated",
-      "notes": "ドメイン保有状況。サンドボックスでは遮断"
+      "notes": "ドメイン登録日・期限・状態。atlas-daily の verify web で登録ドメイン単位に1回。404は未登録の可能性（要確認）。サンドボックスでは遮断"
     },
     {
       "id": "expireddomains",
@@ -316,7 +316,7 @@
         "creators"
       ],
       "access_mode": "automated",
-      "notes": "サンドボックスでは遮断"
+      "notes": "atlas-daily の collect datasets でメタデータのみ取得（データ本体は取得しない）。サンドボックスでは遮断"
     },
     {
       "id": "huggingface",
@@ -336,7 +336,7 @@
         "downloads"
       ],
       "access_mode": "automated",
-      "notes": "サンドボックスでは遮断"
+      "notes": "atlas-daily の collect datasets でメタデータのみ取得（データ本体は取得しない）。サンドボックスでは遮断"
     },
     {
       "id": "wikidata",
@@ -368,7 +368,7 @@
       "storage_terms": null,
       "fields": [],
       "access_mode": "automated",
-      "notes": "サンドボックスでは遮断"
+      "notes": "atlas-daily の collect datasets でメタデータのみ取得（データ本体は取得しない）。サンドボックスでは遮断"
     },
     {
       "id": "data-europa",
@@ -384,7 +384,7 @@
       "storage_terms": null,
       "fields": [],
       "access_mode": "automated",
-      "notes": "サンドボックスでは遮断"
+      "notes": "atlas-daily の collect datasets でメタデータのみ取得（データ本体は取得しない）。サンドボックスでは遮断"
     },
     {
       "id": "e-stat",

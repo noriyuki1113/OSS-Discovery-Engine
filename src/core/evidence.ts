@@ -18,7 +18,11 @@ export const EVIDENCE_TYPES = [
   'official_page',
   'license_text',
   'search_snippet',
+  'domain_registration',
 ] as const;
+
+/** Evidence that proves an asset EXISTS / existed (archive captures, registry data) but says nothing about its business. */
+export const EXISTENCE_TYPES: ReadonlySet<string> = new Set(['web_archive', 'domain_registration']);
 export type EvidenceType = (typeof EVIDENCE_TYPES)[number];
 export type Confidence = 'high' | 'medium' | 'low';
 export type ClaimType = 'measured' | 'verified' | 'reported_by_operator' | 'third_party_estimate' | 'unverified';

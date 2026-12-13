@@ -20,9 +20,9 @@
 | product-hunt | Product Hunt | api | yes | oauth | manual_only | OAuthトークン未設定。商用条件確認まで手動 |
 | indie-hackers | Indie Hackers | manual | no | none | manual_only | 公式APIなし。運営者の自己申告収益は reported_by_operator として手動登録 |
 | reddit | Reddit Data API | api | partial | oauth | manual_only | 商用ライセンスなしでは自動取得しない |
-| wayback-cdx | Wayback Machine CDX API | api | yes | none | automated | 過去実績の証拠。サンドボックスでは遮断。Actionsで低頻度実行 |
+| wayback-cdx | Wayback Machine CDX API | api | yes | none | automated | 実在・運営期間の証拠（存在の証拠。事業実績ではない）。日次で最大120件、1.5秒間隔、月単位に集約して取得。サンドボックスでは遮断 |
 | common-crawl | Common Crawl Index | dataset | yes | none | disabled | 大規模。Phase 4で必要性を検証してから採用 |
-| rdap | RDAP (rdap.org bootstrap) | api | yes | none | automated | ドメイン保有状況。サンドボックスでは遮断 |
+| rdap | RDAP (rdap.org bootstrap) | api | yes | none | automated | ドメインの登録日・期限・状態。ルートURLの資産のみ、登録ドメイン単位で1回。404は「未登録の可能性・要確認」（信頼度medium）。ドメイン取得で旧サイトの著作権は得られない。サンドボックスでは遮断 |
 | expireddomains | ExpiredDomains.net | manual | no | login | manual_only | ログイン必須・自動取得しない |
 | dropcatch | DropCatch | marketplace | yes | api_key | manual_only | API利用はアカウント契約が前提（承認ゲート：有料API契約） |
 | openalex | OpenAlex | api | yes | api_key | disabled | 必要時に有効化 |

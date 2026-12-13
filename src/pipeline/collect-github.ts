@@ -11,7 +11,7 @@ import type { HttpClient } from '../collectors/http.ts';
 
 export interface GithubCollectConfig {
   queries: QuerySpec[];
-  enrich: { maxRepos: number; minStars: number };
+  enrich: { maxRepos: number; minStars: number; refreshDays?: number };
 }
 
 export interface CollectResult {
@@ -22,6 +22,8 @@ export interface CollectResult {
   requests: number;
   errors: string[];
   byQuery: Record<string, number>;
+  /** repositories whose enrichment is still fresh (kept, not re-fetched) */
+  skippedFresh?: number;
 }
 
 /** priority for enrichment: rebirth candidates by stars first, then tech-scout items */
@@ -62,8 +64,15 @@ export async function collectGithub(db: Db, cfg: GithubCollectConfig, opts: { ht
     res.unique = byId.size;
     if (res.unique === 0 && res.errors.length > 0) throw new Error(`all GitHub searches failed: ${res.errors[0]}`);
 
-    const ordered = enrichOrder([...byId.values()]).filter((r) => r.stargazers_count >= cfg.enrich.minStars);
-    const toEnrich = new Set(ordered.slice(0, cfg.enrich.maxRepos).map((r) => r.id));
+    // Daily rotation: never-enriched first, then the stalest; skip repos enriched within refreshDays.
+    const refreshMs = (cfg.enrich.refreshDays ?? 7) * 86_400_000;
+    const last = new Map((await db.all<{ github_id: number; enriched_at: string | null }>('SELECT github_id, enriched_at FROM repositories')).map((r) => [r.github_id, r.enriched_at]));
+    const due = enrichOrder([...byId.values()])
+      .filter((r) => r.stargazers_count >= cfg.enrich.minStars)
+      .filter((r) => { const t = last.get(r.id); return !t || now.getTime() - Date.parse(t) >= refreshMs; });
+    due.sort((a, b) => (last.get(a.id) ? 1 : 0) - (last.get(b.id) ? 1 : 0) || String(last.get(a.id) ?? '').localeCompare(String(last.get(b.id) ?? '')));
+    const toEnrich = new Set(due.slice(0, cfg.enrich.maxRepos).map((r) => r.id));
+    res.skippedFresh = [...byId.values()].filter((r) => { const t = last.get(r.id); return !!t && now.getTime() - Date.parse(t) < refreshMs; }).length;
     let mode: 'api' | 'git' = opts.mode ?? 'api';
 
     for (const item of byId.values()) {
@@ -104,21 +113,40 @@ export async function collectGithub(db: Db, cfg: GithubCollectConfig, opts: { ht
   return res;
 }
 
+interface PrevRow {
+  asset_id: string;
+  enrich_level: string | null; enrich_mode: string | null; enriched_at: string | null; security_checked: number;
+  last_commit_at: string | null; last_release_at: string | null; recent_issue_activity: number | null; contributors: number | null;
+  license_spdx: string | null; package_usage: string | null; maintainer_wanted: number; deprecation_notice: string | null; successor: string | null;
+  prev_license_text: string | null;
+}
+
 export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | null, now: Date, purposes: string[], queries: string[]): Promise<boolean> {
   const at = nowIso(now);
   const desc = cleanExternalText(it.description ?? '', 500);
-  const signals = enr ? readmeSignalsFrom(enr.readmeText, it.description) : readmeSignalsFrom(null, it.description);
-  const lic = judgeLicense({ spdx: enr?.licenseSpdx ?? it.license?.spdx_id ?? null, text: enr?.licenseText ?? null, extraLicenseFiles: enr?.extraLicenseFiles });
-  const severe = enr ? enr.advisories.filter((a) => ['critical', 'high'].includes(a.severity) && !a.patched).length : undefined;
+  // Not enriched today: keep the earlier measurements instead of overwriting them with nulls.
+  const prev = enr ? null : await db.get<PrevRow>('SELECT r.*, (SELECT license_text FROM license_records l WHERE l.asset_id=r.asset_id ORDER BY l.checked_at DESC LIMIT 1) AS prev_license_text FROM repositories r WHERE r.github_id=?', [it.id]);
+  const kept = prev?.enrich_level === 'enriched' ? prev : null;
+  const signals = enr
+    ? readmeSignalsFrom(enr.readmeText, it.description)
+    : kept
+      ? { ...readmeSignalsFrom(null, it.description), maintainerWanted: !!kept.maintainer_wanted, deprecated: !!kept.deprecation_notice, successor: kept.successor ? (JSON.parse(kept.successor) as { name: string; url: string | null }) : null }
+      : readmeSignalsFrom(null, it.description);
+  const lic = judgeLicense({ spdx: enr?.licenseSpdx ?? kept?.license_spdx ?? it.license?.spdx_id ?? null, text: enr?.licenseText ?? kept?.prev_license_text ?? null, extraLicenseFiles: enr?.extraLicenseFiles });
+  const severe = enr
+    ? enr.advisories.filter((a) => ['critical', 'high'].includes(a.severity) && !a.patched).length
+    : kept?.security_checked
+      ? ((await db.get<{ n: number }>("SELECT COUNT(*) n FROM security_findings WHERE asset_id=? AND fixed=0 AND severity IN ('critical','high')", [prev!.asset_id]))?.n ?? 0)
+      : undefined;
   const cls = classifyRepository(
     {
       archived: it.archived,
       pushedAt: it.pushed_at,
-      lastCommitAt: enr?.lastCommitAt ?? null,
-      lastReleaseAt: enr?.lastReleaseAt ?? null,
+      lastCommitAt: enr?.lastCommitAt ?? kept?.last_commit_at ?? null,
+      lastReleaseAt: enr?.lastReleaseAt ?? kept?.last_release_at ?? null,
       stars: it.stargazers_count,
       openIssues: it.open_issues_count,
-      recentIssueActivity: enr?.recentIssueActivity ?? null,
+      recentIssueActivity: enr?.recentIssueActivity ?? kept?.recent_issue_activity ?? null,
       description: it.description,
       readmeSignals: signals,
       licenseCategory: lic.category,
@@ -138,7 +166,9 @@ export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | n
     tags: [...purposes, ...queries, ...(it.topics ?? []).slice(0, 10)],
   }, at);
 
-  await addSnapshot(db, id, 'github-api', { search: it, enrichment: enr ? { ...enr, readmeText: undefined, licenseText: undefined } : null }, at);
+  // search payload and enrichment are stored separately so an unchanged repository is not re-snapshotted
+  await addSnapshot(db, id, 'github-api', { search: it }, at);
+  if (enr) await addSnapshot(db, id, 'github-api', { enrichment: { ...enr, readmeText: undefined, licenseText: undefined } }, at);
 
   await upsertRow(db, 'repositories', 'asset_id', {
     asset_id: id,
@@ -152,28 +182,29 @@ export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | n
     forks: it.forks_count,
     watchers: it.watchers_count,
     open_issues: it.open_issues_count,
-    contributors: enr?.contributors ?? null,
+    contributors: enr?.contributors ?? kept?.contributors ?? null,
     language: it.language,
     topics: JSON.stringify(it.topics ?? []),
     created_at: it.created_at,
     pushed_at: it.pushed_at,
-    last_commit_at: enr?.lastCommitAt ?? null,
-    last_release_at: enr?.lastReleaseAt ?? null,
+    last_commit_at: enr?.lastCommitAt ?? kept?.last_commit_at ?? null,
+    last_release_at: enr?.lastReleaseAt ?? kept?.last_release_at ?? null,
     archived: it.archived ? 1 : 0,
     disabled: it.disabled ? 1 : 0,
     is_fork: it.fork ? 1 : 0,
     homepage: it.homepage && /^https?:\/\//.test(it.homepage) ? it.homepage : null,
-    license_spdx: enr?.licenseSpdx ?? it.license?.spdx_id ?? null,
+    license_spdx: enr?.licenseSpdx ?? kept?.license_spdx ?? it.license?.spdx_id ?? null,
     oss_class: cls.primary,
     oss_flags: JSON.stringify(cls.flags),
     successor: signals.successor ? JSON.stringify({ ...signals.successor, evidence: 'README/description' }) : null,
     maintainer_wanted: signals.maintainerWanted ? 1 : 0,
     deprecation_notice: signals.deprecated ? 'README/descriptionに非推奨・終了の記載' : null,
-    package_usage: enr && (enr.npmPackage || enr.pypiPackage) ? JSON.stringify({ registry: enr.npmPackage ? 'npm' : 'pypi', name: enr.npmPackage ?? enr.pypiPackage, deprecated: enr.packageDeprecated, downloads_monthly: null }) : null,
-    recent_issue_activity: enr?.recentIssueActivity ?? null,
-    enrich_level: enr ? 'enriched' : 'search',
-    enrich_mode: enr?.mode ?? null,
-    security_checked: enr?.securityChecked ? 1 : 0,
+    package_usage: enr && (enr.npmPackage || enr.pypiPackage) ? JSON.stringify({ registry: enr.npmPackage ? 'npm' : 'pypi', name: enr.npmPackage ?? enr.pypiPackage, deprecated: enr.packageDeprecated, downloads_monthly: null }) : (kept?.package_usage ?? null),
+    recent_issue_activity: enr?.recentIssueActivity ?? kept?.recent_issue_activity ?? null,
+    enrich_level: enr || kept ? 'enriched' : 'search',
+    enrich_mode: enr?.mode ?? kept?.enrich_mode ?? null,
+    security_checked: enr ? (enr.securityChecked ? 1 : 0) : (kept?.security_checked ?? 0),
+    enriched_at: enr ? at : (kept?.enriched_at ?? null),
   });
 
   // ---- evidence (measured from GitHub API => high confidence)

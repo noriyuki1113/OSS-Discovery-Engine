@@ -1,0 +1,15 @@
+{
+  "$comment": "公開データカタログ（公式API・認証不要）への検索クエリ。日次で各カタログに低頻度でアクセスし、メタデータのみ保存する（データ本体はダウンロードしない）。synergy は事業キーワード一致による仮説で、実測ではない。",
+  "perQuery": 10,
+  "queries": [
+    { "q": "museum collection open access", "domain": "culture", "catalogs": ["data-europa", "zenodo", "huggingface"] },
+    { "q": "color palette", "domain": "design", "catalogs": ["huggingface", "zenodo"] },
+    { "q": "typography fonts", "domain": "design", "catalogs": ["huggingface", "zenodo"] },
+    { "q": "cultural heritage images", "domain": "culture", "catalogs": ["data-europa", "zenodo"] },
+    { "q": "open source software packages", "domain": "software", "catalogs": ["zenodo", "huggingface"] },
+    { "q": "software license", "domain": "software", "catalogs": ["huggingface", "zenodo"] },
+    { "q": "manufacturing industry statistics", "domain": "industry", "catalogs": ["data-gov-ckan", "data-europa"] },
+    { "q": "tourism visitors", "domain": "travel", "catalogs": ["data-gov-ckan", "data-europa"] },
+    { "q": "japan", "domain": "japan", "catalogs": ["zenodo", "huggingface"] }
+  ]
+}

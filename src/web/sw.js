@@ -5,12 +5,18 @@ const VERSION = '__BUILD__';
 const CACHE = `atlas-shell-${VERSION}`;
 const SHELL = ['/', '/app.js', '/styles.css', '/manifest.webmanifest', '/icon.svg', '/offline.html', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 
+// The first service worker ('atlas-shell-v1') served app.js cache-first and its pages have no "update" banner, so a
+// new worker waiting behind it would never be activated: take over immediately when that legacy cache exists.
+const LEGACY_CACHES = ['atlas-shell-v1'];
+
 self.addEventListener('install', (e) => {
   // `redirect: 'error'` so an expired Cloudflare Access session (redirect to the login page) is never cached as the app
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(u, { redirect: 'error', cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error(`${u}: ${r.status}`);
     return c.put(u, r);
-  })))));
+  })))).then(async () => {
+    for (const k of LEGACY_CACHES) if (await caches.has(k)) return self.skipWaiting();
+  }));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('atlas-shell-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

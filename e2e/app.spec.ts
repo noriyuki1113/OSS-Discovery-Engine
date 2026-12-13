@@ -126,3 +126,12 @@ test('automation page shows schedule and the deep-dive queue; passport offers �
   await page.goto('/automation');
   await expect(page.locator('main')).toContainText('待機中');
 });
+
+test('PWA: a new worker replaces the legacy cache-first worker cache', async ({ page }) => {
+  await page.goto('/offline.html'); // no service worker registration on this page
+  await page.evaluate(async () => { await (await caches.open('atlas-shell-v1')).put('/app.js', new Response('// stale')); });
+  await page.goto('/dashboard');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => caches.has('atlas-shell-v1'))).toBe(false);
+  await expect(page.locator('main h1').first()).toHaveText('全体状況');
+});

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ATLAS">
+  <title>WEB OPPORTUNITY ATLAS</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="topbar">
+    <a href="/dashboard" class="brand" data-link><span class="logo" aria-hidden="true">◎</span><span>WEB OPPORTUNITY <b>ATLAS</b></span></a>
+    <button id="theme" class="icon-btn" type="button" aria-label="表示テーマを切り替え">◐</button>
+  </header>
+  <main id="main" tabindex="-1" aria-live="polite"><p class="muted pad">読み込み中…</p></main>
+  <nav class="tabbar" aria-label="主要メニュー">
+    <a href="/dashboard" data-link data-tab="dashboard"><span aria-hidden="true">▦</span>概況</a>
+    <a href="/radar" data-link data-tab="radar"><span aria-hidden="true">◉</span>レーダー</a>
+    <a href="/oss-rebirth" data-link data-tab="oss-rebirth"><span aria-hidden="true">↻</span>OSS再生</a>
+    <a href="/approvals" data-link data-tab="approvals"><span aria-hidden="true">✓</span>承認</a>
+    <a href="/menu" data-link data-tab="menu"><span aria-hidden="true">≡</span>メニュー</a>
+  </nav>
+</body>
+</html>

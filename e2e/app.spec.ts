@@ -187,3 +187,15 @@ test('passport status chips show Japanese labels, not raw codes', async ({ page 
   await expect(chips.first()).toBeVisible();
   for (const t of await chips.allInnerTexts()) expect(t).not.toMatch(/[A-Z_]{4,}|: (none|reference|pending)$/);
 });
+
+test('outreach draft is generated on the passport and is never sent', async ({ page }) => {
+  await page.goto('/repositories');
+  await page.locator('main a[href^="/asset/"]').first().click();
+  await page.getByText('連絡文の下書きを作る').click();
+  await page.getByRole('button', { name: '下書きを作成' }).click();
+  await expect(page.getByText(/この下書きは送信されません/)).toBeVisible();
+  await expect(page.locator('section.letter[lang=en] pre').first()).not.toBeEmpty();
+  await expect(page.locator('section.letter[lang=en]')).toContainText('[Your name]');
+  await expect(page.locator('section.letter[lang=ja]')).toContainText('［お名前］');
+  await noHorizontalScroll(page);
+});

@@ -11,7 +11,7 @@ import { evaluateAll } from './pipeline/evaluate.ts';
 import { buildDailyReport, saveReport } from './pipeline/report.ts';
 import { importVentures } from './pipeline/ventures.ts';
 import { verifyWeb } from './pipeline/verify-web.ts';
-import { runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
+import { candidateAnnotations, candidateDigest, candidateMarkdown, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
 import { appendFileSync } from 'node:fs';
 import { collectDatasets, loadDatasetQueries } from './pipeline/collect-datasets.ts';
 import { getSetting, runJob, setSetting } from './core/jobs.ts';
@@ -132,13 +132,20 @@ async function main() {
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMarkdown(s));
       break;
     }
+    case 'candidates': {
+      // top-ranked assets as annotations (max 10 notices per workflow step)
+      const c = await candidateDigest(db, flag('since', new Date(Date.now() - 6 * 3600_000).toISOString()), Math.min(10, Number(flag('limit', '10'))));
+      for (const l of candidateAnnotations(c)) console.log(l);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, candidateMarkdown(c));
+      break;
+    }
     case 'kill':
       if (sub !== 'on' && sub !== 'off') throw new Error('usage: kill on|off');
       await setSetting(db, 'kill_switch', sub, 'owner-cli');
       out({ kill_switch: sub });
       break;
     default:
-      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect datasets|collect all|verify web|evaluate|report|export|status|summary|kill on|off> [--db path]');
+      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect datasets|collect all|verify web|evaluate|report|export|status|summary|candidates|kill on|off> [--db path]');
   }
   db.close();
 }

@@ -71,3 +71,76 @@ export function summaryMarkdown(s: RunSummary): string {
     '',
   ].join('\n');
 }
+
+// ---------------- candidate digest: the top-scored assets, one annotation each (GitHub shows at most 10
+// notices per step, so the workflow prints these in their own step). Scores/reasons come from the stored
+// rule-based evaluation; nothing here is an LLM judgement.
+export interface CandidateDigest {
+  id: string;
+  type: string;
+  name: string;
+  url: string | null;
+  score: number;
+  band: string;
+  prevBand: string | null;
+  isNew: boolean;
+  evidence: string;
+  gateStatus: string;
+  openGates: string[];
+  strengths: string[];
+  unknowns: string[];
+  tags: string[];
+}
+
+const RANKED_BANDS = ['top', 'focus', 'candidate', 'watch'];
+
+export async function candidateDigest(db: Db, since: string, limit = 10): Promise<CandidateDigest[]> {
+  const rows = await db.all<{ id: string; asset_type: string; name: string; url: string | null; tags: string | null; score: number; band: string; evidence_confidence: string; gate_status: string; hard_gates: string; breakdown: string; evaluated_at: string; eid: number }>(
+    `SELECT a.id, a.asset_type, a.name, a.url, a.tags, e.score, e.band, e.evidence_confidence, e.gate_status, e.hard_gates, e.breakdown, e.evaluated_at, e.id eid
+     FROM evaluations e JOIN assets a ON a.id=e.asset_id
+     WHERE e.id IN (SELECT MAX(id) FROM evaluations GROUP BY asset_id) AND e.band IN (${RANKED_BANDS.map(() => '?').join(',')}) AND a.status <> 'REJECTED'
+     ORDER BY e.score DESC, a.name LIMIT ?`,
+    [...RANKED_BANDS, limit],
+  );
+  const out: CandidateDigest[] = [];
+  for (const r of rows) {
+    const prev = await db.get<{ band: string }>('SELECT band FROM evaluations WHERE asset_id=? AND id<? ORDER BY id DESC LIMIT 1', [r.id, r.eid]);
+    const crit = (safeJson<{ criteria?: Array<{ label: string; points: number | null; max: number; reason: string }> }>(r.breakdown)?.criteria ?? []);
+    const gates = safeJson<Array<{ gate: string; status: string; reason: string }>>(r.hard_gates) ?? [];
+    const strengths = crit.filter((c) => c.points != null && c.max > 0 && c.points / c.max >= 0.7).sort((a, b) => b.max - a.max).slice(0, 3).map((c) => `${c.label} ${c.points}/${c.max}（${c.reason.slice(0, 60)}）`);
+    const unknowns = crit.filter((c) => c.points == null).map((c) => c.label).slice(0, 4);
+    const newlyRanked = r.evaluated_at >= since && (!prev || !RANKED_BANDS.includes(prev.band) || RANKED_BANDS.indexOf(prev.band) > RANKED_BANDS.indexOf(r.band));
+    out.push({
+      id: r.id, type: r.asset_type, name: r.name, url: r.url, score: r.score, band: r.band, prevBand: prev?.band ?? null, isNew: newlyRanked,
+      evidence: r.evidence_confidence, gateStatus: r.gate_status, openGates: gates.filter((g) => g.status !== 'pass' && g.status !== 'n/a').map((g) => `${g.gate}:${g.status}`),
+      strengths, unknowns, tags: (safeJson<string[]>(r.tags) ?? []).slice(0, 5),
+    });
+  }
+  return out;
+}
+
+function safeJson<T>(s: string | null): T | null {
+  try { return s ? (JSON.parse(s) as T) : null; } catch { return null; }
+}
+
+export function candidateAnnotations(c: CandidateDigest[]): string[] {
+  if (!c.length) return ['::notice title=ATLAS candidates::候補帯（watch以上）の資産なし'];
+  return c.map((x, i) => {
+    const head = `${i + 1}. ${x.isNew ? '[NEW] ' : ''}${x.name} (${x.type}) ${x.score}点 ${x.band}${x.prevBand && x.prevBand !== x.band ? ` ←${x.prevBand}` : ''}`;
+    const body = [
+      head,
+      `url: ${x.url ?? '-'}`,
+      `証拠信頼度: ${x.evidence} / ゲート: ${x.gateStatus}${x.openGates.length ? ` (${x.openGates.join(', ')})` : ''}`,
+      `強み: ${x.strengths.join(' / ') || '-'}`,
+      `未確認: ${x.unknowns.join(', ') || 'なし'}`,
+      `tags: ${x.tags.join(', ') || '-'}`,
+      `id: ${x.id}`,
+    ].join('\n');
+    return `::notice title=ATLAS candidate ${i + 1}::${esc(body)}`;
+  });
+}
+
+export function candidateMarkdown(c: CandidateDigest[]): string {
+  return ['## 上位候補（ルール評価）', '', '| # | 名前 | 種別 | 点 | 帯 | 証拠 | ゲート | 未確認 |', '|---|---|---|---|---|---|---|---|',
+    ...c.map((x, i) => `| ${i + 1} | ${x.isNew ? '🆕 ' : ''}${x.name.replace(/\|/g, '\\|')} | ${x.type} | ${x.score} | ${x.band} | ${x.evidence} | ${x.gateStatus} | ${x.unknowns.join(', ')} |`), ''].join('\n');
+}

@@ -98,6 +98,9 @@ jobs:
         run: |
           echo "::notice title=ATLAS steps::github=${{ steps.github.outcome }} verify=${{ steps.verify.outcome }} datasets=${{ steps.datasets.outcome }}"
           npm run -s atlas -- summary --since "$RUN_START"
+      - name: Top candidates
+        if: always() && env.KILLED != '1'
+        run: npm run -s atlas -- candidates --since "$RUN_START" --limit 10
       - name: Save database (cache)
         if: always()
         uses: actions/cache/save@v5

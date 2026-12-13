@@ -1,0 +1,410 @@
+[
+  {
+    "subject": "OpenAlternative",
+    "url": "https://openalternative.co/",
+    "model": "Niche OSS-alternatives directory: featured listings + sponsorship ads + spin-off boilerplate",
+    "metrics": [
+      {
+        "metric": "revenue",
+        "value": "$57,361 gross revenue in 2025 (across his side projects year-in-review)",
+        "currency": "USD",
+        "as_of": "2025",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/post/79k-from-side-projects-in-2025-my-year-in-review-e145b2fa95",
+        "quote": "$57,361 in gross revenue"
+      },
+      {
+        "metric": "MRR",
+        "value": "~$6,500 MRR",
+        "currency": "USD",
+        "as_of": "2026-03",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://dirstarter.com/blog/openalternative-case-study",
+        "quote": "around $6,500 in monthly recurring revenue"
+      }
+    ],
+    "lesson": "A narrow directory can reach ~$6.5k MRR solo; selling the directory engine as a product adds a second income line.",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/post/79k-from-side-projects-in-2025-my-year-in-review-e145b2fa95",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://dirstarter.com/blog/openalternative-case-study",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.starterstory.com/openalternative-breakdown",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "SaaSHub",
+    "url": "https://www.saashub.com/",
+    "model": "Software alternatives directory monetized by recurring vendor featured listings",
+    "metrics": [
+      {
+        "metric": "revenue",
+        "value": "$2,376 monthly revenue",
+        "currency": "USD",
+        "as_of": "2020 (approx.)",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/product/saashub/-MLWicCddF0VqFmG8JQd",
+        "quote": "$2,376 - 25% growth"
+      },
+      {
+        "metric": "revenue",
+        "value": "~$10k/month estimated (approx. 108 featured listings)",
+        "currency": "USD",
+        "as_of": "2023",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://www.indiehackers.com/post/two-directory-sites-making-10-000-monthly-9e10c20aac",
+        "quote": "So, the total is still hovering around $10k/m"
+      }
+    ],
+    "lesson": "Monthly recurring featured listings for vendors compound into ~$10k/month (estimate) over years.",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/product/saashub/-MLWicCddF0VqFmG8JQd",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/two-directory-sites-making-10-000-monthly-9e10c20aac",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.producthunt.com/products/saas-hub/makers",
+        "type": "search_result",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "StackShare",
+    "url": "https://stackshare.io/",
+    "model": "Crowdsourced tech-stack community acquired by an adjacent dev-tools company",
+    "metrics": [
+      {
+        "metric": "users",
+        "value": "1.5 million registered developers; 50,000+ company profiles",
+        "currency": null,
+        "as_of": "2024-08",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://techcrunch.com/2024/08/01/open-source-startup-fossa-is-buying-stackshare-a-site-used-by-1-5-million-developers/",
+        "quote": "a site used by 1.5 million developers"
+      },
+      {
+        "metric": "other",
+        "value": "Valuation estimated around $20 million (PitchBook)",
+        "currency": "USD",
+        "as_of": "2024",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://techcrunch.com/2024/08/01/open-source-startup-fossa-is-buying-stackshare-a-site-used-by-1-5-million-developers/",
+        "quote": "PitchBook estimated that StackShare's valuation was around $20 million"
+      }
+    ],
+    "lesson": "Structured usage data (who uses what) is an acquirable asset even if standalone monetization is modest.",
+    "sources": [
+      {
+        "url": "https://techcrunch.com/2024/08/01/open-source-startup-fossa-is-buying-stackshare-a-site-used-by-1-5-million-developers/",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://fossa.com/blog/fossa-acquires-stackshare-enhance-developer-tools-management-security/",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://stackshare.io/posts/stackshare-is-now-part-of-fossa",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Plausible Analytics",
+    "url": "https://plausible.io/",
+    "model": "Open-source (AGPL) SaaS alternative to an incumbent, bootstrapped subscriptions",
+    "metrics": [
+      {
+        "metric": "ARR",
+        "value": "Crossed $1 million ARR",
+        "currency": "USD",
+        "as_of": "2022",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://plausible.io/about",
+        "quote": "crossed $1 million in annual recurring revenue in 2022"
+      }
+    ],
+    "lesson": "OSS + hosted convenience can reach $1M ARR without investors; content marketing on a values angle (privacy).",
+    "sources": [
+      {
+        "url": "https://plausible.io/about",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/we-just-reached-the-1m-arr-milestone-32722fc93e",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Carrd",
+    "url": "https://carrd.co/",
+    "model": "Freemium tool with very cheap annual paid plan",
+    "metrics": [
+      {
+        "metric": "ARR",
+        "value": "Over $1M ARR",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/post/hi-im-aj-maker-of-carrd-and-after-2-5m-sites-1m-arr-and-a-funding-round-probably-time-for-an-ama-1b7fcf52fe",
+        "quote": "after 2.5m sites, 1m arr and a funding round"
+      }
+    ],
+    "lesson": "Low price + limited scope can reach $1M+ ARR with minimal team.",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/post/hi-im-aj-maker-of-carrd-and-after-2-5m-sites-1m-arr-and-a-funding-round-probably-time-for-an-ama-1b7fcf52fe",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/post/dbeoP4bDlEL3zzsivdgj",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Bannerbear",
+    "url": "https://www.bannerbear.com/",
+    "model": "Bootstrapped API SaaS",
+    "metrics": [
+      {
+        "metric": "MRR",
+        "value": "$50K MRR",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.bannerbear.com/blog/7-lessons-growing-a-bootstrapped-saas-to-50k-mrr",
+        "quote": "7 Lessons Growing a Bootstrapped SaaS to $50K MRR"
+      }
+    ],
+    "lesson": "Raising entry price ($9 -> $49 reported) reduced customers needed for meaningful MRR.",
+    "sources": [
+      {
+        "url": "https://www.bannerbear.com/blog/7-lessons-growing-a-bootstrapped-saas-to-50k-mrr",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.indiehackers.com/podcast/208-jon-yongfook",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Simple Analytics",
+    "url": "https://www.simpleanalytics.com/",
+    "model": "Privacy analytics with public open-startup dashboard",
+    "metrics": [
+      {
+        "metric": "MRR",
+        "value": "~$34.4k MRR with 1351 paying customers",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://dashboard.simpleanalytics.com/open",
+        "quote": "~$34.4k with 1351 paying customers"
+      }
+    ],
+    "lesson": "Publishing live metrics is itself marketing and trust-building.",
+    "sources": [
+      {
+        "url": "https://dashboard.simpleanalytics.com/open",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.simpleanalytics.com/blog/how-we-hit-our-30k-annual-recurring-revenue-milestone",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Wordle",
+    "url": "https://www.nytimes.com/games/wordle/",
+    "model": "Viral free browser game sold to a media company",
+    "metrics": [
+      {
+        "metric": "sale_price",
+        "value": "Low seven figures (undisclosed exact)",
+        "currency": "USD",
+        "as_of": "2022-01-31",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.npr.org/2022/01/31/1077089945/nyt-wordle",
+        "quote": "for an undisclosed price in the low-seven figures"
+      }
+    ],
+    "lesson": "A tiny daily-ritual interactive site can be sold for low seven figures.",
+    "sources": [
+      {
+        "url": "https://www.npr.org/2022/01/31/1077089945/nyt-wordle",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://techcrunch.com/2022/01/31/popular-puzzle-game-wordle-is-being-purchased-by-the-new-york-times",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Letterboxd",
+    "url": "https://letterboxd.com/",
+    "model": "Niche social database monetized by subscriptions, sold twice",
+    "metrics": [
+      {
+        "metric": "sale_price",
+        "value": "60% stake to Tiny valuing ~US$50M",
+        "currency": "USD",
+        "as_of": "2023-09",
+        "claim_type": "third_party_estimate",
+        "source_url": "https://gizmodo.com/letterboxd-majority-acquired-by-tiny-for-50-million-1850887306",
+        "quote": "acquired by tiny for 50 million"
+      },
+      {
+        "metric": "sale_price",
+        "value": "$330 million all-cash acquisition by The New York Times Company (announced)",
+        "currency": "USD",
+        "as_of": "2026-12-07",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://techcrunch.com/2026/12/07/the-new-york-times-is-acquiring-letterboxd-for-330m/",
+        "quote": "acquiring letterboxd for 330m"
+      }
+    ],
+    "lesson": "Niche community databases can command large exits (2023 ~US$50M valuation; 2026 $330M announced).",
+    "sources": [
+      {
+        "url": "https://techcrunch.com/2026/12/07/the-new-york-times-is-acquiring-letterboxd-for-330m/",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://gizmodo.com/letterboxd-majority-acquired-by-tiny-for-50-million-1850887306",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Are.na",
+    "url": "https://www.are.na/",
+    "model": "Member-funded, ad-free curation platform with community equity crowdfunding",
+    "metrics": [
+      {
+        "metric": "users",
+        "value": "20,516 Premium supporters",
+        "currency": null,
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.are.na/about",
+        "quote": "20,516 people support Are.na through their Premium subscriptions"
+      },
+      {
+        "metric": "other",
+        "value": "$270,206 raised in 2018 equity crowdfunding on Republic",
+        "currency": "USD",
+        "as_of": "2018",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://republic.com/arena",
+        "quote": "$270,206 raised"
+      }
+    ],
+    "lesson": "Users can fund an independent cultural platform directly (20,516 Premium supporters; $270k crowdfunding).",
+    "sources": [
+      {
+        "url": "https://www.are.na/about",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.are.na/editorial/announcing-crowdfunding-campaign",
+        "type": "official_site",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://republic.com/arena",
+        "type": "other",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Photo AI",
+    "url": "https://photoai.com/",
+    "model": "Solo AI micro-SaaS",
+    "metrics": [
+      {
+        "metric": "MRR",
+        "value": "Passed $100,000 a month in revenue",
+        "currency": "USD",
+        "as_of": null,
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.indiehackers.com/post/tech/pieter-levels-just-passed-100-000-a-month-in-revenue-with-photoai-NToMGI3ZjwSBOfTywZnG",
+        "quote": "pieter levels just passed 100 000 a month in revenue with photoai"
+      }
+    ],
+    "lesson": "Fast shipping on a new technology wave by a founder with distribution can exceed $100k/month.",
+    "sources": [
+      {
+        "url": "https://www.indiehackers.com/post/tech/pieter-levels-just-passed-100-000-a-month-in-revenue-with-photoai-NToMGI3ZjwSBOfTywZnG",
+        "type": "interview",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  },
+  {
+    "subject": "Discogs",
+    "url": "https://www.discogs.com/",
+    "model": "Crowdsourced database plus marketplace fee",
+    "metrics": [
+      {
+        "metric": "profit",
+        "value": "Comfortably profitable thanks to 8% fee on sales",
+        "currency": null,
+        "as_of": "2015",
+        "claim_type": "reported_by_operator",
+        "source_url": "https://www.stereogum.com/2241158/the-discontent-at-discogs/news/",
+        "quote": "comfortably profitable"
+      }
+    ],
+    "lesson": "Community-built database creates the traffic; a percentage fee on transactions monetizes it profitably.",
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/Discogs",
+        "type": "wikipedia",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      },
+      {
+        "url": "https://www.stereogum.com/2241158/the-discontent-at-discogs/news/",
+        "type": "press",
+        "retrieved_at": "2026-12-12T23:30:00Z"
+      }
+    ]
+  }
+]

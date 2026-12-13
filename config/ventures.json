@@ -1,0 +1,89 @@
+{
+  "_note": "VENTURE LAB 仮説。数値は一切含めない。checklist の ok=null は未検証。根拠URLはDB内資産に紐付くもののみ有効。",
+  "ventures": [
+    {
+      "title": "OSS後継・メンテナ募集トラッカー（日本語/英語）",
+      "customer": "古いOSSに依存する開発チーム・CTO",
+      "problem": "依存OSSが休眠・アーカイブ・後継移行したことに気付くのが遅れる",
+      "competitors": ["OpenAlternative", "LibHunt", "Open Hub", "OSSInsight"],
+      "revenue_model": "無料閲覧＋依存関係監視アラートの月額サブスクリプション（仮説）",
+      "differentiation": "ATLASのOSS REBIRTH分類（ABANDONED/SUCCESSOR_EXISTS/MAINTAINER_WANTED等）と根拠URL付き履歴",
+      "validation": "OSS REBIRTH上位候補リストを週次公開し、登録率と問い合わせ数を計測（オーナー承認後のみ公開）",
+      "based_on_urls": ["https://openalternative.co/", "https://www.libhunt.com/", "https://openhub.net/", "https://ossinsight.io"],
+      "checklist": {
+        "競合が比較的少ない": {"ok": null, "note": "汎用ディレクトリは多いが休眠判定特化は未確認"},
+        "継続需要が存在する": {"ok": null, "note": "未検証"},
+        "独自データを蓄積できる": {"ok": true, "note": "日次スナップショットと分類履歴がDBに蓄積される設計"},
+        "個人でも運営可能": {"ok": true, "note": "GitHub Actions + D1 で運用可能な構成"},
+        "世界市場へ展開可能": {"ok": true, "note": "対象はGitHub全体"},
+        "AIで自動化可能": {"ok": true, "note": "収集・分類は自動、レビューはルールベース"},
+        "低コストで検証可能": {"ok": true, "note": "無料枠で運用可能（COST_ESTIMATE参照）"},
+        "継続収益が期待できる": {"ok": null, "note": "未検証"},
+        "将来的な売却価値がある": {"ok": null, "note": "未検証"}
+      }
+    },
+    {
+      "title": "文化財オープンデータ横断デザイン素材検索（日本語UI）",
+      "customer": "デザイナー・KATACHI利用者・教材制作者",
+      "problem": "美術館ごとにAPI・ライセンスが異なり商用利用可否の確認が手間",
+      "competitors": ["Europeana", "Google Arts & Culture", "The Public Domain Review"],
+      "revenue_model": "無料検索＋高解像度コレクション/ライセンス確認レポートの有料提供（仮説）",
+      "differentiation": "各APIのライセンス判定を資産ごとに保存し、商用可否を根拠URL付きで表示",
+      "validation": "Met/Smithsonian/AIC/ColBaseの4ソースでプロトタイプを作り、KATACHI内で利用率を計測",
+      "based_on_urls": ["https://www.metmuseum.org/openaccess", "https://www.si.edu/openaccess", "https://api.artic.edu/docs", "https://colbase.nich.go.jp/", "https://www.europeana.eu/"],
+      "checklist": {
+        "競合が比較的少ない": {"ok": null, "note": "日本語横断検索の競合は未調査"},
+        "継続需要が存在する": {"ok": null, "note": "未検証"},
+        "独自データを蓄積できる": {"ok": true, "note": "ライセンス判定とキュレーション"},
+        "個人でも運営可能": {"ok": true, "note": "静的＋API中継"},
+        "世界市場へ展開可能": {"ok": true, "note": "多言語化可能"},
+        "AIで自動化可能": {"ok": true, "note": "メタデータ正規化"},
+        "低コストで検証可能": {"ok": true, "note": "各APIは無料（レート制限遵守）"},
+        "継続収益が期待できる": {"ok": null, "note": "未検証"},
+        "将来的な売却価値がある": {"ok": null, "note": "未検証"}
+      }
+    },
+    {
+      "title": "サービス終了・売却案件ウォッチ（日本語ダイジェスト）",
+      "customer": "個人M&A買い手・スモールビジネス投資家",
+      "problem": "海外の終了告知・売却告知（例: neural.love, MacUpdater）は散在し日本語で追えない",
+      "competitors": ["Acquire.com", "Flippa", "Microns", "ラッコM&A"],
+      "revenue_model": "週次有料ニュースレター（仮説）",
+      "differentiation": "取得ルートA〜Eと法的ゲート（著作権・商標・譲渡権限）を明示した評価付き",
+      "validation": "ATLASのDIGITAL TREASURE出力を週1でまとめ、購読希望数を計測（公開はオーナー承認後）",
+      "based_on_urls": ["https://neural.love", "https://www.corecode.io/macupdater/", "https://acquire.com", "https://microns.io"],
+      "checklist": {
+        "競合が比較的少ない": {"ok": null, "note": "日本語特化は未確認"},
+        "継続需要が存在する": {"ok": null, "note": "未検証"},
+        "独自データを蓄積できる": {"ok": true, "note": "終了・売却イベント履歴"},
+        "個人でも運営可能": {"ok": true, "note": "半自動収集＋人手確認"},
+        "世界市場へ展開可能": {"ok": null, "note": "日本語特化が差別化のため限定的"},
+        "AIで自動化可能": {"ok": true, "note": "要約・分類"},
+        "低コストで検証可能": {"ok": true, "note": "ニュースレター基盤のみ"},
+        "継続収益が期待できる": {"ok": null, "note": "未検証"},
+        "将来的な売却価値がある": {"ok": null, "note": "未検証"}
+      }
+    },
+    {
+      "title": "日本の公的統計APIのMCP/開発者ラッパー",
+      "customer": "日本市場データを扱うAIエージェント開発者",
+      "problem": "e-Stat等のAPIは仕様が複雑でAIエージェントから使いにくい",
+      "competitors": ["World Bank Indicators API", "OECD Data API", "Data.gov CKAN"],
+      "revenue_model": "OSS本体＋ホスト版の従量課金（仮説）",
+      "differentiation": "日本の統計に特化し、出典URL・取得日時を必ず返す",
+      "validation": "OSSとして公開しスター数・利用数を計測（公開はオーナー承認後）",
+      "based_on_urls": ["https://www.e-stat.go.jp/api/", "https://ndlsearch.ndl.go.jp/en/help/api", "https://jpsearch.go.jp/"],
+      "checklist": {
+        "競合が比較的少ない": {"ok": null, "note": "既存MCPサーバの有無は未調査"},
+        "継続需要が存在する": {"ok": null, "note": "未検証"},
+        "独自データを蓄積できる": {"ok": false, "note": "データ自体は公的データ"},
+        "個人でも運営可能": {"ok": true, "note": "小規模"},
+        "世界市場へ展開可能": {"ok": false, "note": "日本データ特化"},
+        "AIで自動化可能": {"ok": true, "note": "API中継"},
+        "低コストで検証可能": {"ok": true, "note": "e-StatはアプリID登録で無料（利用規約確認要）"},
+        "継続収益が期待できる": {"ok": null, "note": "未検証"},
+        "将来的な売却価値がある": {"ok": null, "note": "未検証"}
+      }
+    }
+  ]
+}

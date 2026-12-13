@@ -1,0 +1,323 @@
+{
+ "counts": [
+  {
+   "asset_type": "acquisition",
+   "n": 24
+  },
+  {
+   "asset_type": "business",
+   "n": 12
+  },
+  {
+   "asset_type": "dataset",
+   "n": 36
+  },
+  {
+   "asset_type": "domain",
+   "n": 17
+  },
+  {
+   "asset_type": "repository",
+   "n": 1242
+  },
+  {
+   "asset_type": "website",
+   "n": 36
+  }
+ ],
+ "bands": [
+  {
+   "band": "candidate",
+   "n": 1
+  },
+  {
+   "band": "held",
+   "n": 774
+  },
+  {
+   "band": "low",
+   "n": 558
+  },
+  {
+   "band": "watch",
+   "n": 5
+  }
+ ],
+ "gates": [
+  {
+   "gate_status": "fail",
+   "n": 155
+  },
+  {
+   "gate_status": "unknown",
+   "n": 1183
+  }
+ ],
+ "ossClasses": [
+  {
+   "oss_class": "ACTIVE",
+   "n": 427
+  },
+  {
+   "oss_class": "RIGHTS_UNCLEAR",
+   "n": 304
+  },
+  {
+   "oss_class": "ARCHIVED",
+   "n": 204
+  },
+  {
+   "oss_class": "DORMANT",
+   "n": 154
+  },
+  {
+   "oss_class": "ABANDONED",
+   "n": 113
+  },
+  {
+   "oss_class": "STABLE_COMPLETE",
+   "n": 18
+  },
+  {
+   "oss_class": "SUCCESSOR_EXISTS",
+   "n": 14
+  },
+  {
+   "oss_class": "LOW_ACTIVITY",
+   "n": 6
+  },
+  {
+   "oss_class": "MAINTAINER_WANTED",
+   "n": 2
+  }
+ ],
+ "runs": [
+  {
+   "source_id": "github-api",
+   "started_at": "2026-12-13T00:08:17Z",
+   "finished_at": "2026-12-13T00:11:48Z",
+   "status": "ok",
+   "requests": 203,
+   "items_fetched": 1242,
+   "items_new": 1242,
+   "error": null
+  }
+ ],
+ "pendingApprovals": 0,
+ "latestReport": {
+  "kind": "daily",
+  "period": "2026-12-13",
+  "created_at": "2026-12-13T00:11:49Z"
+ },
+ "killSwitch": "off",
+ "top": [
+  {
+   "id": "ATL-OSS-9EBA34A410",
+   "asset_type": "repository",
+   "name": "louislam/uptime-kuma",
+   "url": "https://github.com/louislam/uptime-kuma",
+   "owner": "louislam",
+   "status": "EVALUATED",
+   "current_state": "ACTIVE",
+   "summary": "A fancy self-hosted monitoring tool",
+   "tags": "[\"oss_rebirth\",\"maintainer-wanted\",\"no-longer-maintained\",\"docker\",\"monitor\",\"monitoring\",\"responsive\",\"self-hosted\",\"selfhosted\",\"single-page-app\",\"socket-io\",\"uptime\",\"uptime-monitoring\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 82,
+   "band": "candidate",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 82,
+   "stars": 95475,
+   "forks": 8942,
+   "language": "JavaScript",
+   "pushed_at": "2026-12-13T00:05:25Z",
+   "license_spdx": "MIT",
+   "archived": 0
+  },
+  {
+   "id": "ATL-OSS-7E16A1E2A6",
+   "asset_type": "repository",
+   "name": "RikkaApps/Shizuku",
+   "url": "https://github.com/RikkaApps/Shizuku",
+   "owner": "RikkaApps",
+   "status": "EVALUATED",
+   "current_state": "DORMANT",
+   "summary": "Using system APIs directly with adb/root privileges from normal apps through a Java process started with app_process.",
+   "tags": "[\"oss_rebirth\",\"stale12-priority\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 74,
+   "band": "watch",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 74,
+   "stars": 36374,
+   "forks": 3976,
+   "language": "Kotlin",
+   "pushed_at": "2025-06-18T04:21:02Z",
+   "license_spdx": "Apache-2.0",
+   "archived": 0
+  },
+  {
+   "id": "ATL-OSS-54D4BA85CF",
+   "asset_type": "repository",
+   "name": "trycua/cua",
+   "url": "https://github.com/trycua/cua",
+   "owner": "trycua",
+   "status": "EVALUATED",
+   "current_state": "ACTIVE",
+   "summary": "Scale computer-use 2.0 with open-source drivers, cross-OS sandboxes, and benchmarks for training, evaluation, and data generation.",
+   "tags": "[\"oss_rebirth\",\"no-longer-maintained\",\"agent\",\"ai-agent\",\"apple\",\"computer-use\",\"computer-use-agent\",\"containerization\",\"cua\",\"desktop-automation\",\"hacktoberfest\",\"lume\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 74,
+   "band": "watch",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 74,
+   "stars": 35565,
+   "forks": 2666,
+   "language": "Rust",
+   "pushed_at": "2026-12-13T00:04:34Z",
+   "license_spdx": "MIT",
+   "archived": 0
+  },
+  {
+   "id": "ATL-OSS-6B3675E202",
+   "asset_type": "repository",
+   "name": "httpie/cli",
+   "url": "https://github.com/httpie/cli",
+   "owner": "httpie",
+   "status": "EVALUATED",
+   "current_state": "DORMANT",
+   "summary": "🥧 HTTPie CLI — modern, user-friendly command-line HTTP client for the API era. JSON support, colors, sessions, downloads, plugins & more.",
+   "tags": "[\"oss_rebirth\",\"stale12-priority\",\"api\",\"api-client\",\"api-testing\",\"cli\",\"client\",\"curl\",\"debugging\",\"developer-tools\",\"development\",\"devops\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 71,
+   "band": "watch",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 71,
+   "stars": 38760,
+   "forks": 4146,
+   "language": "Python",
+   "pushed_at": "2024-12-17T17:30:35Z",
+   "license_spdx": "BSD-3-Clause",
+   "archived": 0
+  },
+  {
+   "id": "ATL-OSS-7E889CEBB7",
+   "asset_type": "repository",
+   "name": "avelino/awesome-go",
+   "url": "https://github.com/avelino/awesome-go",
+   "owner": "avelino",
+   "status": "EVALUATED",
+   "current_state": "ACTIVE",
+   "summary": "A curated list of awesome Go frameworks, libraries and software",
+   "tags": "[\"oss_rebirth\",\"no-longer-maintained\",\"awesome\",\"awesome-list\",\"go\",\"golang\",\"golang-library\",\"hacktoberfest\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 71,
+   "band": "watch",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 71,
+   "stars": 199227,
+   "forks": 13894,
+   "language": "Go",
+   "pushed_at": "2026-12-13T00:05:28Z",
+   "license_spdx": "MIT",
+   "archived": 0
+  },
+  {
+   "id": "ATL-OSS-6B040C18DE",
+   "asset_type": "repository",
+   "name": "mouredev/Hello-Python",
+   "url": "https://github.com/mouredev/Hello-Python",
+   "owner": "mouredev",
+   "status": "EVALUATED",
+   "current_state": "DORMANT",
+   "summary": "Curso para aprender el lenguaje de programación Python desde cero y para principiantes. 100 clases, 44 horas en vídeo, código, proyectos y grupo de chat. Fundamentos, frontend, backend, testing, IA...",
+   "tags": "[\"oss_rebirth\",\"stale12-priority\",\"backend\",\"chatgpt\",\"chatgpt-api\",\"fastapi\",\"frontend\",\"gpt-3\",\"gpt-4\",\"mongodb\",\"openai\",\"openai-api\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 70,
+   "band": "watch",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 70,
+   "stars": 38247,
+   "forks": 2355,
+   "language": "Python",
+   "pushed_at": "2025-08-11T12:00:01Z",
+   "license_spdx": "Apache-2.0",
+   "archived": 0
+  },
+  {
+   "id": "ATL-OSS-0ED1FA2EB8",
+   "asset_type": "repository",
+   "name": "pocketbase/pocketbase",
+   "url": "https://github.com/pocketbase/pocketbase",
+   "owner": "pocketbase",
+   "status": "EVALUATED",
+   "current_state": "ARCHIVED",
+   "summary": "Open Source realtime backend in 1 file",
+   "tags": "[\"oss_rebirth\",\"archived-special\",\"authentication\",\"backend\",\"golang\",\"realtime\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 69,
+   "band": "low",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 69,
+   "stars": 61535,
+   "forks": 3784,
+   "language": "Go",
+   "pushed_at": "2026-10-26T18:07:11Z",
+   "license_spdx": "MIT",
+   "archived": 1
+  },
+  {
+   "id": "ATL-OSS-3B23F10A4D",
+   "asset_type": "repository",
+   "name": "bytedance/UI-TARS-desktop",
+   "url": "https://github.com/bytedance/UI-TARS-desktop",
+   "owner": "bytedance",
+   "status": "EVALUATED",
+   "current_state": "ARCHIVED",
+   "summary": "The Open-Source Multimodal AI Agent Stack: Connecting Cutting-Edge AI Models and Agent Infra",
+   "tags": "[\"oss_rebirth\",\"archived-special\",\"agent\",\"agent-tars\",\"browser-use\",\"computer-use\",\"cowork\",\"gui-agent\",\"gui-operator\",\"mcp\",\"mcp-server\",\"multimodal\"]",
+   "favorite": 0,
+   "approval_state": "none",
+   "first_seen_at": "2026-12-13T00:08:17Z",
+   "last_checked_at": "2026-12-13T00:08:17Z",
+   "score": 69,
+   "band": "low",
+   "gate_status": "unknown",
+   "evidence_confidence": "high",
+   "measured": 69,
+   "stars": 39600,
+   "forks": 4080,
+   "language": "TypeScript",
+   "pushed_at": "2026-10-09T01:29:53Z",
+   "license_spdx": "Apache-2.0",
+   "archived": 1
+  }
+ ]
+}

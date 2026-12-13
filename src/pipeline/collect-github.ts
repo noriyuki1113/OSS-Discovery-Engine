@@ -1,0 +1,211 @@
+import type { Db } from '../db/db.ts';
+import { addEvidence, addSnapshot, finishSourceRun, startSourceRun, upsertAsset, upsertRow } from '../db/store.ts';
+import { enrichRepoViaGit } from '../collectors/github-git.ts';
+import { enrichRepo, githubClient, searchRepos, RestUnavailableError, type GhSearchItem, type QuerySpec, type RepoEnrichment } from '../collectors/github.ts';
+import { classifyRepository, readmeSignalsFrom } from '../core/oss-classify.ts';
+import { judgeLicense } from '../core/license.ts';
+import { cleanExternalText } from '../core/sanitize.ts';
+import { nowIso, sha256Hex } from '../core/util.ts';
+import { assertNotKilled, recordCost } from '../core/jobs.ts';
+import type { HttpClient } from '../collectors/http.ts';
+
+export interface GithubCollectConfig {
+  queries: QuerySpec[];
+  enrich: { maxRepos: number; minStars: number };
+}
+
+export interface CollectResult {
+  searched: number;
+  unique: number;
+  newAssets: number;
+  enriched: number;
+  requests: number;
+  errors: string[];
+  byQuery: Record<string, number>;
+}
+
+/** priority for enrichment: rebirth candidates by stars first, then tech-scout items */
+function enrichOrder(items: Array<GhSearchItem & { purposes: Set<string> }>): typeof items {
+  return [...items].sort((a, b) => {
+    const pa = a.purposes.has('oss_rebirth') ? 1 : 0;
+    const pb = b.purposes.has('oss_rebirth') ? 1 : 0;
+    return pb - pa || b.stargazers_count - a.stargazers_count;
+  });
+}
+
+export async function collectGithub(db: Db, cfg: GithubCollectConfig, opts: { http?: HttpClient; now?: Date; token?: string; log?: (m: string) => void; mode?: 'api' | 'git' } = {}): Promise<CollectResult> {
+  const now = opts.now ?? new Date();
+  const log = opts.log ?? (() => {});
+  const http = opts.http ?? githubClient({ token: opts.token });
+  const runId = await startSourceRun(db, 'github-api');
+  const res: CollectResult & { mode?: string } = { searched: 0, unique: 0, newAssets: 0, enriched: 0, requests: 0, errors: [], byQuery: {} };
+  const byId = new Map<number, GhSearchItem & { purposes: Set<string>; queries: Set<string> }>();
+
+  try {
+    for (const q of cfg.queries) {
+      await assertNotKilled(db);
+      try {
+        const items = await searchRepos(http, q, now);
+        res.byQuery[q.id] = items.length;
+        res.searched += items.length;
+        for (const it of items) {
+          const cur = byId.get(it.id) ?? { ...it, purposes: new Set<string>(), queries: new Set<string>() };
+          cur.purposes.add(q.purpose);
+          cur.queries.add(q.id);
+          byId.set(it.id, cur);
+        }
+        log(`search ${q.id}: ${items.length}`);
+      } catch (e) {
+        res.errors.push(`search ${q.id}: ${String(e).slice(0, 200)}`);
+      }
+    }
+    res.unique = byId.size;
+    if (res.unique === 0 && res.errors.length > 0) throw new Error(`all GitHub searches failed: ${res.errors[0]}`);
+
+    const ordered = enrichOrder([...byId.values()]).filter((r) => r.stargazers_count >= cfg.enrich.minStars);
+    const toEnrich = new Set(ordered.slice(0, cfg.enrich.maxRepos).map((r) => r.id));
+    let mode: 'api' | 'git' = opts.mode ?? 'api';
+
+    for (const item of byId.values()) {
+      await assertNotKilled(db);
+      let enr: RepoEnrichment | null = null;
+      if (toEnrich.has(item.id)) {
+        try {
+          if (mode === 'api') {
+            try {
+              enr = await enrichRepo(http, item.full_name, now);
+            } catch (e) {
+              if (!(e instanceof RestUnavailableError)) throw e;
+              mode = 'git';
+              log(`REST per-repo endpoints unavailable -> switching to git enrichment (${String(e).slice(0, 120)})`);
+            }
+          }
+          if (mode === 'git') enr = await enrichRepoViaGit(http, item.full_name, now);
+          res.enriched++;
+          const errs = enr?.errors.filter((e) => !e.startsWith('mode=')) ?? [];
+          if (errs.length) res.errors.push(...errs.map((e) => `${item.full_name} ${e}`));
+        } catch (e) {
+          enr = null;
+          res.errors.push(`enrich ${item.full_name}: ${String(e).slice(0, 200)}`);
+        }
+      }
+      const isNew = await saveRepo(db, item, enr, now, [...item.purposes], [...item.queries]);
+      if (isNew) res.newAssets++;
+    }
+    res.requests = http.requests;
+    res.mode = mode;
+    await recordCost(db, 'github-api', 'requests', http.requests, 0);
+    await finishSourceRun(db, runId, { status: res.errors.length ? 'partial' : 'ok', requests: http.requests, fetched: res.unique, fresh: res.newAssets, error: res.errors.slice(0, 5).join(' | ') || null });
+  } catch (e) {
+    res.requests = http.requests;
+    await finishSourceRun(db, runId, { status: 'failed', requests: http.requests, fetched: res.unique, fresh: res.newAssets, error: String(e).slice(0, 500) });
+    throw e;
+  }
+  return res;
+}
+
+export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | null, now: Date, purposes: string[], queries: string[]): Promise<boolean> {
+  const at = nowIso(now);
+  const desc = cleanExternalText(it.description ?? '', 500);
+  const signals = enr ? readmeSignalsFrom(enr.readmeText, it.description) : readmeSignalsFrom(null, it.description);
+  const lic = judgeLicense({ spdx: enr?.licenseSpdx ?? it.license?.spdx_id ?? null, text: enr?.licenseText ?? null, extraLicenseFiles: enr?.extraLicenseFiles });
+  const severe = enr ? enr.advisories.filter((a) => ['critical', 'high'].includes(a.severity) && !a.patched).length : undefined;
+  const cls = classifyRepository(
+    {
+      archived: it.archived,
+      pushedAt: it.pushed_at,
+      lastCommitAt: enr?.lastCommitAt ?? null,
+      lastReleaseAt: enr?.lastReleaseAt ?? null,
+      stars: it.stargazers_count,
+      openIssues: it.open_issues_count,
+      recentIssueActivity: enr?.recentIssueActivity ?? null,
+      description: it.description,
+      readmeSignals: signals,
+      licenseCategory: lic.category,
+      openSevereAdvisories: severe,
+    },
+    now,
+  );
+
+  const { id, isNew } = await upsertAsset(db, {
+    type: 'repository',
+    canonicalKey: `github:${it.id}`,
+    name: it.full_name,
+    url: it.html_url,
+    owner: it.owner?.login ?? null,
+    currentState: cls.primary,
+    summary: desc.text || null,
+    tags: [...purposes, ...queries, ...(it.topics ?? []).slice(0, 10)],
+  }, at);
+
+  await addSnapshot(db, id, 'github-api', { search: it, enrichment: enr ? { ...enr, readmeText: undefined, licenseText: undefined } : null }, at);
+
+  await upsertRow(db, 'repositories', 'asset_id', {
+    asset_id: id,
+    github_id: it.id,
+    full_name: it.full_name,
+    html_url: it.html_url,
+    owner_login: it.owner?.login ?? null,
+    owner_type: it.owner?.type ?? null,
+    description: desc.text || null,
+    stars: it.stargazers_count,
+    forks: it.forks_count,
+    watchers: it.watchers_count,
+    open_issues: it.open_issues_count,
+    contributors: enr?.contributors ?? null,
+    language: it.language,
+    topics: JSON.stringify(it.topics ?? []),
+    created_at: it.created_at,
+    pushed_at: it.pushed_at,
+    last_commit_at: enr?.lastCommitAt ?? null,
+    last_release_at: enr?.lastReleaseAt ?? null,
+    archived: it.archived ? 1 : 0,
+    disabled: it.disabled ? 1 : 0,
+    is_fork: it.fork ? 1 : 0,
+    homepage: it.homepage && /^https?:\/\//.test(it.homepage) ? it.homepage : null,
+    license_spdx: enr?.licenseSpdx ?? it.license?.spdx_id ?? null,
+    oss_class: cls.primary,
+    oss_flags: JSON.stringify(cls.flags),
+    successor: signals.successor ? JSON.stringify({ ...signals.successor, evidence: 'README/description' }) : null,
+    maintainer_wanted: signals.maintainerWanted ? 1 : 0,
+    deprecation_notice: signals.deprecated ? 'README/descriptionに非推奨・終了の記載' : null,
+    package_usage: enr && (enr.npmPackage || enr.pypiPackage) ? JSON.stringify({ registry: enr.npmPackage ? 'npm' : 'pypi', name: enr.npmPackage ?? enr.pypiPackage, deprecated: enr.packageDeprecated, downloads_monthly: null }) : null,
+    recent_issue_activity: enr?.recentIssueActivity ?? null,
+    enrich_level: enr ? 'enriched' : 'search',
+    enrich_mode: enr?.mode ?? null,
+    security_checked: enr?.securityChecked ? 1 : 0,
+  });
+
+  // ---- evidence (measured from GitHub API => high confidence)
+  const api = `https://api.github.com/repos/${it.full_name}`;
+  await addEvidence(db, id, { evidence_type: 'star_history', period: 'past', claim: '累積スター数（過去の人気）', value: String(it.stargazers_count), url: it.html_url, retrieved_at: at, confidence: 'high', claim_type: 'measured' });
+  await addEvidence(db, id, { evidence_type: 'repo_metadata', period: 'current', claim: '最終push日時', value: it.pushed_at, url: api, retrieved_at: at, confidence: 'high', claim_type: 'measured' });
+  if (it.archived) await addEvidence(db, id, { evidence_type: 'repo_metadata', period: 'current', claim: 'アーカイブ済み', value: 'true', url: it.html_url, retrieved_at: at, confidence: 'high', claim_type: 'measured' });
+  if (enr) {
+    if (enr.lastReleaseAt) await addEvidence(db, id, { evidence_type: 'release', period: 'past', claim: '最新リリース日', value: enr.lastReleaseAt, url: `${it.html_url}/releases`, retrieved_at: at, confidence: 'high', claim_type: 'measured' });
+    if (enr.recentIssueActivity !== null)
+      await addEvidence(db, id, { evidence_type: 'community', period: 'current', claim: '直近90日に更新されたIssue/PR数（上限100）', value: String(enr.recentIssueActivity), url: `${it.html_url}/issues`, retrieved_at: at, confidence: 'high', claim_type: 'measured' });
+    if (enr.contributors !== null) await addEvidence(db, id, { evidence_type: 'repo_metadata', period: 'past', claim: 'コントリビューター数', value: String(enr.contributors), url: `${it.html_url}/graphs/contributors`, retrieved_at: at, confidence: 'high', claim_type: 'measured' });
+    if (signals.maintainerWanted || signals.deprecated || signals.successor)
+      await addEvidence(db, id, { evidence_type: 'shutdown_notice', period: 'current', claim: [signals.maintainerWanted && 'メンテナー募集/停止の記載', signals.deprecated && '非推奨/終了の記載', signals.successor && `後継: ${signals.successor.name}`].filter(Boolean).join(' / '), value: null, url: `${it.html_url}#readme`, retrieved_at: at, confidence: 'medium', claim_type: 'measured' });
+    if (enr.licenseText) {
+      const hash = await sha256Hex(enr.licenseText);
+      await db.run(
+        `INSERT INTO license_records(asset_id,detected_spdx,license_category,commercial_use,scope_note,license_path,license_text_sha256,license_text,extra_license_files,checked_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(asset_id,license_text_sha256) DO UPDATE SET checked_at=excluded.checked_at, license_category=excluded.license_category`,
+        [id, enr.licenseSpdx ?? it.license?.spdx_id ?? null, lic.category, lic.commercialUse, [lic.scopeNote, ...lic.notes].join('\n'), enr.licensePath, hash, enr.licenseText, JSON.stringify(enr.extraLicenseFiles), at],
+      );
+      await addEvidence(db, id, { evidence_type: 'license_text', period: 'current', claim: `LICENSE全文取得（${enr.licenseSpdx ?? it.license?.spdx_id ?? 'SPDX未検出'}）`, value: lic.category, url: `${it.html_url}/blob/HEAD/${enr.licensePath ?? 'LICENSE'}`, retrieved_at: at, confidence: 'high', claim_type: 'measured' });
+    } else {
+      await db.run(
+        `INSERT INTO license_records(asset_id,detected_spdx,license_category,commercial_use,scope_note,license_path,license_text_sha256,license_text,extra_license_files,checked_at)
+         VALUES (?,?,?,?,?,NULL,'none',NULL,?,?) ON CONFLICT(asset_id,license_text_sha256) DO UPDATE SET checked_at=excluded.checked_at`,
+        [id, enr.licenseSpdx ?? it.license?.spdx_id ?? null, lic.category, lic.commercialUse, [lic.scopeNote, ...lic.notes].join('\n'), JSON.stringify(enr.extraLicenseFiles), at],
+      );
+    }
+    for (const a of enr.advisories) {
+      await db.run('INSERT OR IGNORE INTO security_findings(asset_id,source,advisory_id,severity,summary,url,fixed,found_at) VALUES (?,?,?,?,?,?,?,?)', [id, 'github-advisory', a.ghsa_id, a.severity, a.summary, a.html_url, a.patched ? 1 : 0, at]);
+    }
+  }
+  return isNew;
+}

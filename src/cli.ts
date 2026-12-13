@@ -1,0 +1,115 @@
+// WEB OPPORTUNITY ATLAS CLI
+//   node --experimental-strip-types src/cli.ts <command> [--db data/atlas.db]
+// commands: init | collect github | collect seeds | evaluate | report | export | ventures | status | kill on|off
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { openSqlite, migrate } from './db/sqlite.ts';
+import { bootstrap, loadGithubConfig } from './pipeline/bootstrap.ts';
+import { collectGithub } from './pipeline/collect-github.ts';
+import { importSeeds } from './pipeline/import-seeds.ts';
+import { evaluateAll } from './pipeline/evaluate.ts';
+import { buildDailyReport, saveReport } from './pipeline/report.ts';
+import { importVentures } from './pipeline/ventures.ts';
+import { getSetting, runJob, setSetting } from './core/jobs.ts';
+import { appendAudit } from './core/audit.ts';
+import { dashboardSummary, listAssets, assetPassport, listSources, listImprovements, listVentures, toCsv } from './server/queries.ts';
+
+const args = process.argv.slice(2);
+const flag = (name: string, def: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] ? args[i + 1]! : def;
+};
+const dbPath = flag('db', process.env.ATLAS_DB ?? 'data/atlas.db');
+const ROOT = new URL('..', import.meta.url).pathname;
+
+async function main() {
+  const [cmd, sub] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1]?.startsWith('--')));
+  mkdirSync(dirname(dbPath), { recursive: true });
+  const db = openSqlite(dbPath);
+  await migrate(db);
+  await bootstrap(db);
+  const out = (o: unknown) => console.log(JSON.stringify(o, null, 2));
+
+  switch (cmd) {
+    case 'init':
+      out({ ok: true, db: dbPath });
+      break;
+    case 'collect': {
+      if (sub === 'github' || sub === 'all') {
+        const cfg = loadGithubConfig();
+        const max = Number(flag('max-enrich', String(cfg.enrich.maxRepos)));
+        const status = await runJob(db, 'collect:github', async (ctx) => {
+          const r = await collectGithub(db, { ...cfg, enrich: { ...cfg.enrich, maxRepos: max } }, { token: process.env.GITHUB_TOKEN || undefined, log: (m) => console.error(m) });
+          await ctx.log('info', JSON.stringify({ ...r, errors: r.errors.length }));
+          out({ github: { ...r, errors: r.errors.slice(0, 20), errorCount: r.errors.length } });
+        });
+        console.error(`job collect:github -> ${status}`);
+        if (status === 'failed' || status === 'dead') process.exitCode = 1;
+      }
+      if (sub === 'seeds' || sub === 'all') {
+        const r = await importSeeds(db, { dir: join(ROOT, 'data/seeds'), snippetOnly: flag('snippet-only', 'true') !== 'false' });
+        await appendAudit(db, 'pipeline', 'seeds.imported', null, { ...r, rejected: r.rejected.length });
+        out({ seeds: r });
+      }
+      if (sub === 'ventures' || sub === 'all') out({ ventures: await importVentures(db, join(ROOT, 'config/ventures.json')) });
+      break;
+    }
+    case 'evaluate':
+      out(await evaluateAll(db, { reviewTop: Number(flag('review-top', '60')) }));
+      break;
+    case 'report': {
+      const r = await buildDailyReport(db);
+      await saveReport(db, 'daily', r.period, r.markdown, r.data);
+      const file = join(ROOT, `data/reports/daily-${r.period}.md`);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, r.markdown);
+      console.log(r.markdown);
+      break;
+    }
+    case 'export': {
+      const dir = join(ROOT, flag('out', 'data/export'));
+      mkdirSync(dir, { recursive: true });
+      const summary = await dashboardSummary(db);
+      const files: string[] = [];
+      for (const t of ['website', 'business', 'repository', 'domain', 'dataset', 'acquisition']) {
+        const items: Array<Record<string, unknown>> = [];
+        for (let offset = 0; ; offset += 500) {
+          const page = (await listAssets(db, { type: t, limit: 500, offset, status: undefined })).items;
+          items.push(...page);
+          if (page.length < 500) break;
+        }
+        const base = t === 'repository' ? 'repositories' : t === 'business' ? 'businesses' : `${t}s`;
+        writeFileSync(join(dir, `${base}.json`), JSON.stringify(items, null, 1));
+        writeFileSync(join(dir, `${base}.csv`), toCsv(items));
+        files.push(`${base}.json`, `${base}.csv`);
+      }
+      // full passports of top candidates (evidence included) for review without the dashboard
+      const top = (await listAssets(db, { sort: 'score', limit: 40 })).items;
+      const passports = [];
+      for (const a of top) passports.push(await assetPassport(db, String(a.id)));
+      writeFileSync(join(dir, 'top-passports.json'), JSON.stringify(passports, (k, v) => (k === 'license_text' ? undefined : v), 1));
+      writeFileSync(join(dir, 'sources.json'), JSON.stringify(await listSources(db), null, 1));
+      writeFileSync(join(dir, 'improvements.json'), JSON.stringify(await listImprovements(db), null, 1));
+      writeFileSync(join(dir, 'ventures.json'), JSON.stringify(await listVentures(db), null, 1));
+      writeFileSync(join(dir, 'summary.json'), JSON.stringify(summary, null, 1));
+      out({ dir, files: [...files, 'top-passports.json', 'sources.json', 'improvements.json', 'ventures.json', 'summary.json'] });
+      break;
+    }
+    case 'status':
+      out({ kill_switch: (await getSetting(db, 'kill_switch')) ?? 'off', ...(await dashboardSummary(db)) });
+      break;
+    case 'kill':
+      if (sub !== 'on' && sub !== 'off') throw new Error('usage: kill on|off');
+      await setSetting(db, 'kill_switch', sub, 'owner-cli');
+      out({ kill_switch: sub });
+      break;
+    default:
+      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect all|evaluate|report|export|status|kill on|off> [--db path]');
+  }
+  db.close();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

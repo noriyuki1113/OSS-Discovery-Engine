@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+test-results/
+playwright-report/
+data/*.db
+data/*.db-*
+.env
+.dev.vars
+.e2e
+*.log

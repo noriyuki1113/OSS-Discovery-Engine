@@ -1,0 +1,71 @@
+name: ATLAS daily
+# Runs only after this file is on the default branch (merging = owner approval to start operations).
+# Read-only against external services: GitHub search/REST + anonymous git clone. No posting, no purchases.
+on:
+  schedule:
+    - cron: '5 21 * * *' # 06:05 JST
+  workflow_dispatch:
+    inputs:
+      max_enrich:
+        description: 'repositories to enrich'
+        default: '160'
+permissions:
+  contents: read
+concurrency:
+  group: atlas-daily
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The SQLite DB is carried between runs with the Actions cache (best effort; see docs/OPERATIONS.md).
+      - name: Restore database
+        uses: actions/cache/restore@v4
+        with:
+          path: data/atlas.db
+          key: atlas-db-${{ github.run_id }}
+          restore-keys: atlas-db-
+      - name: Kill switch
+        run: |
+          if [ -f data/atlas.db ] && npm run -s atlas -- status | grep -q '"kill_switch": "on"'; then
+            echo "kill switch is ON - skipping"; echo "KILLED=1" >> "$GITHUB_ENV"; fi
+      - name: Collect GitHub
+        if: env.KILLED != '1'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run -s atlas -- collect github --max-enrich "${{ inputs.max_enrich || '160' }}"
+      - name: Import curated seeds and ventures
+        if: env.KILLED != '1'
+        run: |
+          npm run -s atlas -- collect seeds
+          npm run -s atlas -- collect ventures
+      - name: Evaluate
+        if: env.KILLED != '1'
+        run: npm run -s atlas -- evaluate
+      - name: Daily report (07:00 JST)
+        if: env.KILLED != '1'
+        run: npm run -s atlas -- report
+      - name: Export
+        if: env.KILLED != '1'
+        run: npm run -s atlas -- export
+      - name: Save database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/atlas.db
+          key: atlas-db-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: env.KILLED != '1'
+        with:
+          name: atlas-report-${{ github.run_id }}
+          path: |
+            data/reports/
+            data/export/
+          retention-days: 30

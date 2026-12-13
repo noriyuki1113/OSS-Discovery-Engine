@@ -224,6 +224,9 @@ describe('API: Web Push subscriptions and delivery', () => {
       sent.push(String(url));
       expect(String((init!.headers as Record<string, string>).authorization)).toMatch(/^vapid t=.+, k=.+$/);
       expect((init!.headers as Record<string, string>)['content-encoding']).toBe('aes128gcm');
+      // the Workers runtime rejects redirect:'error' (TypeError: Invalid redirect value) -> must be 'manual'
+      expect(['manual', 'follow']).toContain(init!.redirect);
+      expect(init!.redirect).toBe('manual');
       return new Response(null, { status: statusFor[String(url).slice(-1)] ?? 500 });
     }) as typeof fetch;
     const e = { db, ENVIRONMENT: 'local', OWNER_EMAILS: 'owner@example.com', fetchImpl } as AppEnv;

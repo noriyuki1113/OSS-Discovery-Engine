@@ -133,3 +133,73 @@ describe('queries: tag filter (regression: "_" in tag names)', () => {
     expect(r.items.map((x) => x.name)).toEqual(['TEST FIXTURE a']);
   });
 });
+
+describe('API: automation status, run-now dispatch, deep-dive request', () => {
+  const ORIGIN = 'http://127.0.0.1:8787';
+  const call = (e: AppEnv, path: string, body?: unknown) =>
+    handleApi(new Request(`${ORIGIN}${path}`, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-atlas-csrf': '1' } }), e);
+  const fakeGithub = () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const fn = (async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      if (String(url).endsWith('/dispatches')) return new Response(null, { status: 204 });
+      return new Response(JSON.stringify({ workflow_runs: [{ id: 1, status: 'completed', conclusion: 'success', event: 'schedule', created_at: '2026-12-12T21:05:00Z', html_url: 'https://github.com/x/y/actions/runs/1' }, { id: 2, html_url: 'javascript:alert(1)' }] }), { status: 200 });
+    }) as typeof fetch;
+    return { fn, calls };
+  };
+
+  it('reports schedule, staleness and dispatch availability', async () => {
+    const { nextDailyRun } = await import('../../src/server/automation.ts');
+    expect(nextDailyRun(new Date('2026-12-13T05:00:00Z'))).toBe('2026-12-13T21:05:00Z');
+    expect(nextDailyRun(new Date('2026-12-13T21:05:00Z'))).toBe('2026-12-14T21:05:00Z');
+    const e = { db: await memDb(), ENVIRONMENT: 'local', OWNER_EMAILS: 'owner@example.com' } as AppEnv;
+    const s = (await (await call(e, '/api/automation')).json()) as { stale: boolean; lastRunAt: string | null; dispatch: { configured: boolean } };
+    expect(s.stale).toBe(true); // never ran
+    expect(s.lastRunAt).toBeNull();
+    expect(s.dispatch.configured).toBe(false);
+  });
+
+  it('run-now: refused without a token, with the kill switch on, and within the cooldown; audited when sent', async () => {
+    const db = await memDb();
+    const gh = fakeGithub();
+    expect((await call({ db, ENVIRONMENT: 'local', OWNER_EMAILS: 'owner@example.com' } as AppEnv, '/api/automation/run', {})).status).toBe(501);
+    const e = { db, ENVIRONMENT: 'local', OWNER_EMAILS: 'owner@example.com', GITHUB_DISPATCH_TOKEN: 'test-token-not-real', GITHUB_REPO: 'test-owner/test-repo', fetchImpl: gh.fn } as AppEnv;
+    await db.run("INSERT INTO settings(key,value,updated_at) VALUES ('kill_switch','on','2026-12-12T00:00:00Z') ON CONFLICT(key) DO UPDATE SET value='on'");
+    expect((await call(e, '/api/automation/run', {})).status).toBe(409);
+    await db.run("UPDATE settings SET value='off' WHERE key='kill_switch'");
+    const ok = await call(e, '/api/automation/run', {});
+    expect(ok.status).toBe(200);
+    expect(gh.calls[0]!.url).toBe('https://api.github.com/repos/test-owner/test-repo/actions/workflows/atlas-daily.yml/dispatches');
+    expect(JSON.parse(String(gh.calls[0]!.init!.body))).toEqual({ ref: 'main' });
+    expect((await call(e, '/api/automation/run', {})).status).toBe(429); // cooldown
+    expect(gh.calls).toHaveLength(1);
+    const audit = await db.all<{ action: string; actor: string }>("SELECT action, actor FROM audit_logs WHERE action LIKE 'run.%'");
+    expect(audit).toEqual([{ action: 'run.dispatch', actor: 'owner@example.com' }]);
+    // GET must not dispatch
+    expect((await call(e, '/api/automation/run')).status).toBe(404);
+
+    const runs = (await (await call(e, '/api/automation/runs')).json()) as { items: Array<{ html_url: string | null }> };
+    expect(runs.items.map((r) => r.html_url)).toEqual(['https://github.com/x/y/actions/runs/1', null]); // unsafe URL dropped
+  });
+
+  it('deep-dive request is queued once and shown on the passport; summary reports assets new since a time', async () => {
+    const { upsertAsset } = await import('../../src/db/store.ts');
+    const db = await memDb();
+    const e = { db, ENVIRONMENT: 'local', OWNER_EMAILS: 'owner@example.com' } as AppEnv;
+    const a = await upsertAsset(db, { type: 'website', canonicalKey: 'https://fx.example/', name: 'TEST FIXTURE site', url: 'https://fx.example/' }, '2026-12-12T00:00:00Z');
+    const r1 = (await (await call(e, `/api/assets/${a.id}/action`, { action: 'deep_dive' })).json()) as { output: string };
+    expect(r1.output).toMatch(/優先再調査を登録しました/);
+    const r2 = (await (await call(e, `/api/assets/${a.id}/action`, { action: 'deep_dive' })).json()) as { output: string };
+    expect(r2.output).toMatch(/すでに/);
+    expect((await db.get<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE name LIKE 'deep_dive:%'"))!.n).toBe(1);
+    const p = (await (await call(e, `/api/assets/${a.id}`)).json()) as { deepDives: Array<{ status: string }> };
+    expect(p.deepDives[0]!.status).toBe('queued');
+
+    const s1 = (await (await call(e, '/api/summary?since=2026-12-11T00:00:00Z')).json()) as { newSince: { total: number } };
+    expect(s1.newSince.total).toBe(1);
+    const s2 = (await (await call(e, '/api/summary?since=2026-12-12T00:00:00Z')).json()) as { newSince: { total: number } };
+    expect(s2.newSince.total).toBe(0);
+    const s3 = (await (await call(e, "/api/summary?since=x' OR 1=1")).json()) as { newSince: unknown };
+    expect(s3.newSince).toBeNull(); // invalid timestamp ignored
+  });
+});

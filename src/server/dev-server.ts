@@ -16,7 +16,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.j
 const db = openSqlite(DB);
 await migrate(db);
 await bootstrap(db);
-const env = { db, ENVIRONMENT: process.env.ENVIRONMENT ?? 'local', OWNER_EMAILS: process.env.OWNER_EMAILS ?? 'owner@localhost', TEAM_DOMAIN: process.env.TEAM_DOMAIN, POLICY_AUD: process.env.POLICY_AUD };
+const env = { db, ENVIRONMENT: process.env.ENVIRONMENT ?? 'local', OWNER_EMAILS: process.env.OWNER_EMAILS ?? 'owner@localhost', TEAM_DOMAIN: process.env.TEAM_DOMAIN, POLICY_AUD: process.env.POLICY_AUD, GITHUB_DISPATCH_TOKEN: process.env.GITHUB_DISPATCH_TOKEN, GITHUB_REPO: process.env.GITHUB_REPO };
 
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? `${HOST}:${PORT}`}`);

@@ -52,6 +52,14 @@ export function githubClient(opts: { token?: string; maxRequests?: number; fetch
   return new HttpClient({ headers, maxRequests: opts.maxRequests ?? 3000, minIntervalMs: 150, fetchImpl: opts.fetchImpl, sleepImpl: opts.sleepImpl });
 }
 
+/** Single repository (same shape as a search item). Used for dashboard deep-dive requests not found by today's search. */
+export async function getRepo(http: HttpClient, fullName: string): Promise<GhSearchItem> {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(fullName)) throw new Error(`bad repository name: ${fullName.slice(0, 80)}`);
+  const { data } = await http.json<GhSearchItem>(`${API}/repos/${fullName}`);
+  if (!data || typeof data.id !== 'number') throw new Error(`repository not found: ${fullName}`);
+  return data;
+}
+
 export async function searchRepos(http: HttpClient, spec: QuerySpec, now: Date, perPage = 100): Promise<GhSearchItem[]> {
   const out: GhSearchItem[] = [];
   const q = expandQuery(spec.q, now);

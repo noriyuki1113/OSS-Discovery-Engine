@@ -1,5 +1,5 @@
 // Cloudflare Worker entry: static dashboard (Workers Static Assets) + /api over D1.
-// NOT DEPLOYED. Deployment, D1 creation and Access setup are owner-approval-gated (docs/OPERATIONS.md).
+// Deployed only from the manual "Deploy dashboard" workflow (docs/OPERATIONS.md).
 import { d1Db } from '../db/db.ts';
 import { handleApi, withSecurityHeaders } from '../server/app.ts';
 
@@ -10,6 +10,8 @@ interface Env {
   TEAM_DOMAIN?: string;
   POLICY_AUD?: string;
   ENVIRONMENT?: string;
+  GITHUB_DISPATCH_TOKEN?: string;
+  GITHUB_REPO?: string;
 }
 
 export default {

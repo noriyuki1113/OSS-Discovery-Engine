@@ -7,11 +7,14 @@
   <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="ATLAS">
   <title>WEB OPPORTUNITY ATLAS</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -21,6 +24,7 @@
     <a href="/dashboard" class="brand" data-link><span class="logo" aria-hidden="true">◎</span><span>WEB OPPORTUNITY <b>ATLAS</b></span></a>
     <button id="theme" class="icon-btn" type="button" aria-label="表示テーマを切り替え">◐</button>
   </header>
+  <div id="banner" class="banner" role="status" hidden></div>
   <main id="main" tabindex="-1" aria-live="polite"><p class="muted pad">読み込み中…</p></main>
   <nav class="tabbar" aria-label="主要メニュー">
     <a href="/dashboard" data-link data-tab="dashboard"><span aria-hidden="true">▦</span>概況</a>

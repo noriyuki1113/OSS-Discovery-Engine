@@ -8,7 +8,8 @@
 // Only literal SQL built from local DB values is sent; nothing from D1 is executed locally except as data.
 import { createHash } from 'node:crypto';
 import type { Db, Row, SqlValue } from '../db/db.ts';
-import { stableJson } from '../core/util.ts';
+import { nowIso, stableJson } from '../core/util.ts';
+import { DEEP_DIVE_NAME, completeDeepDives, enqueueDeepDive, finishedDeepDivesForD1, markD1Synced } from '../pipeline/deep-dive.ts';
 
 export interface D1Client {
   /** run a read query, return rows */
@@ -164,13 +165,13 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
   return res;
 }
 
-export interface PullResult { settings: number; assetDecisions: number }
+export interface PullResult { settings: number; assetDecisions: number; deepDives: number }
 
 const PULL_SETTINGS = ['kill_switch', 'budget_usd_month', 'github_max_requests_per_run'];
 
 /** Pulls the owner's dashboard decisions into the local DB (values are validated; never executed). */
 export async function pullFromD1(db: Db, d1: D1Client): Promise<PullResult> {
-  const res: PullResult = { settings: 0, assetDecisions: 0 };
+  const res: PullResult = { settings: 0, assetDecisions: 0, deepDives: 0 };
   const settings = await d1.query<{ key: string; value: string; updated_at: string }>(`SELECT key, value, updated_at FROM settings WHERE key IN (${PULL_SETTINGS.map(() => '?').join(',')})`, PULL_SETTINGS);
   const valid: Record<string, RegExp> = { kill_switch: /^(on|off)$/, budget_usd_month: /^\d{1,4}(\.\d{1,2})?$/, github_max_requests_per_run: /^\d{1,5}$/ };
   for (const s of settings) {
@@ -191,6 +192,30 @@ export async function pullFromD1(db: Db, d1: D1Client): Promise<PullResult> {
       a.status, a.favorite ? 1 : 0, a.approval_state, a.id, a.status, a.favorite ? 1 : 0, a.approval_state,
     ]);
     res.assetDecisions += r.changes;
+  }
+  // deep-dive requests queued from the dashboard -> local queue (validated asset id; nothing in them is executed)
+  const queued = await d1.query<{ id: number; name: string }>("SELECT id, name FROM jobs WHERE status='queued' AND name LIKE 'deep_dive:%' ORDER BY id LIMIT 50");
+  const at = nowIso();
+  for (const j of queued) {
+    const m = DEEP_DIVE_NAME.exec(String(j.name));
+    if (!m || !Number.isInteger(Number(j.id))) continue;
+    if (await enqueueDeepDive(db, m[1]!, Number(j.id), at)) res.deepDives++;
+  }
+  return res;
+}
+
+export interface DeepDiveSyncResult { ok: number; failed: number; waiting: number; d1Updated: number }
+
+/** After evaluate: settle local deep dives and write their outcome back to the D1 jobs rows the dashboard reads. */
+export async function settleDeepDives(db: Db, d1: D1Client): Promise<DeepDiveSyncResult> {
+  const done = await completeDeepDives(db);
+  const res: DeepDiveSyncResult = { ok: done.filter((d) => d.status === 'ok').length, failed: done.filter((d) => d.status === 'failed').length, waiting: done.filter((d) => d.status === 'queued').length, d1Updated: 0 };
+  const notes = new Map(done.map((d) => [d.d1Id, d.note]));
+  for (const f of await finishedDeepDivesForD1(db)) {
+    const note = notes.get(f.d1Id) ?? f.error ?? '';
+    await d1.exec([`UPDATE jobs SET status=${sqlLiteral(f.status)}, finished_at=${sqlLiteral(f.finished_at)}, error=${f.status === 'failed' ? sqlLiteral(note.slice(0, 300)) : 'NULL'}, cursor=json_set(COALESCE(cursor,'{}'),'$.result',${sqlLiteral(note.slice(0, 300))}) WHERE id=${Number(f.d1Id)} AND status='queued'`]);
+    await markD1Synced(db, f.d1Id);
+    res.d1Updated++;
   }
   return res;
 }

@@ -11,6 +11,7 @@ const SORTS: Record<string, string> = {
 };
 
 export interface ListParams {
+  since?: string;
   type?: string;
   q?: string;
   sort?: string;
@@ -29,7 +30,11 @@ export async function listAssets(db: Db, p: ListParams): Promise<{ total: number
   const args: SqlValue[] = [];
   if (p.type) { where.push('a.asset_type = ?'); args.push(p.type); }
   if (p.q) { where.push("(a.name LIKE ? ESCAPE '\\' OR COALESCE(a.summary,'') LIKE ? ESCAPE '\\' OR COALESCE(a.url,'') LIKE ? ESCAPE '\\')"); const like = `%${p.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`; args.push(like, like, like); }
-  if (p.band) { where.push('e.band = ?'); args.push(p.band); }
+  if (p.band) {
+    const bands = p.band.split(',').filter((b) => /^(top|focus|candidate|watch|low|held)$/.test(b)).slice(0, 6);
+    if (bands.length) { where.push(`e.band IN (${bands.map(() => '?').join(',')})`); args.push(...bands); }
+  }
+  if (p.since && /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?$/.test(p.since)) { where.push('a.first_seen_at > ?'); args.push(p.since); }
   if (p.state) { where.push('a.current_state = ?'); args.push(p.state); }
   if (p.gate) { where.push('e.gate_status = ?'); args.push(p.gate); }
   if (p.favorite) where.push('a.favorite = 1');
@@ -69,10 +74,12 @@ export async function assetPassport(db: Db, id: string): Promise<Record<string, 
     db.all('SELECT * FROM acquisition_plans WHERE asset_id=? ORDER BY id DESC', [id]),
   ]);
   const snapshots = (await db.get<{ n: number }>("SELECT COUNT(*) n FROM asset_snapshots WHERE asset_id=? AND source_id!='history'", [id]))?.n ?? 0;
-  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots };
+  const deepDives = await db.all("SELECT id, status, next_run_at requested_at, finished_at, error, json_extract(cursor,'$.result') result FROM jobs WHERE name=? ORDER BY id DESC LIMIT 5", [`deep_dive:${id}`]);
+  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots, deepDives };
 }
 
-export async function dashboardSummary(db: Db): Promise<Record<string, unknown>> {
+export async function dashboardSummary(db: Db, since?: string): Promise<Record<string, unknown>> {
+  if (since && !/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?$/.test(since)) since = undefined;
   const counts = await db.all('SELECT asset_type, COUNT(*) n FROM assets GROUP BY asset_type');
   const bands = await db.all(`SELECT e.band, COUNT(*) n FROM evaluations e WHERE e.id IN (SELECT MAX(id) FROM evaluations GROUP BY asset_id) GROUP BY e.band`);
   const gates = await db.all(`SELECT e.gate_status, COUNT(*) n FROM evaluations e WHERE e.id IN (SELECT MAX(id) FROM evaluations GROUP BY asset_id) GROUP BY e.gate_status`);
@@ -82,7 +89,12 @@ export async function dashboardSummary(db: Db): Promise<Record<string, unknown>>
   const latestReport = await db.get('SELECT kind, period, created_at FROM reports ORDER BY created_at DESC LIMIT 1');
   const kill = (await db.get<{ value: string }>("SELECT value FROM settings WHERE key='kill_switch'"))?.value ?? 'off';
   const top = await listAssets(db, { sort: 'score', limit: 8 });
-  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items };
+  const newSince = since ? {
+    since,
+    total: (await listAssets(db, { since, limit: 1 })).total,
+    notable: (await listAssets(db, { since, band: 'top,focus,candidate,watch', limit: 1 })).total,
+  } : null;
+  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items, newSince };
 }
 
 export const listSources = (db: Db) => db.all('SELECT * FROM sources ORDER BY kind, name');

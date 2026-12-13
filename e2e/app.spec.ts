@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const PAGES = ['/dashboard', '/radar', '/websites', '/businesses', '/acquisitions', '/domains', '/repositories', '/oss-rebirth', '/datasets', '/portfolio', '/evolution', '/reports', '/approvals', '/sources', '/audit', '/settings', '/compare', '/menu'];
+const PAGES = ['/dashboard', '/radar', '/websites', '/businesses', '/acquisitions', '/domains', '/repositories', '/oss-rebirth', '/datasets', '/portfolio', '/evolution', '/reports', '/approvals', '/sources', '/audit', '/settings', '/compare', '/menu', '/automation', '/candidates', '/new?since=2026-01-01T00:00:00Z'];
 
 async function noHorizontalScroll(page: Page) {
   const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
@@ -39,7 +39,7 @@ test('repository list: search, filter, open passport, favourite', async ({ page 
   await expect(page.locator('main')).toContainText('証拠');
   const fav = page.getByRole('button', { name: /保存/ }).first();
   await fav.click();
-  await expect(page.locator('[role="status"]').first()).toBeVisible();
+  await expect(page.locator('.toast[role="status"]').first()).toBeVisible();
 });
 
 test('approvals page states that AI cannot approve', async ({ page }) => {
@@ -64,7 +64,7 @@ test('API refuses non-allowlisted settings and accepts kill switch with CSRF', a
 });
 
 test('accessibility: no serious/critical axe violations on key pages', async ({ page }) => {
-  for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/approvals', '/settings', '/menu']) {
+  for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
     await page.goto(p);
     await expect(page.locator('main h1').first()).toBeVisible();
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -84,4 +84,42 @@ test('OSS rebirth list shows tagged candidates; "more" hidden when everything is
   await page.goto('/oss-rebirth');
   await expect(page.locator('main a[href^="/asset/"]').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'さらに表示' })).toBeHidden();
+});
+
+test('PWA: manifest, PNG icons, versioned service worker, offline page', async ({ page, request }) => {
+  const m = await (await request.get('/manifest.webmanifest')).json();
+  expect(m.display).toBe('standalone');
+  expect(m.id).toBe('/dashboard');
+  const pngs = m.icons.filter((i: { type: string }) => i.type === 'image/png');
+  expect(pngs.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
+  expect(m.icons.some((i: { purpose: string }) => i.purpose === 'maskable')).toBe(true);
+  for (const i of [...m.icons, { src: '/icons/apple-touch-icon.png' }]) {
+    const r = await request.get(i.src);
+    expect(r.status(), i.src).toBe(200);
+  }
+  for (const sc of m.shortcuts) expect(sc.url.startsWith('/')).toBe(true);
+  const sw = await (await request.get('/sw.js')).text();
+  expect(sw).not.toContain('__BUILD__');
+  expect(sw).toMatch(/atlas-shell-/);
+  expect((await request.get('/offline.html')).status()).toBe(200);
+
+  await page.goto('/dashboard');
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icons/apple-touch-icon.png');
+  // the worker installs and controls the page without forcing a reload
+  const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  expect(scope).toMatch(/\/$/);
+  await expect(page.locator('main h1').first()).toHaveText('全体状況');
+});
+
+test('automation page shows schedule and the deep-dive queue; passport offers 優先再調査', async ({ page }) => {
+  await page.goto('/automation');
+  await expect(page.getByRole('heading', { name: '自動化の状況' })).toBeVisible();
+  await expect(page.locator('main')).toContainText('毎日 06:05');
+  await expect(page.locator('main')).toContainText('未設定'); // run-now hidden without a token
+  await page.goto('/repositories');
+  await page.locator('main .list a[data-link]').first().click();
+  await page.getByRole('button', { name: '優先再調査' }).click();
+  await expect(page.locator('main')).toContainText(/優先再調査を登録しました|すでに優先再調査の待機中/);
+  await page.goto('/automation');
+  await expect(page.locator('main')).toContainText('待機中');
 });

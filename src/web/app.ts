@@ -55,12 +55,47 @@ function toast(msg: string) {
 }
 
 // ---------------------------------------------------------------- API
+/** Cloudflare Access session expired: the API answers with a redirect to the login page (or 401/403). */
+class AuthExpiredError extends Error {}
+class OfflineError extends Error {}
+
 async function api<T = Row>(path: string, body?: unknown): Promise<T> {
-  const r = await fetch(path, body === undefined ? { headers: { accept: 'application/json' } } : { method: 'POST', headers: { 'content-type': 'application/json', 'x-atlas-csrf': '1' }, body: JSON.stringify(body) });
+  let r: Response;
+  try {
+    // redirect:'manual' -> an Access login redirect shows up as an opaque redirect instead of a CORS failure
+    r = await fetch(path, body === undefined ? { headers: { accept: 'application/json' }, redirect: 'manual' } : { method: 'POST', headers: { 'content-type': 'application/json', 'x-atlas-csrf': '1' }, body: JSON.stringify(body), redirect: 'manual' });
+  } catch (e) {
+    throw navigator.onLine ? e : new OfflineError('オフラインです');
+  }
+  if (r.type === 'opaqueredirect' || r.status === 0) throw new AuthExpiredError('ログインの有効期限が切れました');
   const data = (await r.json().catch(() => ({}))) as T & { error?: string; message?: string };
+  if ((r.status === 401 || r.status === 403) && data.error !== 'csrf') throw new AuthExpiredError('ログインの有効期限が切れました');
   if (!r.ok) throw new Error(data.message ?? data.error ?? `HTTP ${r.status}`);
   return data;
 }
+
+// ---------------------------------------------------------------- PWA: banner, badge, last visit
+const bannerEl = document.getElementById('banner') as HTMLElement | null;
+function banner(msg: string | null, action?: { label: string; run: () => void }, warn = false) {
+  if (!bannerEl) return;
+  if (!msg) { bannerEl.hidden = true; bannerEl.replaceChildren(); return; }
+  bannerEl.className = `banner${warn ? ' warn' : ''}`;
+  bannerEl.replaceChildren(h('span', {}, msg), action ? h('button', { type: 'button', class: 'primary', onclick: action.run }, action.label) : '');
+  bannerEl.hidden = false;
+}
+const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+/** app icon badge = approvals waiting for the owner (supported on installed PWAs, incl. iOS 16.4+) */
+function setBadge(n: number) {
+  if (n > 0) nav.setAppBadge?.(n).catch(() => {});
+  else nav.clearAppBadge?.().catch(() => {});
+}
+const VISIT_KEY = 'atlas.lastVisit';
+/** previous visit time, read once per page load (so the "new since" figure is stable while browsing) */
+const previousVisit = (() => {
+  const v = localStorage.getItem(VISIT_KEY);
+  return v && /^\d{4}-\d{2}-\d{2}T/.test(v) ? v : null;
+})();
+localStorage.setItem(VISIT_KEY, new Date().toISOString());
 
 // ---------------------------------------------------------------- labels
 const TYPE_JA: Record<string, string> = { website: 'Webサイト', business: '事業事例', repository: 'リポジトリ', domain: 'ドメイン', dataset: 'データ/API', acquisition: '取得・譲渡候補' };
@@ -168,14 +203,47 @@ async function listPage(cfg: ListCfg) {
 }
 
 // ---------------------------------------------------------------- pages
+const fmtTime = (v: unknown) => {
+  if (typeof v !== 'string' || !v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+const ago = (v: unknown) => {
+  if (typeof v !== 'string') return '';
+  const h = Math.round((Date.now() - Date.parse(v)) / 3600_000);
+  return Number.isFinite(h) ? (h < 1 ? '（1時間以内）' : h < 48 ? `（${h}時間前）` : `（${Math.round(h / 24)}日前）`) : '';
+};
+
+interface AutomationStatus { schedule: { label: string; nextRunAt: string }; lastRunAt: string | null; stale: boolean; staleHours: number; latestEvaluationAt: string | null; latestReport: Row | null; killSwitch: string; sources: Row[]; deepDives: Row[]; dispatch: { configured: boolean; repo: string; workflow: string; lastDispatchedAt: string | null; cooldownUntil: string | null } }
+
+function automationCard(a: AutomationStatus) {
+  const queued = a.deepDives.filter((d) => d.status === 'queued').length;
+  const failing = a.sources.filter((x) => x.status === 'failed').length;
+  return link('/automation', h('div', { class: 'card' },
+    h('dl', { class: 'kv' },
+      h('dt', {}, '最終実行'), h('dd', {}, a.lastRunAt ? `${fmtTime(a.lastRunAt)} ${ago(a.lastRunAt)}` : '記録なし', a.stale ? h('span', { class: 'chip bad' }, ` ${a.staleHours}時間以上未実行`) : ''),
+      h('dt', {}, '次回予定'), h('dd', {}, a.killSwitch === 'on' ? '停止スイッチ有効（実行されても即停止）' : `${fmtTime(a.schedule.nextRunAt)}（${a.schedule.label}）`),
+      h('dt', {}, '優先再調査'), h('dd', {}, queued ? `${queued}件 待機中` : '待機なし'),
+      h('dt', {}, '取得元'), h('dd', {}, failing ? h('span', { class: 'chip warn' }, `${failing}件 失敗`) : h('span', { class: 'chip good' }, '直近は失敗なし'))),
+  ));
+}
+
 async function dashboard() {
-  const s = await api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[] }>('/api/summary');
+  const [s, auto] = await Promise.all([
+    api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[]; newSince: { since: string; total: number; notable: number } | null }>(`/api/summary${previousVisit ? `?since=${encodeURIComponent(previousVisit)}` : ''}`),
+    api<AutomationStatus>('/api/automation').catch(() => null),
+  ]);
+  setBadge(s.pendingApprovals);
   const count = (t: string) => Number(s.counts.find((c) => c.asset_type === t)?.n ?? 0);
   const band = (b: string) => Number(s.bands.find((c) => c.band === b)?.n ?? 0);
   render(
     h('h1', {}, '全体状況'),
     h('p', { class: 'lead' }, 'スコアは優先順位付けの補助であり、成功確率ではありません。証拠信頼度とハードゲートを必ず併せて確認してください。'),
     s.killSwitch === 'on' ? h('div', { class: 'notice', role: 'alert' }, '停止スイッチが有効です。自動収集は停止しています（設定から解除）。') : null,
+    s.newSince ? h('div', { class: 'card' }, h('p', { style: 'margin:0' }, `前回の表示（${fmtTime(s.newSince.since)}）以降の新規発見: `, h('b', {}, `${s.newSince.total}件`), '（うち経過観察以上 ', h('b', {}, `${s.newSince.notable}件`), '） ',
+      s.newSince.total ? link(`/new?since=${encodeURIComponent(s.newSince.since)}`, '一覧を見る') : '')) : null,
+    auto ? h('h2', {}, '自動化') : null,
+    auto ? automationCard(auto) : null,
     h('div', { class: 'grid' },
       ...[['repository', 'リポジトリ', '/repositories'], ['website', 'Webサイト', '/websites'], ['dataset', 'データ/API', '/datasets'], ['acquisition', '取得・譲渡候補', '/acquisitions'], ['domain', 'ドメイン', '/domains'], ['business', '事業事例', '/businesses']].map(([t, l, href]) => link(href!, h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(count(t!))), h('div', { class: 'l' }, l)))),
       link('/approvals', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(s.pendingApprovals)), h('div', { class: 'l' }, '承認待ち'))),
@@ -210,7 +278,54 @@ const ROUTES: Record<string, () => Promise<void>> = {
   '/settings': settingsPage,
   '/compare': comparePage,
   '/menu': menuPage,
+  '/automation': automationPage,
+  '/candidates': () => listPage({ title: '検討候補以上', lead: '評価区分が「検討候補」以上の資産。スコアは成功確率ではありません。ゲートと証拠信頼度を併せて確認してください。', preset: { band: 'top,focus,candidate' } }),
+  '/new': () => {
+    const since = new URLSearchParams(location.search).get('since') ?? '';
+    return listPage({ title: '新規発見', lead: `${fmtTime(since)} 以降に初めて見つかった資産（新着順）。`, preset: { since, sort: 'recent' } });
+  },
 };
+
+async function automationPage() {
+  const a = await api<AutomationStatus>('/api/automation');
+  const runsEl = h('div', { class: 'card small muted' }, '実行履歴を取得中…');
+  const runBtn = a.dispatch.configured
+    ? h('button', { type: 'button', class: 'primary', disabled: !!a.dispatch.cooldownUntil || a.killSwitch === 'on', onclick: async () => {
+      if (!confirm('日次パイプラインを今すぐ実行しますか？（GitHub Actions の atlas-daily を起動。外部への連絡・購入などは行いません）')) return;
+      try { await api('/api/automation/run', {}); toast('実行を依頼しました。数分後に履歴に表示されます'); automationPage(); } catch (e) { toast(String(e instanceof Error ? e.message : e)); }
+    } }, '今すぐ実行')
+    : null;
+  render(
+    h('h1', {}, '自動化の状況'),
+    h('p', { class: 'lead' }, '日次パイプライン（収集→検証→評価→レポート→ダッシュボード同期）の実行状況です。外部への連絡・購入・投稿などは自動化の対象外で、すべて承認ゲートを通ります。'),
+    a.stale ? h('div', { class: 'notice', role: 'alert' }, `最終実行から${a.staleHours}時間以上経過しています。GitHub Actions の実行状況を確認してください。`) : null,
+    a.killSwitch === 'on' ? h('div', { class: 'notice', role: 'alert' }, '停止スイッチが有効です。実行されても開始時に停止します。') : null,
+    h('section', { class: 'card' }, h('dl', { class: 'kv' },
+      h('dt', {}, 'スケジュール'), h('dd', {}, a.schedule.label),
+      h('dt', {}, '次回予定'), h('dd', {}, fmtTime(a.schedule.nextRunAt)),
+      h('dt', {}, '最終実行'), h('dd', {}, `${fmtTime(a.lastRunAt)} ${ago(a.lastRunAt)}`),
+      h('dt', {}, '最終評価'), h('dd', {}, fmtTime(a.latestEvaluationAt)),
+      h('dt', {}, '最新レポート'), h('dd', {}, a.latestReport ? link('/reports', `${str(a.latestReport.period)}（${fmtTime(a.latestReport.created_at)}）`) : '—')),
+      h('div', { class: 'actions', style: 'margin-top:10px' }, runBtn ?? h('p', { class: 'small muted', style: 'margin:0' }, '「今すぐ実行」は未設定です（Workerシークレット GITHUB_DISPATCH_TOKEN を設定すると使えます。docs/OPERATIONS.md 参照）。'),
+        a.dispatch.cooldownUntil ? h('span', { class: 'small muted' }, `次の手動実行は ${fmtTime(a.dispatch.cooldownUntil)} 以降`) : null)),
+    h('h2', {}, '直近のワークフロー実行'), runsEl,
+    h('h2', {}, '取得元ごとの最新状況'),
+    h('div', { class: 'card table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['取得元', '開始', '状態', '取得', '新規', 'エラー'].map((x) => h('th', { scope: 'col' }, x)))),
+      h('tbody', {}, a.sources.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, fmtTime(r.started_at)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new)), h('td', { class: 'small' }, str(r.error).slice(0, 160))))))),
+    h('h2', {}, '優先再調査キュー'),
+    h('p', { class: 'small muted' }, '資産ページの「優先再調査」で登録。次回の日次実行で最優先に再取得（GitHub / Wayback / RDAP）して再評価します。'),
+    a.deepDives.length ? h('ul', { class: 'list' }, a.deepDives.map((d) => h('li', { class: 'card small' },
+      h('span', { class: `chip ${d.status === 'ok' ? 'good' : d.status === 'failed' ? 'bad' : 'warn'}` }, DD_JA[String(d.status)] ?? str(d.status)), ' ',
+      d.asset_id ? link(`/asset/${String(d.asset_id)}`, str(d.name ?? d.asset_id)) : '—',
+      h('div', { class: 'muted' }, `依頼 ${fmtTime(d.requested_at)}${d.finished_at ? ` ・ 終了 ${fmtTime(d.finished_at)}` : ''}${d.result || d.error ? ` ・ ${str(d.result ?? d.error)}` : ''}`)))) : h('p', { class: 'card small muted' }, '登録はありません。'),
+  );
+  api<{ items: Row[]; error?: string }>('/api/automation/runs').then((d) => {
+    const RUN_JA: Record<string, string> = { success: '成功', failure: '失敗', cancelled: '取消', skipped: 'スキップ', in_progress: '実行中', queued: '待機中' };
+    runsEl.className = 'card';
+    runsEl.replaceChildren(d.items.length ? h('ul', { class: 'small', style: 'margin:0;padding-left:18px' }, d.items.map((w) => h('li', {}, `${fmtTime(w.created_at)} ・ ${w.event === 'schedule' ? '定時' : w.event === 'workflow_dispatch' ? '手動' : str(w.event)} ・ `,
+      h('span', { class: `chip ${w.conclusion === 'success' ? 'good' : w.conclusion === 'failure' ? 'bad' : 'warn'}` }, RUN_JA[String(w.conclusion ?? w.status)] ?? str(w.conclusion ?? w.status)), ' ', ext(w.html_url, 'GitHubで開く')))) : h('span', { class: 'small muted' }, d.error ? `取得できませんでした（${d.error}）` : '履歴なし'));
+  }).catch(() => { runsEl.textContent = '取得できませんでした'; });
+}
 
 async function businessesPage() {
   const v = await api<Row[]>('/api/ventures');
@@ -337,14 +452,22 @@ async function comparePage() {
 }
 
 function menuPage() {
-  const items: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/radar', '世界の注目事業', '技術スカウト'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/acquisitions', '買収・譲渡候補', 'DIGITAL TREASURE'], ['/domains', 'ドメイン', '中古・期限切れ'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS再生', 'OSS REBIRTH'], ['/datasets', 'オープンデータ', 'DATA DISCOVERY'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/evolution', '改善提案', 'BUSINESS EVOLUTION'], ['/reports', 'レポート', '日次・週次・月次'], ['/approvals', '承認待ち', '承認ゲート'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ'], ['/compare', '候補比較', '最大4件']];
+  const items: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/radar', '世界の注目事業', '技術スカウト'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/acquisitions', '買収・譲渡候補', 'DIGITAL TREASURE'], ['/domains', 'ドメイン', '中古・期限切れ'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS再生', 'OSS REBIRTH'], ['/datasets', 'オープンデータ', 'DATA DISCOVERY'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/evolution', '改善提案', 'BUSINESS EVOLUTION'], ['/reports', 'レポート', '日次・週次・月次'], ['/candidates', '検討候補以上', 'CANDIDATES'], ['/automation', '自動化の状況', '日次実行・再調査'], ['/approvals', '承認待ち', '承認ゲート'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ'], ['/compare', '候補比較', '最大4件']];
   render(h('h1', {}, 'メニュー'), h('nav', { class: 'menu-grid', 'aria-label': '全ページ' }, items.map(([href, l, s]) => link(href, l, h('small', {}, s)))));
   return Promise.resolve();
 }
 
 // ---------------------------------------------------------------- passport
+const DD_JA: Record<string, string> = { queued: '待機中（次回の日次実行）', ok: '完了', failed: '未完了で終了', running: '実行中' };
+function deepDiveStatus(list: Row[]) {
+  const d = list[0];
+  if (!d) return null;
+  return h('p', { class: 'small', role: 'status' }, h('span', { class: `chip ${d.status === 'ok' ? 'good' : d.status === 'failed' ? 'bad' : 'warn'}` }, `優先再調査: ${DD_JA[String(d.status)] ?? str(d.status)}`), ' ',
+    h('span', { class: 'muted' }, `依頼 ${str(d.requested_at).slice(0, 16).replace('T', ' ')}${d.finished_at ? ` ・ 終了 ${str(d.finished_at).slice(0, 16).replace('T', ' ')}` : ''}`), d.result || d.error ? h('span', {}, ` ・ ${str(d.result ?? d.error)}`) : null);
+}
+
 async function passportPage(id: string) {
-  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number }>(`/api/assets/${encodeURIComponent(id)}`);
+  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[] }>(`/api/assets/${encodeURIComponent(id)}`);
   const a = p.asset;
   const e = p.evaluations[0];
   const bd = e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ label: string; points: number | null; max: number; reason: string; basis: string }>; measuredScore: number; unmeasuredWeight: number }) : null;
@@ -368,9 +491,10 @@ async function passportPage(id: string) {
     h('p', { class: 'lead' }, TYPE_JA[String(a.asset_type)] ?? '', ' ・ ', ext(a.url), a.owner ? ` ・ 所有者/運営: ${a.owner}` : ''),
     h('div', { class: 'item card' }, h('div', {}, h('div', { class: 'chips' }, e ? [h('span', { class: `chip ${ecClass(e.evidence_confidence)}` }, EC_JA[String(e.evidence_confidence)] ?? ''), h('span', { class: `chip ${gateClass(e.gate_status)}` }, GATE_JA[String(e.gate_status)] ?? ''), h('span', { class: 'chip' }, `状態: ${str(a.current_state)}`), h('span', { class: 'chip' }, `進行: ${str(a.status)}`), h('span', { class: 'chip' }, `承認: ${str(a.approval_state)}`)] : h('span', { class: 'chip' }, '未評価')), a.summary ? h('p', { class: 'small' }, String(a.summary)) : null, h('p', { class: 'small muted' }, `初回発見 ${str(a.first_seen_at).slice(0, 10)} ・ 最終確認 ${str(a.last_checked_at).slice(0, 10)} ・ 原本スナップショット ${p.snapshots}件`)), e ? scoreBox({ ...e, measured: bd?.measuredScore }) : null),
     h('div', { class: 'actions', style: 'margin:12px 0' },
-      act(a.favorite ? 'unfavorite' : 'favorite', a.favorite ? '保存を解除' : '保存'), act('deep_dive', '深掘り調査'), act('shortlist', '候補に追加'), act('hold', '保留'), act('reject', '却下'),
+      act(a.favorite ? 'unfavorite' : 'favorite', a.favorite ? '保存を解除' : '保存'), act('deep_dive', '優先再調査'), act('shortlist', '候補に追加'), act('hold', '保留'), act('reject', '却下'),
       act('gen_existing_use', '既存事業への活用案'), act('gen_venture_plan', '新規事業計画'), act('gen_acquisition_plan', '取得計画'), act('gen_claude_prompt', 'Claude Code向けプロンプト'),
       h('button', { type: 'button', onclick: () => { toggleCompare(String(a.id), !getCompare().includes(String(a.id))); toast('比較リストを更新しました'); } }, '比較に追加/解除')),
+    deepDiveStatus(p.deepDives ?? []),
     out,
     bd ? h('section', {}, h('h2', {}, `評価内訳（${str(e?.rubric)}・実測 ${bd.measuredScore}点・未確認配点 ${bd.unmeasuredWeight}点）`), h('p', { class: 'small muted' }, 'スコアは成功確率ではありません。「推定」は代理指標・ルールに基づく値です。'),
       h('div', { class: 'card' }, bd.criteria.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label, ' ', h('span', { class: 'chip' }, c.basis === 'measured' ? '実測' : c.basis === 'heuristic' ? '推定' : '未確認')), h('b', {}, c.points == null ? '未確認' : `${c.points}/${c.max}`), h('div', { class: `bar ${c.points == null ? 'null' : ''}`, role: 'img', 'aria-label': `${c.label} ${c.points ?? 0}/${c.max}` }, h('i', { style: `width:${Math.round(((c.points ?? 0) / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason))))) : null,
@@ -400,7 +524,9 @@ async function route() {
     const title = main.querySelector('h1')?.textContent;
     document.title = title ? `${title} | ATLAS` : 'WEB OPPORTUNITY ATLAS';
   } catch (e) {
-    render(h('h1', {}, '読み込みに失敗しました'), h('p', { class: 'notice', role: 'alert' }, String(e instanceof Error ? e.message : e)), h('button', { type: 'button', onclick: route }, '再試行'));
+    if (e instanceof AuthExpiredError) render(h('h1', {}, 'ログインが必要です'), h('p', { class: 'lead' }, 'Cloudflare Access のログイン有効期限が切れました。再読み込みするとログイン画面が開きます。'), h('button', { type: 'button', class: 'primary', onclick: () => location.reload() }, '再ログイン'));
+    else if (e instanceof OfflineError) render(h('h1', {}, 'オフラインです'), h('p', { class: 'lead' }, 'データは端末に保存していないため、接続が戻ってから表示します。'), h('button', { type: 'button', onclick: route }, '再試行'));
+    else render(h('h1', {}, '読み込みに失敗しました'), h('p', { class: 'notice', role: 'alert' }, String(e instanceof Error ? e.message : e)), h('button', { type: 'button', onclick: route }, '再試行'));
   }
   renderCompareBar();
 }
@@ -425,5 +551,30 @@ document.getElementById('theme')?.addEventListener('click', () => {
   applyTheme(next);
 });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+// offline / back online
+window.addEventListener('offline', () => banner('オフラインです。接続が戻ると最新データを表示します。', undefined, true));
+window.addEventListener('online', () => { banner(null); route(); });
+// re-fetch when the installed app returns to the foreground after a while (iOS keeps standalone apps suspended)
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 10 * 60_000 && !main.querySelector('input:focus, textarea:focus')) route();
+});
+
+// service worker: a new deploy installs a waiting worker -> offer to update instead of reloading mid-task
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  // reload only after the owner pressed "更新" (the first install also fires controllerchange via clients.claim())
+  let updateRequested = false;
+  const offerUpdate = (w: ServiceWorker) => banner('新しいバージョンがあります。', { label: '更新', run: () => { updateRequested = true; w.postMessage('skip-waiting'); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updateRequested) { updateRequested = false; location.reload(); } });
+  navigator.serviceWorker.register('/sw.js').then((reg) => {
+    if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(w); });
+    });
+    // check for a new deploy when the app comes back to the foreground
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 route();

@@ -3,6 +3,7 @@
 //  - RDAP (rdap.org bootstrap): registration / expiry / registrar / status of the registrable domain
 // Results are stored as EXISTENCE evidence (high confidence, measured). They prove that a site existed and when;
 // they say nothing about revenue or traffic, so they feed the existence gate, not the business-evidence confidence.
+import { pendingDeepDives } from './deep-dive.ts';
 import type { Db } from '../db/db.ts';
 import { addEvidence, addSnapshot, finishSourceRun, startSourceRun, upsertRow } from '../db/store.ts';
 import { HttpClient, HttpError } from '../collectors/http.ts';
@@ -59,16 +60,19 @@ export async function verifyWeb(
   // Each check is due on its own: a target whose Wayback lookup succeeded but whose RDAP lookup failed is retried
   // for RDAP only on the next run. Never-checked first, then stalest. Marketplace listing pages are skipped.
   const isDue = (t: string | null) => !t || now.getTime() - Date.parse(t) >= refresh;
+  // dashboard deep-dive requests are re-checked now regardless of the refresh window, ahead of everything else
+  const priority = new Set((await pendingDeepDives(db, ['website', 'acquisition', 'domain'])).map((d) => d.assetId));
   const cands: Array<VerifyTarget & { needWb: boolean; needRd: boolean; age: number }> = [];
   for (const r of rows) {
     if (r.kind === 'listing') continue;
     const t = targetFor(r.id, r.asset_type, r.url);
     if (!t) continue;
-    const needWb = isDue(r.wb);
-    const needRd = !!t.domain && isDue(r.rd);
+    const forced = priority.has(r.id);
+    const needWb = forced || isDue(r.wb);
+    const needRd = !!t.domain && (forced || isDue(r.rd));
     if (!needWb && !needRd) continue;
     const last = [needWb ? r.wb : null, needRd ? r.rd : null];
-    cands.push({ ...t, needWb, needRd, age: last.some((x) => !x) ? -1 : Math.min(...last.map((x) => Date.parse(x!))) });
+    cands.push({ ...t, needWb, needRd, age: forced ? -2 : last.some((x) => !x) ? -1 : Math.min(...last.map((x) => Date.parse(x!))) });
   }
   cands.sort((a, b) => a.age - b.age);
   const targets = cands.slice(0, opts.limit ?? 120);

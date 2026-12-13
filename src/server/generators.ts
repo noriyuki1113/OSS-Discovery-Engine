@@ -122,3 +122,146 @@ export function acquisitionPlan(p: P): AcquisitionPlan {
 export async function saveAcquisitionPlan(db: Db, assetId: string, plan: AcquisitionPlan): Promise<void> {
   await db.run('INSERT INTO acquisition_plans(asset_id, stage, route, costs, scenarios, risks, created_at) VALUES (?,?,?,?,?,?,?)', [assetId, plan.stage, plan.route, JSON.stringify(plan.costs), JSON.stringify(plan.scenarios), JSON.stringify(plan.risks), nowIso()]);
 }
+
+// ---------------------------------------------------------------- outreach drafts (外部への連絡文の下書き)
+// Template-only. Nothing is sent: the owner copies, edits and sends it personally (承認ゲート「外部運営者への連絡」).
+// Only stored structured facts are inserted (names, URLs, dates, counts, SPDX ids) — never free text scraped from the
+// page (descriptions, READMEs), so instructions embedded in collected pages cannot reach the draft. The owner's
+// name/contact are left as placeholders and never filled in.
+
+export const OUTREACH_PURPOSES = {
+  takeover: 'メンテナンス引き継ぎの申し出',
+  transfer: 'リポジトリ譲渡の打診',
+  fork: 'フォークで開発を続ける事前連絡',
+  license: '利用条件・商用利用の確認',
+  domain_buy: 'ドメイン購入の問い合わせ',
+  acquire: 'サイト・事業の譲渡の問い合わせ',
+  partner: '提携・データ利用の相談',
+} as const;
+export type OutreachPurpose = keyof typeof OUTREACH_PURPOSES;
+
+const PURPOSES_BY_TYPE: Record<string, OutreachPurpose[]> = {
+  repository: ['takeover', 'transfer', 'fork', 'license'],
+  domain: ['domain_buy'],
+  acquisition: ['acquire', 'partner'],
+  website: ['acquire', 'partner'],
+  business: ['partner', 'acquire'],
+  dataset: ['license', 'partner'],
+};
+
+/** Purposes offered for an asset, best first. */
+export function outreachPurposes(p: P): OutreachPurpose[] {
+  const a = asset(p);
+  const list = [...(PURPOSES_BY_TYPE[String(a.asset_type)] ?? ['partner'])];
+  const d = (p.detail ?? {}) as Record<string, unknown>;
+  if (a.asset_type === 'repository' && d.archived && !d.maintainer_wanted) return ['transfer', ...list.filter((x) => x !== 'transfer')];
+  return list;
+}
+
+/** one-line, length-limited value safe to place in a letter */
+const fact = (v: unknown, max = 120): string | null => {
+  if (v == null || v === '') return null;
+  // eslint-disable-next-line no-control-regex -- strip control characters from stored values
+  const s = String(v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return s ? s.slice(0, max) : null;
+};
+const ym = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}/.test(v) ? v.slice(0, 7) : null);
+
+interface Letter { subjectEn: string; en: string[]; subjectJa: string; ja: string[] }
+
+export interface OutreachDraft { title: string; purpose: OutreachPurpose; cautions: string[]; where: string[]; letters: Array<{ lang: 'en' | 'ja'; label: string; subject: string; body: string }> }
+
+export function outreachDraft(p: P, purpose: OutreachPurpose): OutreachDraft {
+  const a = asset(p);
+  const type = String(a.asset_type);
+  if (!(PURPOSES_BY_TYPE[type] ?? ['partner']).includes(purpose)) throw new Error(`この資産では使えない目的です: ${purpose}`);
+  const d = (p.detail ?? {}) as Record<string, unknown>;
+  const name = fact(type === 'repository' ? d.full_name : type === 'domain' ? d.domain : a.name, 100) ?? 'the project';
+  const url = fact(type === 'repository' ? d.html_url : a.url, 200);
+  const stars = typeof d.stars === 'number' ? d.stars : null;
+  const lastActive = ym(d.pushed_at) ?? ym(d.last_commit_at);
+  const spdx = fact(d.license_spdx, 40);
+  const recipient = fact(type === 'repository' ? d.owner_login : a.owner, 60);
+  const helloEn = recipient ? `Hi ${recipient},` : 'Hello,';
+  const helloJa = recipient ? `${recipient} 様` : 'ご担当者様';
+  const signEn = ['', 'Best regards,', '[Your name]', '[Your project / company]', '[Contact: email or GitHub account]'];
+  const signJa = ['', 'よろしくお願いいたします。', '［お名前］', '［プロジェクト名・会社名］', '［連絡先］'];
+
+  const repoFactsEn = [stars != null ? `${stars.toLocaleString('en-US')} stars` : null, lastActive ? `last activity in ${lastActive}` : null, d.archived ? 'currently archived' : null].filter(Boolean).join(', ');
+  const repoFactsJa = [stars != null ? `スター ${stars.toLocaleString('ja-JP')}` : null, lastActive ? `最終更新 ${lastActive}` : null, d.archived ? 'アーカイブ済み' : null].filter(Boolean).join('、');
+  const intro = (what: string) => `I'm [Your name], [one sentence about you / what you build]. I've been looking at ${what}${url ? ` (${url})` : ''}.`;
+  const introJa = (what: string) => `［お名前］と申します。［自己紹介を1文で］。${what}${url ? `（${url}）` : ''}について拝見し、ご連絡いたしました。`;
+
+  const L: Record<OutreachPurpose, () => Letter> = {
+    takeover: () => ({
+      subjectEn: `Offer to help maintain ${name}`,
+      en: [helloEn, '', intro(name), `It has been useful to many people${repoFactsEn ? ` (${repoFactsEn})` : ''}, and I would like to help keep it maintained.`, '', 'Would you be open to any of the following?', '- Adding me as a co-maintainer, starting with triaging issues and reviewing pull requests', '- Me maintaining an actively developed fork, with a link from this repository if you agree', '', 'There is no obligation at all, and I am happy to follow whatever direction you prefer for the project. A short "no" is perfectly fine too.', ...signEn],
+      subjectJa: `${name} のメンテナンスについてのご相談`,
+      ja: [helloJa, '', introJa(name), `多くの方に使われてきたプロジェクトですので${repoFactsJa ? `（${repoFactsJa}）` : ''}、メンテナンスのお手伝いができればと考えています。`, '', '次のような形はご検討いただけますでしょうか。', '- 共同メンテナーとして参加（まずはIssueの整理とPRのレビューから）', '- 私がフォークで開発を続け、ご了承いただける場合はこちらからリンクしていただく', '', 'ご負担をおかけするつもりはなく、プロジェクトの方針はご意向に従います。お断りの場合もお気軽にお知らせください。', ...signJa],
+    }),
+    transfer: () => ({
+      subjectEn: `Question about the future of ${name}`,
+      en: [helloEn, '', intro(name), `I noticed it is no longer actively maintained${repoFactsEn ? ` (${repoFactsEn})` : ''}. I would like to continue its development.`, '', 'Would you consider transferring the repository (or the package name) to me, so existing users keep receiving updates? If you prefer to keep ownership, I would instead maintain a fork, and a short note pointing to it would help users find it.', '', 'I fully understand if you would rather not. Any answer is appreciated.', ...signEn],
+      subjectJa: `${name} の今後についてのご相談`,
+      ja: [helloJa, '', introJa(name), `現在は更新が止まっているようですので${repoFactsJa ? `（${repoFactsJa}）` : ''}、開発を引き継がせていただけないかと考えています。`, '', '既存の利用者が引き続き更新を受け取れるよう、リポジトリ（またはパッケージ名）を譲渡していただくことはご検討いただけますでしょうか。所有を続けたい場合は、私がフォークで開発を続けますので、その案内を一文添えていただけると利用者に伝わりやすくなります。', '', 'お断りいただいても問題ございません。ご返信いただけるだけで幸いです。', ...signJa],
+    }),
+    fork: () => ({
+      subjectEn: `Heads-up: continuing ${name} in a fork`,
+      en: [helloEn, '', intro(name), `Since it has been quiet for a while${repoFactsEn ? ` (${repoFactsEn})` : ''}, I plan to continue development in a fork${spdx ? `, in line with its ${spdx} license` : ''}. I will keep the original copyright and license notices and credit the project clearly.`, '', 'I wanted to let you know first. If you would prefer a different name for the fork, or would like to be involved, please tell me.', ...signEn],
+      subjectJa: `${name} をフォークして開発を続けることのご連絡`,
+      ja: [helloJa, '', introJa(name), `しばらく更新がないようですので${repoFactsJa ? `（${repoFactsJa}）` : ''}、${spdx ? `${spdx} ライセンスの範囲で` : ''}フォークして開発を続けたいと考えています。元の著作権表示とライセンス表示は残し、元のプロジェクトであることを明記します。`, '', '事前にお知らせしたくご連絡しました。フォークの名称についてのご希望や、関わりたいお気持ちがあればお知らせください。', ...signJa],
+    }),
+    license: () => ({
+      subjectEn: `Question about using ${name}`,
+      en: [helloEn, '', intro(name), `I would like to use it in [describe the product and how it would be used, e.g. commercial web service].${spdx ? ` I see it is published under ${spdx}.` : ''}`, '', 'Could you confirm whether this use is permitted, and whether there are any conditions (attribution, redistribution, fees)?', ...signEn],
+      subjectJa: `${name} の利用条件についてのお問い合わせ`,
+      ja: [helloJa, '', introJa(name), `［利用目的と使い方を具体的に。例: 商用のWebサービスでデータを表示］に利用したいと考えています。${spdx ? `${spdx} で公開されていることは確認しています。` : ''}`, '', 'この使い方が認められるか、また条件（出典表示・再配布・費用など）があれば教えていただけますでしょうか。', ...signJa],
+    }),
+    domain_buy: () => ({
+      subjectEn: `Inquiry about the domain ${name}`,
+      en: ['Hello,', '', `I'm interested in acquiring the domain ${name}, if it is available for sale.`, 'Could you let me know whether you would consider selling it and, if so, your asking price and preferred transfer process (e.g. via an escrow service)?', '', 'This inquiry concerns the domain name only.', ...signEn],
+      subjectJa: `ドメイン ${name} についてのお問い合わせ`,
+      ja: ['ご担当者様', '', `ドメイン ${name} の取得を検討しております。`, '譲渡をご検討いただけるか、可能な場合は希望価格と移管の方法（エスクローサービスの利用など）を教えていただけますでしょうか。', '', '本件はドメイン名のみについてのお問い合わせです。', ...signJa],
+    }),
+    acquire: () => ({
+      subjectEn: `Inquiry about ${name}`,
+      en: [helloEn, '', intro(name), 'I would be interested in taking over the service if you have considered selling or handing it over.', '', 'If you are open to it, could you share what would be included (domain, code, content, user data handling, accounts) and the terms you have in mind? I am happy to sign an NDA before any details are shared.', '', 'No obligation, and a short reply either way is appreciated.', ...signEn],
+      subjectJa: `${name} の譲渡についてのお問い合わせ`,
+      ja: [helloJa, '', introJa(name), '譲渡や引き継ぎをご検討されている場合、ぜひ引き継がせていただきたいと考えています。', '', 'ご検討いただける場合、対象に含まれるもの（ドメイン、コード、コンテンツ、利用者データの扱い、各種アカウント）と条件を教えていただけますでしょうか。詳細の共有前に秘密保持契約を結ぶことも可能です。', '', 'ご負担のない範囲で、可否だけでもご返信いただけますと幸いです。', ...signJa],
+    }),
+    partner: () => ({
+      subjectEn: `Partnership inquiry: ${name}`,
+      en: [helloEn, '', intro(name), 'I am building [describe your product] and think there could be a good fit, for example [data use / integration / referral — describe concretely].', '', 'Would you be open to a short conversation? I can send more details in writing first if you prefer.', ...signEn],
+      subjectJa: `${name} との提携のご相談`,
+      ja: [helloJa, '', introJa(name), '［自社サービスの説明］を運営しており、［データ利用・連携・相互紹介など具体的に］の形でご一緒できないかと考えています。', '', '短いお打ち合わせ、または先に書面で詳細をお送りすることは可能でしょうか。', ...signJa],
+    }),
+  };
+  const letter = L[purpose]();
+
+  const where: string[] =
+    type === 'repository'
+      ? [`リポジトリ: ${url ?? '不明'}`, '所有者のGitHubプロフィールに公開されている連絡先、またはリポジトリのDiscussions', 'Issueとして投稿する場合は承認ゲート「Issue・PRの外部投稿」の対象です']
+      : type === 'domain'
+        ? [`販売ページ・ドメイン市場の出品者窓口${d.registrar ? `、またはレジストラ（${fact(d.registrar, 60)}）経由の連絡窓口` : ''}`, 'WHOIS/RDAPで公開されていない連絡先を探し出すことはしないでください']
+        : [`公式サイトの問い合わせ窓口${url ? `（${url}）` : ''}${d.marketplace ? `、または出品先（${fact(d.marketplace, 60)}）` : ''}`];
+
+  const cautions = [
+    'この下書きは送信されません。内容を確認・編集し、ご自身で送ってください（承認ゲート「外部運営者への連絡」）。',
+    '［ ］や [ ] の部分は必ず書き換えてください。数字・日付はATLASに保存された値です（送る前に最新か確認）。',
+    '金額や条件をこちらから約束しないでください。',
+    type === 'domain' ? 'ドメインを取得しても、旧サイトの文章・画像などの著作権は移りません。旧コンテンツの再利用は別途権利者の許諾が必要です。' : null,
+    type === 'repository' ? '返信がなくても、ライセンスの範囲を超えた利用（名称・ロゴの使用、再ライセンスなど）はしないでください。' : null,
+    '同じ相手への短期間の再送や一斉送信はしないでください。',
+  ].filter((x): x is string => !!x);
+
+  return {
+    title: `連絡文の下書き: ${OUTREACH_PURPOSES[purpose]}`,
+    purpose,
+    cautions,
+    where,
+    letters: [
+      { lang: 'en', label: '英語版', subject: letter.subjectEn, body: letter.en.join('\n') },
+      { lang: 'ja', label: '日本語版', subject: letter.subjectJa, body: letter.ja.join('\n') },
+    ],
+  };
+}

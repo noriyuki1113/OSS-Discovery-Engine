@@ -605,8 +605,29 @@ function detailValue(k: string, v: unknown): Child {
   return sv;
 }
 
+/** 連絡文の下書き: template only, never sent. */
+function outreachForm(id: string, purposes: Array<[string, string]>, out: HTMLElement) {
+  const sel = h('select', { id: 'outreach-purpose' }, purposes.map(([k, label]) => h('option', { value: k }, label))) as HTMLSelectElement;
+  const make = async () => {
+    try {
+      const r = await api<{ output: { title: string; cautions: string[]; where: string[]; letters: Array<{ lang: string; label: string; subject: string; body: string }> } }>(`/api/assets/${id}/action`, { action: 'gen_outreach', purpose: sel.value });
+      const d = r.output;
+      out.replaceChildren(
+        h('h3', { class: 'outreach-title' }, d.title),
+        h('div', { class: 'notice' }, h('b', {}, '送る前に'), h('ul', { class: 'small' }, d.cautions.map((c) => h('li', {}, c)))),
+        h('div', { class: 'card small' }, h('b', {}, '送り先の候補'), h('ul', {}, d.where.map((w) => h('li', {}, w)))),
+        ...d.letters.map((l) => h('section', { class: 'letter', lang: l.lang }, h('h4', {}, l.label), h('p', { class: 'small muted' }, '件名'), copyable(l.subject), h('p', { class: 'small muted' }, '本文'), copyable(l.body))),
+      );
+      out.querySelector('.outreach-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) { toast(String(err)); }
+  };
+  return h('details', { class: 'card outreach' }, h('summary', {}, '連絡文の下書きを作る'),
+    h('p', { class: 'small muted' }, '保存済みの事実（名前・URL・日付・スター数・ライセンス）だけを使ったテンプレートです。収集したページの文章は使いません。'),
+    h('div', { class: 'actions' }, h('label', { for: 'outreach-purpose', class: 'small' }, '目的'), sel, h('button', { type: 'button', onclick: make }, '下書きを作成')));
+}
+
 async function passportPage(id: string) {
-  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[] }>(`/api/assets/${encodeURIComponent(id)}`);
+  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[]; outreach?: Array<[string, string]> }>(`/api/assets/${encodeURIComponent(id)}`);
   const a = p.asset;
   const e = p.evaluations[0];
   const bd = e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ label: string; points: number | null; max: number; reason: string; basis: string }>; measuredScore: number; unmeasuredWeight: number; revival?: { score: number | null; excluded: string | null; parts: Array<{ label: string; max: number; points: number; reason: string }>; notes: string[] } }) : null;
@@ -635,6 +656,7 @@ async function passportPage(id: string) {
       act('gen_existing_use', '既存事業への活用案'), act('gen_venture_plan', '新規事業計画'), act('gen_acquisition_plan', '取得計画'), act('gen_claude_prompt', 'Claude Code向けプロンプト'),
       h('button', { type: 'button', onclick: () => { toggleCompare(String(a.id), !getCompare().includes(String(a.id))); toast('比較リストを更新しました'); } }, '比較に追加/解除')),
     deepDiveStatus(p.deepDives ?? []),
+    p.outreach?.length ? outreachForm(id, p.outreach, out) : null,
     out,
     bd ? h('section', {}, h('h2', {}, `評価内訳（${str(e?.rubric)}・実測 ${bd.measuredScore}点・未確認配点 ${bd.unmeasuredWeight}点）`), h('p', { class: 'small muted' }, 'スコアは成功確率ではありません。「推定」は代理指標・ルールに基づく値です。'),
       h('div', { class: 'card' }, bd.criteria.map((c) => h('div', { class: 'crit' }, h('span', {}, c.label, ' ', h('span', { class: 'chip' }, c.basis === 'measured' ? '実測' : c.basis === 'heuristic' ? '推定' : '未確認')), h('b', {}, c.points == null ? '未確認' : `${c.points}/${c.max}`), h('div', { class: `bar ${c.points == null ? 'null' : ''}`, role: 'img', 'aria-label': `${c.label} ${c.points ?? 0}/${c.max}` }, h('i', { style: `width:${Math.round(((c.points ?? 0) / c.max) * 100)}%` })), h('div', { class: 'why' }, c.reason))))) : null,

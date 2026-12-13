@@ -2,7 +2,7 @@
 import type { Db } from '../db/db.ts';
 import { authenticate, csrfOk, type AuthEnv } from './auth.ts';
 import * as Q from './queries.ts';
-import { claudeCodePrompt, existingUseIdeas, venturePlan, acquisitionPlan, saveAcquisitionPlan } from './generators.ts';
+import { claudeCodePrompt, existingUseIdeas, venturePlan, acquisitionPlan, saveAcquisitionPlan, outreachDraft, outreachPurposes, OUTREACH_PURPOSES, type OutreachPurpose } from './generators.ts';
 import { GATED_ACTIONS, decideApproval, requestApproval, type GatedAction } from '../core/approvals.ts';
 import { appendAudit, verifyAuditChain } from '../core/audit.ts';
 import { setSetting } from '../core/jobs.ts';
@@ -32,7 +32,7 @@ export const withSecurityHeaders = (r: Response): Response => {
   return new Response(r.body, { status: r.status, headers: h });
 };
 
-const ACTIONS = ['favorite', 'unfavorite', 'hold', 'reject', 'shortlist', 'restore', 'deep_dive', 'gen_existing_use', 'gen_venture_plan', 'gen_acquisition_plan', 'gen_claude_prompt'] as const;
+const ACTIONS = ['favorite', 'unfavorite', 'hold', 'reject', 'shortlist', 'restore', 'deep_dive', 'gen_existing_use', 'gen_venture_plan', 'gen_acquisition_plan', 'gen_claude_prompt', 'gen_outreach'] as const;
 type Action = (typeof ACTIONS)[number];
 const STATUS_FOR: Partial<Record<Action, string>> = { hold: 'ON_HOLD', reject: 'REJECTED', shortlist: 'SHORTLISTED', restore: 'EVALUATED' };
 
@@ -70,7 +70,7 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
       const id = am[1]!;
       const p = await Q.assetPassport(db, id);
       if (!p) return json({ error: 'not_found' }, 404);
-      if (m === 'GET' && !am[2]) return json(p);
+      if (m === 'GET' && !am[2]) return json({ ...p, outreach: outreachPurposes(p).map((k) => [k, OUTREACH_PURPOSES[k]]) });
       if (m === 'POST' && am[2]) {
         const body = await readBody(req);
         const action = body.action as Action;
@@ -87,6 +87,13 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
         } else if (action === 'gen_existing_use') output = existingUseIdeas(p, await loadPortfolio(db));
         else if (action === 'gen_venture_plan') output = venturePlan(p);
         else if (action === 'gen_claude_prompt') output = claudeCodePrompt(p, typeof body.project === 'string' && /^[\w.-]+\/[\w.-]+$/.test(body.project) ? body.project : 'noriyuki1113/ossalt-new');
+        else if (action === 'gen_outreach') {
+          const purpose = String(body.purpose ?? '') as OutreachPurpose;
+          if (!outreachPurposes(p).includes(purpose)) return json({ error: 'bad_purpose' }, 400);
+          output = outreachDraft(p, purpose);
+          await appendAudit(db, owner, 'asset.gen_outreach', id, { purpose, sent: false });
+          return json({ ok: true, output });
+        }
         else if (action === 'gen_acquisition_plan') {
           const plan = acquisitionPlan(p);
           await saveAcquisitionPlan(db, id, plan);

@@ -2,7 +2,7 @@ import type { Db } from '../db/db.ts';
 import { addEvidence, addSnapshot, finishSourceRun, startSourceRun, upsertAsset, upsertRow } from '../db/store.ts';
 import { enrichRepoViaGit } from '../collectors/github-git.ts';
 import { enrichRepo, getRepo, githubClient, searchRepos, RestUnavailableError, type GhSearchItem, type QuerySpec, type RepoEnrichment } from '../collectors/github.ts';
-import { classifyRepository, readmeSignalsFrom } from '../core/oss-classify.ts';
+import { classifyRepository, readmeSignalsFrom, SIGNALS_VERSION } from '../core/oss-classify.ts';
 import { judgeLicense } from '../core/license.ts';
 import { cleanExternalText } from '../core/sanitize.ts';
 import { nowIso, sha256Hex } from '../core/util.ts';
@@ -87,13 +87,17 @@ export async function collectGithub(db: Db, cfg: GithubCollectConfig, opts: { ht
 
     // Daily rotation: never-enriched first, then the stalest; skip repos enriched within refreshDays.
     const refreshMs = (cfg.enrich.refreshDays ?? 7) * 86_400_000;
-    const last = new Map((await db.all<{ github_id: number; enriched_at: string | null }>('SELECT github_id, enriched_at FROM repositories')).map((r) => [r.github_id, r.enriched_at]));
+    const stored = await db.all<{ github_id: number; enriched_at: string | null; successor: string | null }>('SELECT github_id, enriched_at, successor FROM repositories');
+    const last = new Map(stored.map((r) => [r.github_id, r.enriched_at]));
+    const stale = new Set(stored.filter((r) => staleSignals(r.successor)).map((r) => r.github_id));
     const due = enrichOrder([...byId.values()])
-      .filter((r) => r.stargazers_count >= cfg.enrich.minStars)
-      .filter((r) => { const t = last.get(r.id); return !t || now.getTime() - Date.parse(t) >= refreshMs; });
-    due.sort((a, b) => (last.get(a.id) ? 1 : 0) - (last.get(b.id) ? 1 : 0) || String(last.get(a.id) ?? '').localeCompare(String(last.get(b.id) ?? '')));
+      .filter((r) => stale.has(r.id) || r.stargazers_count >= cfg.enrich.minStars)
+      .filter((r) => { const t = last.get(r.id); return stale.has(r.id) || !t || now.getTime() - Date.parse(t) >= refreshMs; });
+    // never-enriched first, then README signals from older rules, then the stalest
+    const rank = (id: number) => (!last.get(id) ? 0 : stale.has(id) ? 1 : 2);
+    due.sort((a, b) => rank(a.id) - rank(b.id) || String(last.get(a.id) ?? '').localeCompare(String(last.get(b.id) ?? '')));
     const toEnrich = new Set([...priority, ...due.filter((r) => !priority.has(r.id)).slice(0, Math.max(0, cfg.enrich.maxRepos - priority.size)).map((r) => r.id)]);
-    res.skippedFresh = [...byId.values()].filter((r) => { const t = last.get(r.id); return !!t && now.getTime() - Date.parse(t) < refreshMs; }).length;
+    res.skippedFresh = [...byId.values()].filter((r) => { const t = last.get(r.id); return !stale.has(r.id) && !!t && now.getTime() - Date.parse(t) < refreshMs; }).length;
     let mode: 'api' | 'git' = opts.mode ?? 'api';
 
     for (const item of byId.values()) {
@@ -142,6 +146,16 @@ interface PrevRow {
   prev_license_text: string | null;
 }
 
+/** A successor stored by older README rules is not trusted (e.g. "use cases" read as a successor): drop it until re-fetched. */
+export function keptSuccessor(json: string | null): { name: string; url: string | null } | null {
+  if (!json) return null;
+  const v = JSON.parse(json) as { name: string; url: string | null; v?: number };
+  return v.v === SIGNALS_VERSION ? { name: v.name, url: v.url } : null;
+}
+
+/** Stored successor written by older rules: re-fetch the README regardless of refreshDays. */
+export const staleSignals = (json: string | null): boolean => !!json && keptSuccessor(json) === null;
+
 export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | null, now: Date, purposes: string[], queries: string[]): Promise<boolean> {
   const at = nowIso(now);
   const desc = cleanExternalText(it.description ?? '', 500);
@@ -151,7 +165,7 @@ export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | n
   const signals = enr
     ? readmeSignalsFrom(enr.readmeText, it.description)
     : kept
-      ? { ...readmeSignalsFrom(null, it.description), maintainerWanted: !!kept.maintainer_wanted, deprecated: !!kept.deprecation_notice, successor: kept.successor ? (JSON.parse(kept.successor) as { name: string; url: string | null }) : null }
+      ? { ...readmeSignalsFrom(null, it.description), maintainerWanted: !!kept.maintainer_wanted, deprecated: !!kept.deprecation_notice, successor: keptSuccessor(kept.successor) }
       : readmeSignalsFrom(null, it.description);
   const lic = judgeLicense({ spdx: enr?.licenseSpdx ?? kept?.license_spdx ?? it.license?.spdx_id ?? null, text: enr?.licenseText ?? kept?.prev_license_text ?? null, extraLicenseFiles: enr?.extraLicenseFiles });
   const severe = enr
@@ -218,7 +232,7 @@ export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | n
     license_spdx: enr?.licenseSpdx ?? kept?.license_spdx ?? it.license?.spdx_id ?? null,
     oss_class: cls.primary,
     oss_flags: JSON.stringify(cls.flags),
-    successor: signals.successor ? JSON.stringify({ ...signals.successor, evidence: 'README/description' }) : null,
+    successor: signals.successor ? JSON.stringify({ ...signals.successor, evidence: 'README/description', v: SIGNALS_VERSION }) : null,
     maintainer_wanted: signals.maintainerWanted ? 1 : 0,
     deprecation_notice: signals.deprecated ? 'README/descriptionに非推奨・終了の記載' : null,
     package_usage: enr && (enr.npmPackage || enr.pypiPackage) ? JSON.stringify({ registry: enr.npmPackage ? 'npm' : 'pypi', name: enr.npmPackage ?? enr.pypiPackage, deprecated: enr.packageDeprecated, downloads_monthly: null }) : (kept?.package_usage ?? null),

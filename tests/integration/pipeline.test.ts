@@ -304,3 +304,28 @@ describe('dashboard deep-dive queue', () => {
     expect(job!.error).toMatch(/再評価されませんでした/);
   });
 });
+
+describe('README signals stored by older rules', () => {
+  const OLD = JSON.stringify({ name: 'cases', url: null, evidence: 'README/description' }); // pre-v2 "use cases" false positive
+  it('drops an old-format successor when the repo is not re-fetched', async () => {
+    const db = await memDb();
+    await collectGithub(db, { queries: Q, enrich: { maxRepos: 10, minStars: 100 } }, { http: client(githubStub().fn), now: NOW });
+    await db.run("UPDATE repositories SET successor=? WHERE full_name='test-owner/repo-1'", [OLD]);
+    // no enrichment budget: the stored value is carried over only if it was written by the current rules
+    await collectGithub(db, { queries: Q, enrich: { maxRepos: 0, minStars: 100 } }, { http: client(githubStub().fn), now: NOW });
+    const r = await db.get<{ successor: string | null; oss_flags: string }>("SELECT successor, oss_flags FROM repositories WHERE full_name='test-owner/repo-1'");
+    expect(r!.successor).toBeNull();
+    expect(JSON.parse(r!.oss_flags)).not.toContain('SUCCESSOR_EXISTS');
+  });
+  it('re-fetches repos with old-format signals even inside refreshDays, and stamps the new version', async () => {
+    const db = await memDb();
+    await collectGithub(db, { queries: Q, enrich: { maxRepos: 10, minStars: 100 } }, { http: client(githubStub().fn), now: NOW });
+    const fresh = await collectGithub(db, { queries: Q, enrich: { maxRepos: 10, minStars: 100 } }, { http: client(githubStub().fn), now: NOW });
+    expect(fresh.enriched).toBe(0); // everything enriched today
+    await db.run("UPDATE repositories SET successor=? WHERE full_name='test-owner/repo-1'", [OLD]);
+    const again = await collectGithub(db, { queries: Q, enrich: { maxRepos: 10, minStars: 100 } }, { http: client(githubStub().fn), now: NOW });
+    expect(again.enriched).toBe(1);
+    const r = await db.get<{ successor: string }>("SELECT successor FROM repositories WHERE full_name='test-owner/repo-1'");
+    expect(JSON.parse(r!.successor)).toMatchObject({ name: 'NewThing', v: 2 });
+  });
+});

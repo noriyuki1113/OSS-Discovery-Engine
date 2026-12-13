@@ -68,11 +68,48 @@ const SELF_WEAK_MW = /(this|the) (project|repo|repository|library|package|tool|m
 const DEPRECATED = /(\bdeprecated\b|end[- ]of[- ]life|\beol\b|no longer (being )?developed|development (has )?(stopped|ended|ceased)|this project is (dead|discontinued|archived))/i;
 const COMPLETE = /(feature[- ]complete|considered (complete|done|finished)|is (complete|done|finished) and stable|stable and complete)/i;
 // Successor pointers. Strong phrases ("superseded by X", "moved to X") count on their own; "use X instead" only
-// when the project itself is deprecated / looking for maintainers. "try X" / "see X" are promotional or
-// cross-references far more often than successor notices, so they are not accepted.
-const SUCCESSOR_STRONG = /(?:moved to|migrated to|superseded by|replaced by|successor(?: is|:)|continued (?:at|in|as))\s+\[?([A-Za-z0-9_.\-/ ]{2,60}?)\]?\s*(?:\((https?:\/\/[^)\s]+)\))?\s*(?:instead|\.|,|\n|$)/i;
-const SUCCESSOR_USE = /\buse\s+\[?([A-Za-z0-9_.\-/ ]{2,60}?)\]?\s*(?:\((https?:\/\/[^)\s]+)\))?\s*instead\b/i;
-const NOT_A_NAME = /^(?:the|this|a|an|it|our|my|your|their|its|issues?|github|here|there|version|v?\d[\d.]*)\b/i;
+// when the project itself is deprecated / looking for maintainers, and only in the opening notice. "try X" /
+// "see X" are promotional or cross-references far more often than successor notices, so they are not accepted.
+const SUCCESSOR_STRONG = /(?:moved to|migrated to|superseded by|replaced by|successor(?: is|:)|continued (?:at|in|as))\s+\[?([A-Za-z0-9_.\-/ ]{2,60}?)\]?\s*(?:\((https?:\/\/[^)\s]+)\))?\s*(?:instead|\.|,|\n|$)/gi;
+const SUCCESSOR_USE = /\buse\s+\[?([A-Za-z0-9_.\-/ ]{2,60}?)\]?\s*(?:\((https?:\/\/[^)\s]+)\))?\s*instead\b/gi;
+// "Project has been moved to: https://github.com/go-git/go-git" — a bare repository URL after a strong phrase.
+const SUCCESSOR_URL = /(?:moved to|migrated to|superseded by|replaced by|successor(?: is)?|continued (?:at|in))\s*:?\s*<?(https?:\/\/(?:github\.com|gitlab\.com|codeberg\.org)\/([\w.-]+\/[\w.-]+?))(?:\.git)?(?=[\s>)\].,]|$)/gi;
+// "Detectron is deprecated. Please see [detectron2](https://...)": a linked pointer in the same notice as the deprecation.
+const SUCCESSOR_AFTER_DEPRECATION = /(?:deprecated|no longer (?:being )?(?:maintained|developed)|archived)\b[^\n]{0,60}?(?:please )?(?:see|use|switch to|migrate to|check out)\s+\[([^\]\n]{2,60})\]\((https?:\/\/[^)\s]+)\)/gi;
+const NOT_A_NAME = /^(?:the|this|a|an|it|our|my|your|their|its|issues?|github|here|there|version|v?\d[\d.]*|docs?|documentation|readme|contributing|install(?:ation)?|changelog|license|roadmap|wiki)\b/i;
+// What moved is the docs / a section / a list, not the project ("Docs have moved to cabotapp.com").
+const NOT_THE_PROJECT = /(?:docs?|documentation|section|content|submissions?|roadmap|changelog|guide|wiki|website|site|list|page|discussions?|chat|forum|community)\b[^.\n]{0,25}$/i;
+const NEGATED = /\b(?:not to|don'?t|do not|never|chose not to)\s*$/i;
+/** Bump when the README signal rules change: stored values from older rules are discarded and re-fetched. */
+export const SIGNALS_VERSION = 2;
+const USE_WINDOW = 3000; // "use X instead" further down is usually about an option or API, not the project
+
+function plausibleName(n: string): boolean {
+  return !NOT_A_NAME.test(n) && n.split(/\s+/).length <= 4 && !/\b(?:and|or|but|to|of|for)$/i.test(n);
+}
+
+function findSuccessor(head: string, deprecatedOrWanted: boolean): ReadmeSignals['successor'] {
+  type Rule = { re: RegExp; name: (m: RegExpExecArray) => string | undefined; url: (m: RegExpExecArray) => string | undefined; limit?: number };
+  const rules: Rule[] = [
+    { re: SUCCESSOR_URL, name: (m) => m[2], url: (m) => m[1] },
+    { re: SUCCESSOR_AFTER_DEPRECATION, name: (m) => m[1], url: (m) => m[2] },
+    { re: SUCCESSOR_STRONG, name: (m) => m[1], url: (m) => m[2] },
+    ...(deprecatedOrWanted ? [{ re: SUCCESSOR_USE, name: (m: RegExpExecArray) => m[1], url: (m: RegExpExecArray) => m[2], limit: USE_WINDOW }] : []),
+  ];
+  for (const r of rules) {
+    r.re.lastIndex = 0;
+    for (let m = r.re.exec(head); m; m = r.re.exec(head)) {
+      if (r.limit !== undefined && m.index > r.limit) break;
+      const before = head.slice(Math.max(0, m.index - 60), m.index);
+      const name = r.name(m)?.trim();
+      const url = r.url(m) ?? null;
+      if (!name || !plausibleName(name) || NOT_THE_PROJECT.test(before) || NEGATED.test(before)) continue;
+      if (url && /#/.test(url)) continue; // in-page anchor, e.g. "See [Deprecated Endpoints](#deprecated-endpoints)"
+      return { name, url };
+    }
+  }
+  return null;
+}
 
 /** Regex-only extraction from README text (untrusted). Never interprets instructions. */
 export function readmeSignalsFrom(text: string | null | undefined, description?: string | null): ReadmeSignals {
@@ -80,11 +117,7 @@ export function readmeSignalsFrom(text: string | null | undefined, description?:
   const opening = `${description ?? ''}\n${(text ?? '').slice(0, 500)}`;
   const maintainerWanted = MW.test(head) || SELF_WEAK_MW.test(head) || WEAK_MW.test(opening);
   const deprecated = DEPRECATED.test(head);
-  let successor: ReadmeSignals['successor'] = null;
-  for (const re of deprecated || maintainerWanted ? [SUCCESSOR_STRONG, SUCCESSOR_USE] : [SUCCESSOR_STRONG]) {
-    const m = re.exec(head);
-    if (m && m[1] && !NOT_A_NAME.test(m[1].trim())) { successor = { name: m[1].trim(), url: m[2] ?? null }; break; }
-  }
+  const successor = findSuccessor(head, deprecated || maintainerWanted);
   return { maintainerWanted: maintainerWanted && !/maintainers? wanted.*(?:filled|found)/i.test(head), deprecated, successor, featureComplete: COMPLETE.test(head) };
 }
 

@@ -1,13 +1,18 @@
 {
-  // NOT DEPLOYED. Owner approval required for: D1 creation (account already has 10 D1 DBs = Free plan limit),
-  // Worker deployment, and Cloudflare Access application. See docs/OPERATIONS.md.
+  // Production: https://web-opportunity-atlas.noriyuki-ktm.workers.dev (protected by Cloudflare Access app
+  // "WEB OPPORTUNITY ATLAS"; the Worker also verifies the Access JWT itself and fails closed).
+  // OWNER_EMAILS is a Worker secret (not in this file). Deploys run only from the manual "Deploy" workflow.
   "name": "web-opportunity-atlas",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "./dist/web", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "web-opportunity-atlas", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
-  "vars": { "ENVIRONMENT": "production", "OWNER_EMAILS": "", "TEAM_DOMAIN": "", "POLICY_AUD": "" },
+  "d1_databases": [{ "binding": "DB", "database_name": "web-opportunity-atlas", "database_id": "0e51377c-eecb-48a2-9aec-0558f547ad95", "migrations_dir": "migrations" }],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "TEAM_DOMAIN": "https://fancy-bush-c5fd.cloudflareaccess.com",
+    "POLICY_AUD": "7807964db6a1bcd2517616519bff44a31952736ba17c9fab80656b45ccc3ac00"
+  },
   "observability": { "enabled": true }
 }

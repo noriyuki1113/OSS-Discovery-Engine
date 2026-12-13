@@ -11,6 +11,7 @@ import { evaluateAll } from './pipeline/evaluate.ts';
 import { buildDailyReport, saveReport } from './pipeline/report.ts';
 import { importVentures } from './pipeline/ventures.ts';
 import { verifyWeb } from './pipeline/verify-web.ts';
+import { d1Http, pullFromD1, pushToD1 } from './sync/d1.ts';
 import { candidateAnnotations, candidateDigest, candidateMarkdown, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
 import { appendFileSync } from 'node:fs';
 import { collectDatasets, loadDatasetQueries } from './pipeline/collect-datasets.ts';
@@ -25,6 +26,7 @@ const flag = (name: string, def: string) => {
 };
 const dbPath = flag('db', process.env.ATLAS_DB ?? 'data/atlas.db');
 const ROOT = new URL('..', import.meta.url).pathname;
+const D1_DATABASE_ID = '0e51377c-eecb-48a2-9aec-0558f547ad95'; // web-opportunity-atlas (not a secret)
 
 async function main() {
   const [cmd, sub] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1]?.startsWith('--')));
@@ -139,13 +141,36 @@ async function main() {
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, candidateMarkdown(c));
       break;
     }
+    case 'sync': {
+      // Cloudflare D1 (dashboard) sync. Without credentials this is a no-op, so local runs and forks are unaffected.
+      if (sub !== 'pull' && sub !== 'push') throw new Error('usage: sync pull|push');
+      const token = process.env.CLOUDFLARE_API_TOKEN;
+      const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+      const databaseId = process.env.ATLAS_D1_DATABASE_ID ?? D1_DATABASE_ID;
+      if (!token || !accountId) {
+        console.log('::notice title=ATLAS d1 sync::skipped (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set)');
+        break;
+      }
+      const d1 = d1Http({ accountId, databaseId, token });
+      if (sub === 'pull') {
+        const r = await pullFromD1(db, d1);
+        await appendAudit(db, 'pipeline', 'd1.pulled', null, r);
+        console.log(`::notice title=ATLAS d1 pull::settings=${r.settings} asset_decisions=${r.assetDecisions}`);
+      } else {
+        const r = await pushToD1(db, d1, { maxRows: Number(flag('max-rows', '60000')) });
+        await appendAudit(db, 'pipeline', 'd1.pushed', null, { upserts: r.upserts, deletes: r.deletes, requests: r.requests });
+        const top = Object.entries(r.byTable).filter(([, n]) => n > 0).map(([t, n]) => `${t}=${n}`).join(' ');
+        console.log(`::notice title=ATLAS d1 push::upserts=${r.upserts} deletes=${r.deletes} requests=${r.requests} ${top}`);
+      }
+      break;
+    }
     case 'kill':
       if (sub !== 'on' && sub !== 'off') throw new Error('usage: kill on|off');
       await setSetting(db, 'kill_switch', sub, 'owner-cli');
       out({ kill_switch: sub });
       break;
     default:
-      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect datasets|collect all|verify web|evaluate|report|export|status|summary|candidates|kill on|off> [--db path]');
+      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect datasets|collect all|verify web|evaluate|report|export|status|summary|candidates|sync pull|sync push|kill on|off> [--db path]');
   }
   db.close();
 }

@@ -95,6 +95,25 @@ describe('verify web (Wayback CDX + RDAP)', () => {
     expect(s2.calls.every((c) => c.includes('rdap.org/domain/fixture.example'))).toBe(true); // no Wayback re-query
   });
 
+  it('a registry that refuses RDAP (403) is recorded as restricted, not as a failure, and not re-asked', async () => {
+    const db = await seededDb();
+    const s = stubFetch((url) => {
+      if (url.includes('web.archive.org/cdx')) return { status: 200, body: CDX };
+      if (url.includes('rdap.org/domain/fixture.example')) return { status: 403, body: { errorCode: 403, title: 'Access restricted' } };
+      if (url.includes('rdap.org')) return { status: 200, body: RDAP };
+      return undefined;
+    });
+    const r = await verifyWeb(db, { http: client(s.fn), now: NOW });
+    expect(r.restricted).toBe(1);
+    expect(r.errors).toEqual([]);
+    const fx = await db.get<{ id: string }>("SELECT id FROM assets WHERE name='Fixture Site'");
+    const ev = await db.get<{ confidence: string }>("SELECT confidence FROM historical_evidence WHERE asset_id=? AND evidence_type='domain_registration'", [fx!.id]);
+    expect(ev!.confidence).toBe('low');
+    const s2 = stubFetch(() => ({ status: 500, body: {} }));
+    const r2 = await verifyWeb(db, { http: client(s2.fn), now: new Date('2026-12-13T00:00:00Z') });
+    expect(r2.targets).toBe(0);
+  });
+
   it('per-item failures are recorded and do not stop other targets; total outage fails the run', async () => {
     const db = await seededDb();
     const s = stubFetch((url) => {

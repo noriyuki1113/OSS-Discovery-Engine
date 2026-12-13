@@ -5,7 +5,7 @@
 // they say nothing about revenue or traffic, so they feed the existence gate, not the business-evidence confidence.
 import type { Db } from '../db/db.ts';
 import { addEvidence, addSnapshot, finishSourceRun, startSourceRun, upsertRow } from '../db/store.ts';
-import { HttpClient } from '../collectors/http.ts';
+import { HttpClient, HttpError } from '../collectors/http.ts';
 import { rdapDomain, waybackSummary, type RdapSummary, type WaybackSummary } from '../collectors/public-apis.ts';
 import { assertNotKilled, recordCost } from '../core/jobs.ts';
 import { isSafeHttpUrl } from '../core/url.ts';
@@ -33,7 +33,7 @@ export function targetFor(assetId: string, type: string, url: string): VerifyTar
   return { assetId, type, url, waybackKey: `${host}${path}`, domain: path === '' ? registrableDomain(host) : null };
 }
 
-export interface VerifyResult { targets: number; wayback: number; rdap: number; unregistered: number; errors: string[]; requests: number }
+export interface VerifyResult { targets: number; wayback: number; rdap: number; unregistered: number; restricted: number; errors: string[]; requests: number }
 
 export async function verifyWeb(
   db: Db,
@@ -72,7 +72,7 @@ export async function verifyWeb(
   }
   cands.sort((a, b) => a.age - b.age);
   const targets = cands.slice(0, opts.limit ?? 120);
-  const res: VerifyResult = { targets: targets.length, wayback: 0, rdap: 0, unregistered: 0, errors: [], requests: 0 };
+  const res: VerifyResult = { targets: targets.length, wayback: 0, rdap: 0, unregistered: 0, restricted: 0, errors: [], requests: 0 };
   const runId = await startSourceRun(db, 'wayback-cdx');
   const rdapRunId = await startSourceRun(db, 'rdap');
   let rdapRequests = 0;
@@ -120,9 +120,16 @@ export async function verifyWeb(
             r = await rdapDomain(rdHttp, t.domain).finally(() => { rdapRequests += rdHttp.requests - before; });
             rdapFails = 0;
           } catch (e) {
-            rdapFails++;
             r = e instanceof Error ? e : new Error(String(e));
-            res.errors.push(`rdap ${t.domain}: ${String(e).slice(0, 160)}`);
+            if (e instanceof HttpError && e.status === 403) {
+              // the registry refuses RDAP lookups for this TLD (e.g. .na "Access restricted"): not our failure.
+              // Record it (low confidence, never counts as existence proof) so it is not re-asked every day.
+              res.restricted++;
+              await addEvidence(db, t.assetId, { evidence_type: 'domain_registration', period: 'current', claim: 'RDAP: 登録機関が照会を制限（登録情報は未確認）', value: null, url: `https://rdap.org/domain/${t.domain}`, retrieved_at: at, confidence: 'low', claim_type: 'unverified' });
+            } else {
+              rdapFails++;
+              res.errors.push(`rdap ${t.domain}: ${String(e).slice(0, 160)}`);
+            }
           }
           rdapCache.set(t.domain, r);
         }
@@ -148,7 +155,7 @@ export async function verifyWeb(
     res.requests = waybackRequests + rdapRequests;
     await recordCost(db, 'wayback-cdx', 'requests', waybackRequests, 0);
     await recordCost(db, 'rdap', 'requests', rdapRequests, 0);
-    const failedAll = targets.length > 0 && res.wayback === 0 && res.rdap === 0;
+    const failedAll = targets.length > 0 && res.wayback === 0 && res.rdap === 0 && res.errors.length > 0;
     const wErr = res.errors.filter((e) => e.startsWith('wayback'));
     const rErr = res.errors.filter((e) => e.startsWith('rdap'));
     const st = (ok: number, errs: string[]) => (ok === 0 && errs.length ? 'failed' : errs.length ? 'partial' : 'ok') as 'failed' | 'partial' | 'ok';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandFor, finalize, scoreDataset, synergyMatches, scoreOss, scoreWeb, HOLD_THRESHOLD, type RepoFacts, type WebFacts, type CriterionResult } from '../../src/core/scoring.ts';
+import { bandFor, finalize, isContentCollection, scoreDataset, synergyMatches, scoreOss, scoreWeb, HOLD_THRESHOLD, type RepoFacts, type WebFacts, type CriterionResult } from '../../src/core/scoring.ts';
 
 const NOW = new Date('2026-12-12T00:00:00Z');
 const repo = (o: Partial<RepoFacts> = {}): RepoFacts => ({
@@ -99,6 +99,39 @@ describe('current demand on dormant repos (httpie case)', () => {
     const d = demand(httpie({ packageDownloadsMonthly: 1_000_000 }));
     expect(d.basis).toBe('measured');
     expect(d.points).toBeGreaterThanOrEqual(13);
+  });
+});
+
+describe('再生スコア (revival index) for dormant / archived repositories', () => {
+  const tool = (o: Partial<RepoFacts> = {}) => repo({ fullName: 'acme/http-tool', description: 'Command-line HTTP client', topics: ['cli', 'http'], language: 'Python', stars: 38000, forks: 3800, lastActivityAt: '2024-12-17T00:00:00Z', recentIssueActivity: 81, ossClass: 'DORMANT', ossFlags: ['DORMANT'], ...o });
+  const rv = (r: RepoFacts) => scoreOss(r, portfolio, 'high', NOW).revival;
+  it('is computed for repos idle 6+ months or archived, and never changes the main score or band', () => {
+    const e = scoreOss(tool(), portfolio, 'high', NOW);
+    expect(e.revival?.score).toBeGreaterThan(70);
+    expect(e.revival?.parts.reduce((t, p) => t + p.max, 0)).toBe(100);
+    const without = { ...e, revival: undefined };
+    expect(without.score).toBe(e.score);
+    expect(rv(tool({ archived: true, lastActivityAt: '2026-11-01T00:00:00Z' }))?.notes[0]).toMatch(/アーカイブ済み/);
+  });
+  it('is not computed for active projects, even when they ask for maintainers', () => {
+    expect(rv(tool({ lastActivityAt: '2026-12-01T00:00:00Z', ossClass: 'ACTIVE', ossFlags: [] }))).toBeNull();
+    expect(rv(tool({ lastActivityAt: '2026-12-01T00:00:00Z', ossFlags: ['MAINTAINER_WANTED'] }))).toBeNull();
+    expect(rv(tool({ lastActivityAt: '2026-08-01T00:00:00Z', ossFlags: ['MAINTAINER_WANTED'] }))).not.toBeNull();
+  });
+  it('excludes repos that cannot be forked and content collections, without guessing a score', () => {
+    expect(rv(tool({ licenseCategory: 'none' }))).toMatchObject({ score: null, excluded: expect.stringMatching(/Fork・再配布できない/) });
+    expect(rv(tool({ licenseCategory: 'source_available' }))?.score).toBeNull();
+    expect(rv(tool({ fullName: 'someone/awesome-design-tools' }))?.excluded).toMatch(/リンク集/);
+    expect(isContentCollection({ fullName: 'x/secret-knowledge', description: 'A collection of inspiring lists, manuals, cheatsheets', topics: ['awesome'], language: null })).toBe(true);
+    expect(isContentCollection({ fullName: 'x/book', description: 'Dive into Deep Learning', topics: [], language: null })).toBe(true);
+    expect(isContentCollection({ fullName: 'httpie/cli', description: 'HTTP client', topics: ['cli'], language: 'Python' })).toBe(false);
+  });
+  it('a documented successor and unpatched severe advisories lower the score; missing demand data is not guessed', () => {
+    const base = rv(tool())!.score!;
+    expect(rv(tool({ successorName: 'newtool' }))!.score).toBe(base - 5);
+    expect(rv(tool({ severeAdvisories: 2 }))!.score).toBe(base - 5);
+    const unknown = rv(tool({ recentIssueActivity: null, packageDownloadsMonthly: null }))!;
+    expect(unknown.parts.find((p) => p.label === '取り残された利用者')).toMatchObject({ points: 0, reason: expect.stringMatching(/未確認/) });
   });
 });
 

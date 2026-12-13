@@ -8,6 +8,7 @@ const SORTS: Record<string, string> = {
   name: 'a.name COLLATE NOCASE ASC',
   recent: 'a.first_seen_at DESC',
   stars: 'COALESCE(r.stars, 0) DESC',
+  revival: "COALESCE(CAST(json_extract(e.breakdown,'$.revival.score') AS INTEGER), -1) DESC, COALESCE(e.score, -1) DESC",
 };
 
 export interface ListParams {
@@ -21,6 +22,7 @@ export interface ListParams {
   favorite?: boolean;
   status?: string;
   tag?: string;
+  revival?: boolean; // only dormant / archived repositories that have a 再生スコア
   limit?: number;
   offset?: number;
 }
@@ -41,12 +43,14 @@ export async function listAssets(db: Db, p: ListParams): Promise<{ total: number
   if (p.status) { where.push('a.status = ?'); args.push(p.status); } else where.push("a.status != 'REJECTED'");
   // tags is a JSON array: match the quoted element exactly; escape LIKE wildcards instead of deleting them
   if (p.tag) { where.push("a.tags LIKE ? ESCAPE '\\'"); args.push(`%"${p.tag.replace(/"/g, '').replace(/[\\%_]/g, (m) => `\\${m}`)}"%`); }
+  if (p.revival) where.push("json_extract(e.breakdown,'$.revival') IS NOT NULL");
   const order = SORTS[p.sort ?? 'score'] ?? SORTS.score;
   const from = `FROM assets a LEFT JOIN evaluations e ON e.id = (SELECT MAX(id) FROM evaluations WHERE asset_id=a.id) LEFT JOIN repositories r ON r.asset_id=a.id WHERE ${where.join(' AND ')}`;
   const total = (await db.get<{ n: number }>(`SELECT COUNT(*) n ${from}`, args))?.n ?? 0;
   const items = await db.all(
     `SELECT a.id, a.asset_type, a.name, a.url, a.owner, a.status, a.current_state, a.summary, a.tags, a.favorite, a.approval_state, a.first_seen_at, a.last_checked_at,
       e.score, e.band, e.gate_status, e.evidence_confidence, CAST(json_extract(e.breakdown,'$.measuredScore') AS INTEGER) measured,
+      CAST(json_extract(e.breakdown,'$.revival.score') AS INTEGER) revival, json_extract(e.breakdown,'$.revival.excluded') revival_excluded,
       r.stars, r.forks, r.language, r.pushed_at, r.license_spdx, r.archived
      ${from} ORDER BY ${order} LIMIT ? OFFSET ?`,
     [...args, Math.min(500, p.limit ?? 50), p.offset ?? 0],

@@ -142,3 +142,15 @@ test('PWA: a new worker replaces the legacy cache-first worker cache', async ({ 
   await expect.poll(() => page.evaluate(() => caches.has('atlas-shell-v1'))).toBe(false);
   await expect(page.locator('main h1').first()).toHaveText('全体状況');
 });
+
+test('OSS再生 page ranks dormant repos by 再生スコア and the passport explains it', async ({ page }) => {
+  await page.goto('/oss-rebirth');
+  await expect(page.getByRole('combobox', { name: '並び替え' })).toHaveValue('revival');
+  const first = page.locator('main li.item').first();
+  await expect(first).toContainText(/再生 \d+|再生不可/);
+  await first.locator('a[href^="/asset/"]').click();
+  await expect(page.getByRole('heading', { name: /再生スコア/ })).toBeVisible();
+  await expect(page.locator('main')).toContainText('本スコア・評価区分とは別の推定値');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});

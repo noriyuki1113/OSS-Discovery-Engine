@@ -63,7 +63,7 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
   try {
     if (m === 'GET' && path === '/api/summary') return json(await Q.dashboardSummary(db, sp.get('since') ?? undefined));
     if (m === 'GET' && path === '/api/assets') {
-      return json(await Q.listAssets(db, { type: sp.get('type') ?? undefined, q: sp.get('q') ?? undefined, sort: sp.get('sort') ?? undefined, band: sp.get('band') ?? undefined, state: sp.get('state') ?? undefined, gate: sp.get('gate') ?? undefined, favorite: sp.get('favorite') === '1', status: sp.get('status') ?? undefined, tag: sp.get('tag') ?? undefined, since: sp.get('since') ?? undefined, limit: Number(sp.get('limit') ?? 50), offset: Number(sp.get('offset') ?? 0) }));
+      return json(await Q.listAssets(db, { type: sp.get('type') ?? undefined, q: sp.get('q') ?? undefined, sort: sp.get('sort') ?? undefined, band: sp.get('band') ?? undefined, state: sp.get('state') ?? undefined, gate: sp.get('gate') ?? undefined, favorite: sp.get('favorite') === '1', status: sp.get('status') ?? undefined, tag: sp.get('tag') ?? undefined, revival: sp.get('revival') === '1', since: sp.get('since') ?? undefined, limit: Number(sp.get('limit') ?? 50), offset: Number(sp.get('offset') ?? 0) }));
     }
     const am = /^\/api\/assets\/(ATL-[A-Z]{3}-[0-9A-F]{10})(\/action)?$/.exec(path);
     if (am) {

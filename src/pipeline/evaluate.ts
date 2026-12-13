@@ -116,11 +116,12 @@ export async function evaluateAll(db: Db, opts: { now?: Date; reviewTop?: number
     if (!e) continue;
     res.evaluated++;
     res.byBand[e.band] = (res.byBand[e.band] ?? 0) + 1;
-    const last = await db.get<{ score: number | null; band: string; gate_status: string; evidence_confidence: string }>('SELECT score, band, gate_status, evidence_confidence FROM evaluations WHERE asset_id=? ORDER BY id DESC LIMIT 1', [a.id]);
-    if (last && last.score === e.score && last.band === e.band && last.gate_status === e.gateStatus && last.evidence_confidence === e.evidenceConfidence) continue;
+    const last = await db.get<{ score: number | null; band: string; gate_status: string; evidence_confidence: string; revival: number | null; has_revival: number }>("SELECT score, band, gate_status, evidence_confidence, json_extract(breakdown,'$.revival.score') revival, json_extract(breakdown,'$.revival') IS NOT NULL has_revival FROM evaluations WHERE asset_id=? ORDER BY id DESC LIMIT 1", [a.id]);
+    const sameRevival = last && !!last.has_revival === !!e.revival && (last.revival ?? null) === (e.revival?.score ?? null);
+    if (last && sameRevival && last.score === e.score && last.band === e.band && last.gate_status === e.gateStatus && last.evidence_confidence === e.evidenceConfidence) continue;
     res.changed++;
     await db.run('INSERT INTO evaluations(asset_id,rubric,score,breakdown,evidence_confidence,band,hard_gates,gate_status,evaluator,evaluated_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [
-      a.id, e.rubric, e.score, JSON.stringify({ criteria: e.criteria, measuredScore: e.measuredScore, unmeasuredWeight: e.unmeasuredWeight, actionable: e.actionable }),
+      a.id, e.rubric, e.score, JSON.stringify({ criteria: e.criteria, measuredScore: e.measuredScore, unmeasuredWeight: e.unmeasuredWeight, actionable: e.actionable, ...(e.revival ? { revival: e.revival } : {}) }),
       e.evidenceConfidence, e.band, JSON.stringify(e.gates), e.gateStatus, 'rules:v1', at,
     ]);
     if (a.asset_type !== 'repository' || e.measuredScore >= 60) {

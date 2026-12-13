@@ -81,6 +81,7 @@ button[aria-pressed="true"] { background: var(--panel-2); border-color: var(--ac
 .crit .bar { grid-column: 1 / -1; }
 
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.kv-table th { white-space: nowrap; width: 1%; padding-right: 14px; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* Phones: data tables become one card per row (first column as the title, other cells as "label value") */
@@ -94,6 +95,13 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line
   table.stack td:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 14px; padding-bottom: 6px; }
   table.stack td.wide { grid-column: 1 / -1; }
   table.stack td:empty { display: none; }
+  /* key/value tables: label above value instead of a narrow label column */
+  table.kv-table, table.kv-table tbody { display: block; }
+  table.kv-table tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  table.kv-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  table.kv-table tr.wide { grid-column: 1 / -1; }
+  table.kv-table th, table.kv-table td { display: block; border: 0; padding: 0; }
+  table.kv-table th { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 2px; }
   table.stack td:first-child::before { content: none; }
 }
 pre, .pre { white-space: pre-wrap; word-break: break-word; background: var(--panel-2); border-radius: 10px; padding: 12px; font-size: 12.5px; line-height: 1.55; max-height: 70vh; overflow: auto; }

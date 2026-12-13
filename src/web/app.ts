@@ -322,7 +322,7 @@ async function automationPage() {
   api<{ items: Row[]; error?: string }>('/api/automation/runs').then((d) => {
     const RUN_JA: Record<string, string> = { success: '成功', failure: '失敗', cancelled: '取消', skipped: 'スキップ', in_progress: '実行中', queued: '待機中' };
     runsEl.className = 'card';
-    runsEl.replaceChildren(d.items.length ? h('ul', { class: 'small', style: 'margin:0;padding-left:18px' }, d.items.map((w) => h('li', {}, `${fmtTime(w.created_at)} ・ ${w.event === 'schedule' ? '定時' : w.event === 'workflow_dispatch' ? '手動' : str(w.event)} ・ `,
+    runsEl.replaceChildren(d.items.length ? h('ul', { class: 'small runs', style: 'margin:0;padding-left:18px' }, d.items.map((w) => h('li', {}, `${fmtTime(w.created_at)} ・ ${w.event === 'schedule' ? '定時' : w.event === 'workflow_dispatch' ? '手動' : str(w.event)} ・ `,
       h('span', { class: `chip ${w.conclusion === 'success' ? 'good' : w.conclusion === 'failure' ? 'bad' : 'warn'}` }, RUN_JA[String(w.conclusion ?? w.status)] ?? str(w.conclusion ?? w.status)), ' ', ext(w.html_url, 'GitHubで開く')))) : h('span', { class: 'small muted' }, d.error ? `取得できませんでした（${d.error}）` : '履歴なし'));
   }).catch(() => { runsEl.textContent = '取得できませんでした'; });
 }

@@ -64,8 +64,11 @@ test('API refuses non-allowlisted settings and accepts kill switch with CSRF', a
 });
 
 test('accessibility: no serious/critical axe violations on key pages', async ({ page }) => {
+  // the workflow-run list comes from GitHub; mock it so the populated state is always audited
+  await page.route('**/api/automation/runs', (r) => r.fulfill({ json: { items: [{ id: 1, status: 'completed', conclusion: 'success', event: 'schedule', created_at: '2026-12-12T21:05:00Z', html_url: 'https://github.com/x/y/actions/runs/1' }] } }));
   for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
     await page.goto(p);
+    if (p === '/automation') await expect(page.getByRole('link', { name: 'GitHubで開く' })).toBeVisible();
     await expect(page.locator('main h1').first()).toBeVisible();
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     const serious = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

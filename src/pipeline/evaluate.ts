@@ -1,5 +1,5 @@
 import type { Db } from '../db/db.ts';
-import { evidenceConfidence } from '../core/evidence.ts';
+import { evidenceConfidence, EXISTENCE_TYPES } from '../core/evidence.ts';
 import { evidenceFor } from '../db/store.ts';
 import { scoreDataset, scoreOss, scoreWeb, type Evaluation, type PortfolioProfile, type RepoFacts, type WebFacts } from '../core/scoring.ts';
 import type { LicenseCategory } from '../core/license.ts';
@@ -20,8 +20,13 @@ export async function loadPortfolio(db: Db): Promise<PortfolioProfile[]> {
 
 async function repoFacts(db: Db, r: RepoRow): Promise<RepoFacts> {
   const lic = await db.get<{ license_category: LicenseCategory }>('SELECT license_category FROM license_records WHERE asset_id=? ORDER BY checked_at DESC LIMIT 1', [r.asset_id]);
-  const snap = await db.get<{ raw_json: string }>("SELECT raw_json FROM asset_snapshots WHERE asset_id=? AND source_id='github-api' ORDER BY id DESC LIMIT 1", [r.asset_id]);
-  const raw = snap ? (JSON.parse(snap.raw_json) as { search?: { size?: number; license?: { spdx_id?: string | null } | null }; enrichment?: { hasCi?: boolean; hasTests?: boolean; releaseCount?: number | null } | null }) : {};
+  // search and enrichment payloads are separate snapshots (rotation keeps the last enrichment while search refreshes daily)
+  type Raw = { search?: { size?: number; license?: { spdx_id?: string | null } | null }; enrichment?: { hasCi?: boolean; hasTests?: boolean; releaseCount?: number | null } | null };
+  const snapOf = async (key: string) => {
+    const s = await db.get<{ raw_json: string }>(`SELECT raw_json FROM asset_snapshots WHERE asset_id=? AND source_id='github-api' AND json_extract(raw_json, '$.${key}') IS NOT NULL ORDER BY id DESC LIMIT 1`, [r.asset_id]);
+    return s ? (JSON.parse(s.raw_json) as Raw) : {};
+  };
+  const raw: Raw = { search: (await snapOf('search')).search, enrichment: (await snapOf('enrichment')).enrichment };
   const pkg = r.package_usage ? (JSON.parse(r.package_usage) as { downloads_monthly: number | null; deprecated: boolean | null }) : null;
   const enriched = r.enrich_level === 'enriched';
   const sev = enriched && r.security_checked ? ((await db.get<{ n: number }>("SELECT COUNT(*) n FROM security_findings WHERE asset_id=? AND fixed=0 AND severity IN ('critical','high')", [r.asset_id]))?.n ?? 0) : null;
@@ -46,8 +51,10 @@ async function repoFacts(db: Db, r: RepoRow): Promise<RepoFacts> {
 async function webFacts(db: Db, assetId: string, kind: WebFacts['kind']): Promise<WebFacts> {
   const fin = await db.all<{ metric: string; claim_type: string }>('SELECT metric, claim_type FROM financial_claims WHERE asset_id=?', [assetId]);
   const ev = await evidenceFor(db, assetId);
-  const urls = new Set(ev.map((e) => e.url));
-  const onlySnippets = ev.length > 0 && ev.every((e) => e.evidence_type === 'search_snippet' || e.confidence === 'low');
+  const existenceVerified = ev.some((e) => EXISTENCE_TYPES.has(e.evidence_type) && e.confidence === 'high');
+  const biz = ev.filter((e) => !EXISTENCE_TYPES.has(e.evidence_type));
+  const urls = new Set(biz.map((e) => e.url));
+  const onlySnippets = biz.length > 0 && biz.every((e) => e.evidence_type === 'search_snippet' || e.confidence === 'low');
   if (kind === 'reference_site') {
     const w = await db.get<{ category: string | null; revenue_model: string | null; pricing: string | null; launched: string | null; competitors: string | null; japan_presence: string | null; traffic_estimate: string | null }>('SELECT * FROM websites WHERE asset_id=?', [assetId]);
     const traffic = w?.traffic_estimate ? [JSON.parse(w.traffic_estimate) as { claim_type: string }] : [];
@@ -55,7 +62,7 @@ async function webFacts(db: Db, assetId: string, kind: WebFacts['kind']): Promis
       kind, category: w?.category ?? null, revenueModels: parseJsonArray(w?.revenue_model), pricing: w?.pricing ?? null, launched: w?.launched ?? null,
       competitors: parseJsonArray(w?.competitors), japanPresence: (w?.japan_presence ?? 'unknown') as WebFacts['japanPresence'], trafficClaims: traffic,
       financialClaims: fin.filter((f) => !['users', 'traffic'].includes(f.metric)), pastTraction: fin.filter((f) => ['users', 'traffic'].includes(f.metric)),
-      siteStatus: 'active', acquisitionRoute: null, rightsNotes: null, sourceCount: urls.size, onlySearchSnippets: onlySnippets,
+      siteStatus: 'active', acquisitionRoute: null, rightsNotes: null, sourceCount: urls.size, onlySearchSnippets: onlySnippets, existenceVerified,
     };
   }
   const a = await db.get<{ kind: string; acquisition_route: string | null; site_status: string | null; rights_notes: string | null; past_operation: string | null }>('SELECT * FROM acquisitions WHERE asset_id=?', [assetId]);
@@ -63,13 +70,14 @@ async function webFacts(db: Db, assetId: string, kind: WebFacts['kind']): Promis
     kind, category: 'micro_saas', revenueModels: [], pricing: null, launched: null, competitors: [], japanPresence: 'unknown', trafficClaims: [],
     financialClaims: fin.filter((f) => !['users', 'traffic'].includes(f.metric)), pastTraction: fin.filter((f) => ['users', 'traffic', 'visitors'].includes(f.metric)),
     siteStatus: a?.site_status ?? null, acquisitionRoute: (a?.acquisition_route ?? null) as WebFacts['acquisitionRoute'], rightsNotes: a?.rights_notes ?? null,
-    sourceCount: urls.size, onlySearchSnippets: onlySnippets,
+    sourceCount: urls.size, onlySearchSnippets: onlySnippets, existenceVerified,
   };
 }
 
 export async function evaluateAsset(db: Db, assetId: string, type: string, portfolio: PortfolioProfile[], now = new Date()): Promise<Evaluation | null> {
   const ev = await evidenceFor(db, assetId);
-  const ec = evidenceConfidence(ev);
+  // Web/acquisition/dataset: confidence reflects BUSINESS evidence only; existence evidence feeds the existence gate.
+  const ec = evidenceConfidence(type === 'repository' ? ev : ev.filter((e) => !EXISTENCE_TYPES.has(e.evidence_type)));
   if (type === 'repository') {
     const r = await db.get<RepoRow>('SELECT * FROM repositories WHERE asset_id=?', [assetId]);
     return r ? scoreOss(await repoFacts(db, r), portfolio, ec, now) : null;

@@ -1,6 +1,6 @@
 // WEB OPPORTUNITY ATLAS CLI
 //   node --experimental-strip-types src/cli.ts <command> [--db data/atlas.db]
-// commands: init | collect github | collect seeds | evaluate | report | export | ventures | status | kill on|off
+// commands: init | collect github|seeds|ventures|datasets|all | verify web | evaluate | report | export | ventures | status | kill on|off
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { openSqlite, migrate } from './db/sqlite.ts';
@@ -10,6 +10,10 @@ import { importSeeds } from './pipeline/import-seeds.ts';
 import { evaluateAll } from './pipeline/evaluate.ts';
 import { buildDailyReport, saveReport } from './pipeline/report.ts';
 import { importVentures } from './pipeline/ventures.ts';
+import { verifyWeb } from './pipeline/verify-web.ts';
+import { runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
+import { appendFileSync } from 'node:fs';
+import { collectDatasets, loadDatasetQueries } from './pipeline/collect-datasets.ts';
 import { getSetting, runJob, setSetting } from './core/jobs.ts';
 import { appendAudit } from './core/audit.ts';
 import { dashboardSummary, listAssets, assetPassport, listSources, listImprovements, listVentures, toCsv } from './server/queries.ts';
@@ -39,7 +43,9 @@ async function main() {
         const cfg = loadGithubConfig();
         const max = Number(flag('max-enrich', String(cfg.enrich.maxRepos)));
         const status = await runJob(db, 'collect:github', async (ctx) => {
-          const r = await collectGithub(db, { ...cfg, enrich: { ...cfg.enrich, maxRepos: max } }, { token: process.env.GITHUB_TOKEN || undefined, log: (m) => console.error(m) });
+          const m = flag('mode', 'auto');
+          const mode = m === 'git' || m === 'api' ? m : undefined;
+          const r = await collectGithub(db, { ...cfg, enrich: { ...cfg.enrich, maxRepos: max } }, { token: process.env.GITHUB_TOKEN || undefined, log: (msg) => console.error(msg), mode });
           await ctx.log('info', JSON.stringify({ ...r, errors: r.errors.length }));
           out({ github: { ...r, errors: r.errors.slice(0, 20), errorCount: r.errors.length } });
         });
@@ -52,6 +58,27 @@ async function main() {
         out({ seeds: r });
       }
       if (sub === 'ventures' || sub === 'all') out({ ventures: await importVentures(db, join(ROOT, 'config/ventures.json')) });
+      if (sub === 'datasets') {
+        const cfg = loadDatasetQueries(join(ROOT, 'config/dataset-queries.json'));
+        const status = await runJob(db, 'collect:datasets', async (ctx) => {
+          const r = await collectDatasets(db, cfg, { log: (m) => console.error(m) });
+          await ctx.log('info', JSON.stringify({ ...r, errors: r.errors.length }));
+          out({ datasets: { ...r, errors: r.errors.slice(0, 20), errorCount: r.errors.length } });
+        });
+        console.error(`job collect:datasets -> ${status}`);
+        if (status === 'failed' || status === 'dead') process.exitCode = 1;
+      }
+      break;
+    }
+    case 'verify': {
+      if (sub !== 'web') throw new Error('usage: verify web [--limit n]');
+      const status = await runJob(db, 'verify:web', async (ctx) => {
+        const r = await verifyWeb(db, { limit: Number(flag('limit', '120')), log: (m) => console.error(m) });
+        await ctx.log('info', JSON.stringify({ ...r, errors: r.errors.length }));
+        out({ verify: { ...r, errors: r.errors.slice(0, 20), errorCount: r.errors.length } });
+      });
+      console.error(`job verify:web -> ${status}`);
+      if (status === 'failed' || status === 'dead') process.exitCode = 1;
       break;
     }
     case 'evaluate':
@@ -98,13 +125,20 @@ async function main() {
     case 'status':
       out({ kill_switch: (await getSetting(db, 'kill_switch')) ?? 'off', ...(await dashboardSummary(db)) });
       break;
+    case 'summary': {
+      // GitHub annotations + step summary for the daily workflow (measured DB counts only)
+      const s = await runSummary(db, flag('since', new Date(Date.now() - 6 * 3600_000).toISOString()), process.env.ATLAS_DB_SOURCE ?? 'unknown');
+      for (const l of summaryAnnotations(s)) console.log(l);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMarkdown(s));
+      break;
+    }
     case 'kill':
       if (sub !== 'on' && sub !== 'off') throw new Error('usage: kill on|off');
       await setSetting(db, 'kill_switch', sub, 'owner-cli');
       out({ kill_switch: sub });
       break;
     default:
-      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect all|evaluate|report|export|status|kill on|off> [--db path]');
+      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect datasets|collect all|verify web|evaluate|report|export|status|summary|kill on|off> [--db path]');
   }
   db.close();
 }

@@ -147,6 +147,16 @@ describe('jobs: lock, retry/backoff, dead-letter, kill switch, budget', () => {
     expect(await runJob(db, 'j', fail, { maxAttempts: 3, now, rand: () => 0 })).toBe('dead');
     expect((await db.get<{ status: string }>("SELECT status FROM jobs WHERE name='j'"))!.status).toBe('dead');
   });
+  it('releases a stale lock left by a killed process', async () => {
+    const db = await memDb();
+    await db.run("INSERT INTO jobs(name, lock_key, status, attempt, max_attempts, started_at) VALUES ('j','j','running',0,3,'2026-12-11T00:00:00Z')");
+    const now = () => new Date('2026-12-11T01:00:00Z');
+    expect(await runJob(db, 'j', async () => {}, { now })).toBe('locked'); // 1h old: still considered alive
+    expect(await runJob(db, 'j', async () => {}, { now: () => new Date('2026-12-11T05:00:00Z') })).toBe('ok');
+    const rows = await db.all<{ status: string; error: string | null }>("SELECT status, error FROM jobs WHERE name='j' ORDER BY id");
+    expect(rows.at(-1)!.status).toBe('ok');
+  });
+
   it('kill switch stops jobs before they start', async () => {
     const db = await memDb();
     await setSetting(db, 'kill_switch', 'on', 'owner@test');
@@ -209,5 +219,28 @@ describe('seed import provenance', () => {
     const e = await db.get<{ score: number | null; evidence_confidence: string }>('SELECT score, evidence_confidence FROM evaluations');
     expect(e!.evidence_confidence).toBe('insufficient');
     expect(e!.score).toBeNull(); // held: never a confident score from snippets alone
+  });
+});
+
+describe('daily enrichment rotation', () => {
+  it('enriches different repositories on consecutive runs and keeps earlier measurements', async () => {
+    const db = await memDb();
+    const s = githubStub();
+    const cfg = { queries: Q, enrich: { maxRepos: 1, minStars: 100, refreshDays: 7 } };
+    await collectGithub(db, cfg, { http: client(s.fn), now: NOW });
+    const after1 = await db.all<{ full_name: string; enrich_level: string; last_commit_at: string | null; enriched_at: string | null }>('SELECT full_name, enrich_level, last_commit_at, enriched_at FROM repositories ORDER BY full_name');
+    const first = after1.filter((r) => r.enrich_level === 'enriched');
+    expect(first).toHaveLength(1);
+    expect(first[0]!.last_commit_at).toBe('2023-01-01T00:00:00Z');
+
+    const next = new Date(NOW.getTime() + 86_400_000);
+    const r2 = await collectGithub(db, cfg, { http: client(s.fn), now: next });
+    expect(r2.skippedFresh).toBe(1);
+    const after2 = await db.all<{ full_name: string; enrich_level: string; last_commit_at: string | null; enriched_at: string | null }>('SELECT full_name, enrich_level, last_commit_at, enriched_at FROM repositories ORDER BY full_name');
+    const enriched2 = after2.filter((r) => r.enrich_level === 'enriched');
+    expect(enriched2).toHaveLength(2); // a new one was enriched...
+    const kept = after2.find((r) => r.full_name === first[0]!.full_name)!;
+    expect(kept.last_commit_at).toBe('2023-01-01T00:00:00Z'); // ...and the first one kept its data
+    expect(kept.enriched_at).toBe(first[0]!.enriched_at);
   });
 });

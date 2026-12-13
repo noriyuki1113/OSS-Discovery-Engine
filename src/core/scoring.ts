@@ -274,6 +274,8 @@ export interface WebFacts {
   rightsNotes: string | null;
   sourceCount: number;
   onlySearchSnippets: boolean;
+  /** existence/history independently confirmed (Wayback captures or registry data) */
+  existenceVerified?: boolean;
 }
 
 const DATA_CATS = new Set(['database', 'data_business', 'archive', 'api', 'directory']);
@@ -345,7 +347,11 @@ export function webGates(w: WebFacts): GateResult[] {
   g.push({ gate: 'tos_violation', status: 'pass', reason: '公開情報のみ。ログイン・CAPTCHA回避なし' });
   g.push({ gate: 'bad_seo_history', status: reference ? 'n/a' : route === 'C' || route === 'A' ? 'unknown' : 'n/a', reason: 'Wayback/被リンク監査は未実施' });
   g.push({ gate: 'fabricated_track_record', status: w.onlySearchSnippets ? 'unknown' : 'pass', reason: w.onlySearchSnippets ? '実績は検索スニペットのみ（一次情報未確認）' : '一次情報で確認' });
-  g.push({ gate: 'asset_existence', status: w.sourceCount === 0 ? 'fail' : w.onlySearchSnippets ? 'unknown' : 'pass', reason: w.sourceCount === 0 ? '出典なし' : w.onlySearchSnippets ? '検索結果のみで確認（公式ページ未取得）' : '出典あり' });
+  g.push({
+    gate: 'asset_existence',
+    status: w.existenceVerified ? 'pass' : w.sourceCount === 0 ? 'fail' : w.onlySearchSnippets ? 'unknown' : 'pass',
+    reason: w.existenceVerified ? 'Wayback/RDAPで実在・運営履歴を確認' : w.sourceCount === 0 ? '出典なし' : w.onlySearchSnippets ? '検索結果のみで確認（公式ページ未取得）' : '出典あり',
+  });
   return g;
 }
 

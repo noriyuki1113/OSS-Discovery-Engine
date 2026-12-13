@@ -1,0 +1,39 @@
+name: Deploy dashboard
+# Production deploy is an owner-approval gate: this workflow runs ONLY when the owner starts it by hand.
+# Target: https://web-opportunity-atlas.noriyuki-ktm.workers.dev (Cloudflare Access protected).
+# Secrets: CLOUDFLARE_API_TOKEN (Account: Workers Scripts Edit + D1 Edit), CLOUDFLARE_ACCOUNT_ID.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npm run build:web
+      - name: Apply D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply web-opportunity-atlas --remote
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      - name: Smoke test (must be blocked without login)
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://web-opportunity-atlas.noriyuki-ktm.workers.dev/api/summary)
+          echo "unauthenticated /api/summary -> $code"
+          case "$code" in 302|401|403) echo "::notice title=Deploy::protected (HTTP $code)";; *) echo "::error title=Deploy::unauthenticated request was not blocked (HTTP $code)"; exit 1;; esac

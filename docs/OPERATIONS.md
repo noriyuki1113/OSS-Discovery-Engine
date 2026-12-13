@@ -53,13 +53,25 @@ Claude Code のクラウドサンドボックス内での注意:
 - **実行結果の確認**: 実行ページの注釈（`ATLAS assets` / `ATLAS repos` / `ATLAS bands` / `ATLAS verification` / `ATLAS source runs` / `ATLAS steps`）とステップサマリー。失敗した情報源は `::warning` で表示される。
 - Artifact の容量: DB は約20MB。`atlas-db` は保持5日なので最大約100MB、レポートは1回約0.5MB×30日。
 
-## 本番デプロイ（未実施。承認が必要）
+## 本番ダッシュボード
 
-1. D1 の確保。COST_ESTIMATE に書いた (a)/(b)/(c) のいずれかを選ぶ。
-2. `wrangler d1 create web-opportunity-atlas` を実行し、`wrangler.jsonc` の `database_id` を更新する。
-3. `wrangler d1 migrations apply web-opportunity-atlas --remote` を実行する。
-4. Cloudflare Access のアプリケーションを作り、`TEAM_DOMAIN` と `POLICY_AUD` を設定する。`OWNER_EMAILS` はシークレットまたは vars で設定する。
-5. `workers_dev: false` のまま、カスタムドメイン（または Access で保護したルート）に `wrangler deploy` する。
+- URL: `https://web-opportunity-atlas.noriyuki-ktm.workers.dev`（Cloudflare Access アプリ「WEB OPPORTUNITY ATLAS」でオーナーのメールのみ許可）。
+- Worker 自身も Access の JWT を検証する（二重の保護）。`OWNER_EMAILS` は Worker のシークレット。未設定なら全 API が 503 で閉じる。
+- D1: `web-opportunity-atlas`（2026-12-13 作成。マイグレーション 0001–0002 適用済み）。
+- **デプロイは手動のみ**: Actions の「Deploy dashboard」を Run workflow したときだけ実行される（本番デプロイ＝承認ゲート）。マイグレーション適用 → デプロイ → 未ログインで `/api/summary` が拒否されることを確認する。
+- 必要な GitHub Secrets: `CLOUDFLARE_API_TOKEN`（アカウント権限「Workers スクリプト: 編集」「D1: 編集」のみ）、`CLOUDFLARE_ACCOUNT_ID`。
+
+### D1 との同期（`src/sync/d1.ts`）
+
+| 方向 | 内容 |
+|---|---|
+| D1 → Actions（実行の最初） | 設定（停止スイッチ・予算）、オーナーが決めた資産の状態（保留・却下など）・お気に入り・承認状態。値は形式を検査してから反映する |
+| Actions → D1（実行の最後） | 収集・評価したデータ。前回送った内容とのハッシュ比較で**変わった行だけ**を送る（D1 無料枠の書き込み 10万行/日に収める。1回の上限 6万行、残りは翌日） |
+| D1 のみ | 承認依頼、ダッシュボードから登録した深掘りジョブ、取得計画、ダッシュボードの監査ログ |
+
+- オーナーがダッシュボードで決めた状態は、パイプラインの更新で上書きしない。
+- 生の取得データ（asset_snapshots）は送らない（履歴行のみ）。
+- Secrets が無ければ同期は何もしない（注釈に skipped と出る）。
 
 ## COMMAND CENTER（development-os）との関係
 

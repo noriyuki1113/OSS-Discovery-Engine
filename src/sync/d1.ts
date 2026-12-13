@@ -1,0 +1,196 @@
+// Sync between the pipeline's SQLite (GitHub Actions) and the dashboard's Cloudflare D1.
+//
+// Ownership:
+//  * pipeline-owned tables (collected / derived data) are PUSHED to D1 as row-level deltas;
+//  * dashboard-owned state lives in D1 and is PULLED before the pipeline runs: settings (kill switch, budget)
+//    and the owner's per-asset decisions (status set by the owner, favorite, approval_state);
+//  * approvals, jobs queued from the dashboard, acquisition plans and the dashboard audit log stay in D1 only.
+// Only literal SQL built from local DB values is sent; nothing from D1 is executed locally except as data.
+import { createHash } from 'node:crypto';
+import type { Db, Row, SqlValue } from '../db/db.ts';
+import { stableJson } from '../core/util.ts';
+
+export interface D1Client {
+  /** run a read query, return rows */
+  query<T = Row>(sql: string, params?: SqlValue[]): Promise<T[]>;
+  /** run several write statements in one request */
+  exec(statements: string[]): Promise<void>;
+}
+
+/** Cloudflare D1 HTTP API client (api.cloudflare.com). Token needs only "D1: Edit" on the account. */
+export function d1Http(o: { accountId: string; databaseId: string; token: string; fetchImpl?: typeof fetch }): D1Client {
+  const f = o.fetchImpl ?? fetch;
+  const url = `https://api.cloudflare.com/client/v4/accounts/${o.accountId}/d1/database/${o.databaseId}/query`;
+  const call = async (body: unknown) => {
+    for (let attempt = 0; ; attempt++) {
+      const r = await f(url, { method: 'POST', headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60_000) });
+      const j = (await r.json().catch(() => ({}))) as { success?: boolean; errors?: Array<{ message: string }>; result?: Array<{ results?: unknown[] }> };
+      if (r.ok && j.success !== false) return j.result ?? [];
+      if ((r.status === 429 || r.status >= 500) && attempt < 3) {
+        await new Promise((res) => setTimeout(res, 2000 * 2 ** attempt));
+        continue;
+      }
+      throw new Error(`D1 HTTP ${r.status}: ${(j.errors ?? []).map((e) => e.message).join('; ').slice(0, 300)}`);
+    }
+  };
+  return {
+    async query<T>(sql: string, params: SqlValue[] = []) {
+      const res = await call({ sql, params });
+      return (res[0]?.results ?? []) as T[];
+    },
+    async exec(statements: string[]) {
+      if (statements.length) await call({ sql: statements.join(';\n') });
+    },
+  };
+}
+
+export function sqlLiteral(v: unknown): string {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return 'NULL';
+    return String(v);
+  }
+  if (typeof v === 'bigint') return v.toString();
+  if (v instanceof Uint8Array) return `X'${Buffer.from(v).toString('hex')}'`;
+  // eslint-disable-next-line no-control-regex -- NUL cannot appear inside a SQL string literal
+  return `'${String(v).replace(/\u0000/g, '').replace(/'/g, "''")}'`;
+}
+
+interface TableSpec {
+  name: string;
+  /** extra WHERE for rows to sync */
+  where?: string;
+  /** columns never overwritten on an existing D1 row (owner decisions made in the dashboard) */
+  keepOnUpdate?: string[];
+  /** column -> SQL expression used on conflict instead of excluded.col */
+  onUpdate?: Record<string, string>;
+}
+
+const OWNER_STATUSES = "('DISCOVERED','VERIFIED','EVALUATED')";
+
+// FK order (parents first). Dashboard-owned tables are deliberately absent.
+export const PUSH_TABLES: TableSpec[] = [
+  { name: 'sources' },
+  { name: 'assets', keepOnUpdate: ['favorite', 'approval_state', 'first_seen_at'], onUpdate: { status: `CASE WHEN assets.status IN ${OWNER_STATUSES} THEN excluded.status ELSE assets.status END` } },
+  { name: 'websites' },
+  { name: 'businesses' },
+  { name: 'repositories' },
+  { name: 'domains' },
+  { name: 'datasets' },
+  { name: 'acquisitions' },
+  { name: 'historical_evidence' },
+  { name: 'license_records' },
+  { name: 'security_findings' },
+  { name: 'market_signals' },
+  { name: 'financial_claims' },
+  { name: 'evaluations' },
+  { name: 'agent_reviews' },
+  { name: 'portfolio_projects' },
+  { name: 'project_improvements', keepOnUpdate: ['status'] },
+  { name: 'venture_proposals', keepOnUpdate: ['status'] },
+  { name: 'reports' },
+  { name: 'source_runs' },
+  { name: 'asset_snapshots', where: "source_id='history'" }, // passport change history only; raw payloads stay in Actions
+];
+
+async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: string[] }> {
+  const info = await db.all<{ name: string; pk: number }>(`PRAGMA table_info(${t})`);
+  return { cols: info.map((c) => c.name), pk: info.filter((c) => c.pk > 0).sort((a, b) => a.pk - b.pk).map((c) => c.name) };
+}
+
+export interface PushResult { upserts: number; deletes: number; requests: number; byTable: Record<string, number> }
+
+/** Pushes rows whose content changed since the last successful push. Budget-limited (D1 free tier). */
+export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; maxRequestBytes?: number } = {}): Promise<PushResult> {
+  const maxRows = opts.maxRows ?? 60_000;
+  const maxBytes = opts.maxRequestBytes ?? 90_000;
+  const res: PushResult = { upserts: 0, deletes: 0, requests: 0, byTable: {} };
+  let batch: string[] = [];
+  let batchBytes = 0;
+  let pendingState: Array<[string, string, string | null]> = []; // tbl, pk, hash (null = delete)
+  const flush = async () => {
+    if (!batch.length) return;
+    await d1.exec(batch);
+    res.requests++;
+    for (const [tbl, pk, hash] of pendingState) {
+      if (hash === null) await db.run('DELETE FROM sync_state WHERE tbl=? AND pk=?', [tbl, pk]);
+      else await db.run('INSERT INTO sync_state(tbl,pk,hash) VALUES (?,?,?) ON CONFLICT(tbl,pk) DO UPDATE SET hash=excluded.hash', [tbl, pk, hash]);
+    }
+    batch = [];
+    batchBytes = 0;
+    pendingState = [];
+  };
+  const add = async (stmt: string, state: [string, string, string | null]) => {
+    if (batchBytes + stmt.length > maxBytes) await flush();
+    batch.push(stmt);
+    batchBytes += stmt.length + 2;
+    pendingState.push(state);
+  };
+
+  const deletions: Array<{ t: string; pkCols: string[]; keys: string[] }> = [];
+  for (const spec of PUSH_TABLES) {
+    const { cols, pk } = await tableColumns(db, spec.name);
+    const pkCols = pk.length ? pk : ['rowid'];
+    const known = new Map((await db.all<{ pk: string; hash: string }>('SELECT pk, hash FROM sync_state WHERE tbl=?', [spec.name])).map((r) => [r.pk, r.hash]));
+    const rows = await db.all<Row>(`SELECT * FROM ${spec.name}${spec.where ? ` WHERE ${spec.where}` : ''}`);
+    const seen = new Set<string>();
+    const updatable = cols.filter((c) => !pkCols.includes(c) && !(spec.keepOnUpdate ?? []).includes(c));
+    const setClause = updatable.map((c) => `${c}=${spec.onUpdate?.[c] ?? `excluded.${c}`}`).join(', ');
+    let n = 0;
+    for (const r of rows) {
+      const key = JSON.stringify(pkCols.map((c) => r[c]));
+      seen.add(key);
+      const hash = createHash('sha256').update(stableJson(r)).digest('hex').slice(0, 32);
+      if (known.get(key) === hash) continue;
+      if (res.upserts >= maxRows) continue; // budget reached: the rest goes out on the next run
+      const stmt = `INSERT INTO ${spec.name}(${cols.join(',')}) VALUES (${cols.map((c) => sqlLiteral(r[c])).join(',')}) ON CONFLICT(${pkCols.join(',')}) DO ${setClause ? `UPDATE SET ${setClause}` : 'NOTHING'}`;
+      await add(stmt, [spec.name, key, hash]);
+      res.upserts++;
+      n++;
+    }
+    res.byTable[spec.name] = n;
+    const gone = [...known.keys()].filter((k) => !seen.has(k));
+    if (gone.length) deletions.push({ t: spec.name, pkCols, keys: gone });
+  }
+  // deletes children-first
+  for (const d of deletions.reverse()) {
+    for (const key of d.keys) {
+      const vals = JSON.parse(key) as SqlValue[];
+      await add(`DELETE FROM ${d.t} WHERE ${d.pkCols.map((c, i) => `${c}=${sqlLiteral(vals[i])}`).join(' AND ')}`, [d.t, key, null]);
+      res.deletes++;
+    }
+  }
+  await flush();
+  return res;
+}
+
+export interface PullResult { settings: number; assetDecisions: number }
+
+const PULL_SETTINGS = ['kill_switch', 'budget_usd_month', 'github_max_requests_per_run'];
+
+/** Pulls the owner's dashboard decisions into the local DB (values are validated; never executed). */
+export async function pullFromD1(db: Db, d1: D1Client): Promise<PullResult> {
+  const res: PullResult = { settings: 0, assetDecisions: 0 };
+  const settings = await d1.query<{ key: string; value: string; updated_at: string }>(`SELECT key, value, updated_at FROM settings WHERE key IN (${PULL_SETTINGS.map(() => '?').join(',')})`, PULL_SETTINGS);
+  const valid: Record<string, RegExp> = { kill_switch: /^(on|off)$/, budget_usd_month: /^\d{1,4}(\.\d{1,2})?$/, github_max_requests_per_run: /^\d{1,5}$/ };
+  for (const s of settings) {
+    if (!valid[s.key]?.test(String(s.value))) continue;
+    const local = await db.get<{ updated_at: string }>('SELECT updated_at FROM settings WHERE key=?', [s.key]);
+    if (local && local.updated_at >= s.updated_at) continue; // newer local change wins (e.g. CLI kill on)
+    await db.run('INSERT INTO settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at', [s.key, s.value, s.updated_at]);
+    res.settings++;
+  }
+  const decided = await d1.query<{ id: string; status: string; favorite: number; approval_state: string }>(
+    `SELECT id, status, favorite, approval_state FROM assets WHERE status NOT IN ${OWNER_STATUSES} OR favorite=1 OR approval_state<>'none'`,
+  );
+  const STATUS = /^[A-Z_]{2,32}$/;
+  const APPROVAL = /^(none|pending|approved|rejected)$/;
+  for (const a of decided) {
+    if (!STATUS.test(a.status) || !APPROVAL.test(a.approval_state)) continue;
+    const r = await db.run('UPDATE assets SET status=?, favorite=?, approval_state=? WHERE id=? AND (status<>? OR favorite<>? OR approval_state<>?)', [
+      a.status, a.favorite ? 1 : 0, a.approval_state, a.id, a.status, a.favorite ? 1 : 0, a.approval_state,
+    ]);
+    res.assetDecisions += r.changes;
+  }
+  return res;
+}

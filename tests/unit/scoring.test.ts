@@ -69,6 +69,39 @@ describe('OSS scoring', () => {
   });
 });
 
+describe('current demand on dormant repos (httpie case)', () => {
+  // httpie/cli as stored on 2026-12-13: last commit/push 2024-12-17, 81 issues/PRs updated in 90 days, no maintainer merges.
+  const httpie = (o: Partial<RepoFacts> = {}) => repo({
+    fullName: 'httpie/cli', description: 'Modern, user-friendly command-line HTTP client for the API era', topics: ['api', 'cli', 'http', 'json'], language: 'Python',
+    stars: 38760, forks: 3800, sizeKb: 9000, createdAt: '2012-02-25T00:00:00Z', lastActivityAt: '2024-12-17T00:00:00Z', openIssues: 377, recentIssueActivity: 81,
+    ossClass: 'DORMANT', ossFlags: ['DORMANT'], ...o,
+  });
+  const demand = (r: RepoFacts) => scoreOss(r, portfolio, 'high', NOW).criteria.find((c) => c.key === 'current_demand')!;
+  it('issue traffic without maintainer activity for 12+ months is discounted and labelled as unanswered', () => {
+    const d = demand(httpie());
+    expect(d.points).toBeLessThanOrEqual(7);
+    expect(d.reason).toMatch(/メンテナー活動なし 23か月/);
+    expect(d.reason).toMatch(/未対応の要望/);
+    expect(scoreOss(httpie(), portfolio, 'high', NOW).band).not.toBe('candidate');
+  });
+  it('the same traffic on an active repo keeps full weight', () => {
+    const d = demand(httpie({ lastActivityAt: '2026-12-01T00:00:00Z', ossClass: 'ACTIVE', ossFlags: [] }));
+    expect(d.points).toBe(17);
+    expect(d.reason).not.toMatch(/未対応/);
+  });
+  it('6-12 months idle is a partial discount; archived is treated as no maintainer', () => {
+    const half = demand(httpie({ lastActivityAt: '2026-04-01T00:00:00Z' })).points!;
+    expect(half).toBeGreaterThan(demand(httpie()).points!);
+    expect(half).toBeLessThan(17);
+    expect(demand(httpie({ archived: true, lastActivityAt: '2026-12-01T00:00:00Z' })).reason).toMatch(/アーカイブ済/);
+  });
+  it('package downloads are not discounted (real usage, independent of maintainer activity)', () => {
+    const d = demand(httpie({ packageDownloadsMonthly: 1_000_000 }));
+    expect(d.basis).toBe('measured');
+    expect(d.points).toBeGreaterThanOrEqual(13);
+  });
+});
+
 describe('Web scoring', () => {
   const w = (o: Partial<WebFacts> = {}): WebFacts => ({ kind: 'dormant_site', category: 'micro_saas', revenueModels: [], pricing: null, launched: null, competitors: [], japanPresence: 'unknown', trafficClaims: [], financialClaims: [], pastTraction: [], siteStatus: 'shut_down', acquisitionRoute: 'A', rightsNotes: null, sourceCount: 2, onlySearchSnippets: true, ...o });
   it('no traction / no revenue model => held (未確認), never guessed', () => {

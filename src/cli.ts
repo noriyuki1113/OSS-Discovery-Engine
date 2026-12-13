@@ -11,8 +11,9 @@ import { evaluateAll } from './pipeline/evaluate.ts';
 import { buildDailyReport, saveReport } from './pipeline/report.ts';
 import { importVentures } from './pipeline/ventures.ts';
 import { verifyWeb } from './pipeline/verify-web.ts';
-import { d1Http, pullFromD1, pushToD1, settleDeepDives } from './sync/d1.ts';
-import { candidateAnnotations, candidateDigest, candidateMarkdown, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
+import { d1AsDb, d1Http, pullFromD1, pushToD1, settleDeepDives } from './sync/d1.ts';
+import { broadcast, dailyMessage } from './core/notify.ts';
+import { candidateAnnotations, candidateDigest, candidateMarkdown, dailyFacts, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
 import { appendFileSync } from 'node:fs';
 import { collectDatasets, loadDatasetQueries } from './pipeline/collect-datasets.ts';
 import { getSetting, runJob, setSetting } from './core/jobs.ts';
@@ -170,13 +171,31 @@ async function main() {
       }
       break;
     }
+    case 'notify': {
+      // Morning summary to the owner's subscribed devices (Web Push). Subscriptions and the VAPID key live in D1.
+      if (sub !== 'daily') throw new Error('usage: notify daily --since <iso>');
+      const token = process.env.CLOUDFLARE_API_TOKEN;
+      const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+      if (!token || !accountId) {
+        console.log('::notice title=ATLAS notify::skipped (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set)');
+        break;
+      }
+      const remote = d1AsDb(d1Http({ accountId, databaseId: process.env.ATLAS_D1_DATABASE_ID ?? D1_DATABASE_ID, token }));
+      const pending = (await remote.get<{ n: number }>("SELECT COUNT(*) n FROM approvals WHERE status='pending'"))?.n ?? 0;
+      const since = flag('since', new Date(Date.now() - 6 * 3600_000).toISOString());
+      const msg = dailyMessage(await dailyFacts(db, since, pending));
+      const r = await broadcast(remote, msg);
+      await appendAudit(db, 'pipeline', 'notify.daily', null, { sent: r.sent, failed: r.failed, removed: r.removed });
+      console.log(`::notice title=ATLAS notify::sent=${r.sent} failed=${r.failed} removed=${r.removed}${r.errors.length ? ` errors=${r.errors.slice(0, 3).join(' | ').replace(/[\r\n]/g, ' ')}` : ''}`);
+      break;
+    }
     case 'kill':
       if (sub !== 'on' && sub !== 'off') throw new Error('usage: kill on|off');
       await setSetting(db, 'kill_switch', sub, 'owner-cli');
       out({ kill_switch: sub });
       break;
     default:
-      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect datasets|collect all|verify web|evaluate|report|export|status|summary|candidates|sync pull|sync push|kill on|off> [--db path]');
+      console.log('usage: atlas <init|collect github|collect seeds|collect ventures|collect datasets|collect all|verify web|evaluate|report|export|status|summary|candidates|sync pull|sync push|notify daily|kill on|off> [--db path]');
   }
   db.close();
 }

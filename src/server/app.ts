@@ -9,6 +9,7 @@ import { setSetting } from '../core/jobs.ts';
 import { loadPortfolio } from '../pipeline/evaluate.ts';
 import { nowIso } from '../core/util.ts';
 import { automationStatus, dispatchRun, recentRuns, type AutomationEnv } from './automation.ts';
+import { broadcast, ensureVapid, listDevices, removeSubscription, saveSubscription } from '../core/notify.ts';
 
 export interface AppEnv extends AuthEnv, AutomationEnv {
   db: Db;
@@ -115,6 +116,27 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
     if (m === 'POST' && path === '/api/automation/run') {
       const r = await dispatchRun(db, env, owner);
       return r.ok ? json({ ok: true }) : json({ error: r.error, message: r.message }, r.status);
+    }
+    if (m === 'GET' && path === '/api/push') {
+      // public VAPID key (created on first use) + this owner's registered devices (no endpoints or keys returned)
+      return json({ publicKey: (await ensureVapid(db)).publicKey, devices: await listDevices(db) });
+    }
+    if (m === 'POST' && path === '/api/push/subscribe') {
+      await saveSubscription(db, await readBody(req), req.headers.get('user-agent'));
+      await appendAudit(db, owner, 'push.subscribe', null, null);
+      return json({ ok: true });
+    }
+    if (m === 'POST' && path === '/api/push/unsubscribe') {
+      const n = await removeSubscription(db, (await readBody(req)).endpoint);
+      await appendAudit(db, owner, 'push.unsubscribe', null, { removed: n });
+      return json({ ok: true, removed: n });
+    }
+    if (m === 'POST' && path === '/api/push/test') {
+      const last = await db.get<{ at: string }>("SELECT at FROM audit_logs WHERE action='push.test' ORDER BY id DESC LIMIT 1");
+      if (last && Date.now() - Date.parse(last.at) < 60_000) return json({ error: 'cooldown', message: 'テスト通知は1分に1回までです。' }, 429);
+      const r = await broadcast(db, { title: 'ATLAS テスト通知', body: '通知は正常に届いています。毎朝の実行後にまとめを送ります。', url: '/automation', tag: 'atlas-test' }, { fetchImpl: env.fetchImpl });
+      await appendAudit(db, owner, 'push.test', null, { sent: r.sent, failed: r.failed, removed: r.removed });
+      return json({ ok: true, ...r, errors: r.errors.slice(0, 3) });
     }
     if (m === 'GET' && path === '/api/sources') return json(await Q.listSources(db));
     if (m === 'GET' && path === '/api/approvals') return json({ items: await Q.listApprovals(db), actions: GATED_ACTIONS });

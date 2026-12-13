@@ -119,6 +119,8 @@ test('automation page shows schedule and the deep-dive queue; passport offers �
   await expect(page.getByRole('heading', { name: '自動化の状況' })).toBeVisible();
   await expect(page.locator('main')).toContainText('毎日 06:05');
   await expect(page.locator('main')).toContainText('未設定'); // run-now hidden without a token
+  await expect(page.getByRole('heading', { name: '通知' })).toBeVisible();
+  await expect(page.locator('main')).toContainText(/通知を有効にする|ホーム画面に追加したアプリ|対応していません/);
   await page.goto('/repositories');
   await page.locator('main .list a[data-link]').first().click();
   await page.getByRole('button', { name: '優先再調査' }).click();

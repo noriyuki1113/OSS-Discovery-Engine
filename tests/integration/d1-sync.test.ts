@@ -102,3 +102,33 @@ describe('D1 sync', () => {
     expect((await local.get<{ value: string }>("SELECT value FROM settings WHERE key='budget_usd_month'"))?.value).not.toBe('DROP TABLE x');
   });
 });
+
+describe('morning notification from the daily run (D1 holds devices and the VAPID key)', () => {
+  it('builds facts from the local DB and delivers through the D1 adapter', async () => {
+    const { d1AsDb } = await import('../../src/sync/d1.ts');
+    const { ensureVapid, broadcast, dailyMessage } = await import('../../src/core/notify.ts');
+    const { dailyFacts } = await import('../../src/pipeline/run-summary.ts');
+    const { createECDH } = await import('node:crypto');
+    const { b64url } = await import('../../src/core/webpush.ts');
+    const local = await memDb();
+    const remote = await memDb();
+    const d1 = d1AsDb(fakeD1(remote));
+    await ensureVapid(remote); // created by the Worker when the owner subscribed
+    const ua = createECDH('prime256v1');
+    ua.generateKeys();
+    await remote.run("INSERT INTO push_subscriptions(endpoint,p256dh,auth,created_at) VALUES ('https://web.push.apple.com/dev-1',?,?,'2026-12-13T00:00:00Z')", [b64url(ua.getPublicKey()), b64url(crypto.getRandomValues(new Uint8Array(16)))]);
+    await remote.run("INSERT INTO approvals(action,target,payload,payload_hash,necessity,cost,effect,risk,alternatives,requested_by,requested_at,status) VALUES ('send_email','x','{}','h','n','c','e','r','a','owner','2026-12-13T00:00:00Z','pending')");
+
+    const id = await seed(local);
+    await local.run("INSERT INTO evaluations(asset_id,rubric,score,breakdown,evidence_confidence,band,hard_gates,gate_status,evaluator,evaluated_at) VALUES (?,'web_v1',86,'{}','high','candidate','[]','unknown','rules:v1','2026-12-13T21:30:00Z')", [id]);
+    const pending = (await d1.get<{ n: number }>("SELECT COUNT(*) n FROM approvals WHERE status='pending'"))!.n;
+    const facts = await dailyFacts(local, '2026-12-13T21:05:00Z', pending);
+    expect(facts).toMatchObject({ candidates: 1, newlyRanked: 1, pendingApprovals: 1, topScore: 86, killed: false });
+
+    const urls: string[] = [];
+    const r = await broadcast(d1, dailyMessage(facts), { fetchImpl: (async (u: string) => { urls.push(u); return new Response(null, { status: 201 }); }) as unknown as typeof fetch });
+    expect(r).toMatchObject({ sent: 1, failed: 0, removed: 0 });
+    expect(urls).toEqual(['https://web.push.apple.com/dev-1']);
+    expect((await remote.get<{ last_success_at: string | null }>('SELECT last_success_at FROM push_subscriptions'))!.last_success_at).not.toBeNull();
+  });
+});

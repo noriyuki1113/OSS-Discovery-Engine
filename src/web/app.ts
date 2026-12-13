@@ -286,8 +286,65 @@ const ROUTES: Record<string, () => Promise<void>> = {
   },
 };
 
+// ---------------------------------------------------------------- push notifications
+const b64ToBytes = (s: string) => {
+  const t = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
+  return Uint8Array.from(t, (c) => c.charCodeAt(0));
+};
+async function notificationSection(): Promise<HTMLElement> {
+  const box = h('section', { class: 'card', 'aria-live': 'polite' });
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const isIos = /iPhone|iPad/.test(navigator.userAgent);
+  if (!supported || (isIos && !standalone)) {
+    box.append(h('p', { class: 'small', style: 'margin:0' }, isIos ? 'iPhone では、ホーム画面に追加したアプリ（iOS 16.4 以降）から通知を設定できます。' : 'このブラウザは Web Push 通知に対応していません。'));
+    return box;
+  }
+  const info = await api<{ publicKey: string; devices: Array<{ id: number; label: string | null; created_at: string; last_success_at: string | null; last_error: string | null; endpoint_host: string }> }>('/api/push');
+  const reg = await navigator.serviceWorker.ready;
+  const current = await reg.pushManager.getSubscription();
+  const refresh = async () => box.replaceWith(await notificationSection());
+  const enable = async () => {
+    try {
+      const perm = await Notification.requestPermission(); // first await: must run inside the tap (iOS)
+      if (perm !== 'granted') { toast('通知が許可されませんでした（端末の設定 → 通知 から変更できます）'); return; }
+      const old = await reg.pushManager.getSubscription();
+      if (old) await old.unsubscribe();
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(info.publicKey) });
+      await api('/api/push/subscribe', sub.toJSON());
+      toast('この端末で通知を受け取ります');
+      await refresh();
+    } catch (e) { toast(`通知を有効にできませんでした: ${String(e instanceof Error ? e.message : e)}`); }
+  };
+  const disable = async () => {
+    try {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await api('/api/push/unsubscribe', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+      toast('この端末の通知を止めました');
+      await refresh();
+    } catch (e) { toast(String(e instanceof Error ? e.message : e)); }
+  };
+  const test = async () => {
+    try {
+      const r = await api<{ sent: number; failed: number; removed: number; errors: string[] }>('/api/push/test', {});
+      toast(r.sent ? `テスト通知を${r.sent}台に送りました` : `送信できませんでした${r.errors[0] ? `: ${r.errors[0]}` : ''}`);
+      await refresh();
+    } catch (e) { toast(String(e instanceof Error ? e.message : e)); }
+  };
+  const on = !!current && Notification.permission === 'granted';
+  box.append(
+    h('p', { style: 'margin-top:0' }, '毎朝の実行後（7時前後）に、検討候補・新たな上位入り・承認待ち・取得失敗の件数を通知します。件数はすべて実測値です。'),
+    h('p', { class: 'small' }, h('span', { class: `chip ${on ? 'good' : 'warn'}` }, on ? 'この端末: 通知オン' : Notification.permission === 'denied' ? 'この端末: 通知が拒否されています（端末の設定で許可）' : 'この端末: 通知オフ')),
+    h('div', { class: 'actions' }, on ? h('button', { type: 'button', onclick: disable }, '通知を止める') : h('button', { type: 'button', class: 'primary', onclick: enable, disabled: Notification.permission === 'denied' }, '通知を有効にする'),
+      info.devices.length ? h('button', { type: 'button', onclick: test }, 'テスト通知を送る') : null),
+    info.devices.length ? h('ul', { class: 'small', style: 'margin:10px 0 0;padding-left:18px' }, info.devices.map((d) => h('li', {}, `${d.label ?? '端末'}（${d.endpoint_host}）登録 ${fmtTime(d.created_at)}`, d.last_success_at ? ` ・ 最終送信 ${fmtTime(d.last_success_at)}` : '', d.last_error ? h('span', { class: 'chip warn' }, ` 直近エラー: ${d.last_error.slice(0, 60)}`) : ''))) : h('p', { class: 'small muted', style: 'margin:10px 0 0' }, '登録された端末はありません。'),
+  );
+  return box;
+}
+
 async function automationPage() {
   const a = await api<AutomationStatus>('/api/automation');
+  const notifyEl = h('div', {}, h('p', { class: 'card small muted' }, '通知設定を確認中…'));
   const runsEl = h('div', { class: 'card small muted' }, '実行履歴を取得中…');
   const runBtn = a.dispatch.configured
     ? h('button', { type: 'button', class: 'primary', disabled: !!a.dispatch.cooldownUntil || a.killSwitch === 'on', onclick: async () => {
@@ -308,6 +365,7 @@ async function automationPage() {
       h('dt', {}, '最新レポート'), h('dd', {}, a.latestReport ? link('/reports', `${str(a.latestReport.period)}（${fmtTime(a.latestReport.created_at)}）`) : '—')),
       h('div', { class: 'actions', style: 'margin-top:10px' }, runBtn ?? h('p', { class: 'small muted', style: 'margin:0' }, '「今すぐ実行」は未設定です（Workerシークレット GITHUB_DISPATCH_TOKEN を設定すると使えます。docs/OPERATIONS.md 参照）。'),
         a.dispatch.cooldownUntil ? h('span', { class: 'small muted' }, `次の手動実行は ${fmtTime(a.dispatch.cooldownUntil)} 以降`) : null)),
+    h('h2', {}, '通知'), notifyEl,
     h('h2', {}, '直近のワークフロー実行'), runsEl,
     h('h2', {}, '取得元ごとの最新状況'),
     h('div', { class: 'card table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['取得元', '開始', '状態', '取得', '新規', 'エラー'].map((x) => h('th', { scope: 'col' }, x)))),
@@ -319,6 +377,7 @@ async function automationPage() {
       d.asset_id ? link(`/asset/${String(d.asset_id)}`, str(d.name ?? d.asset_id)) : '—',
       h('div', { class: 'muted' }, `依頼 ${fmtTime(d.requested_at)}${d.finished_at ? ` ・ 終了 ${fmtTime(d.finished_at)}` : ''}${d.result || d.error ? ` ・ ${str(d.result ?? d.error)}` : ''}`)))) : h('p', { class: 'card small muted' }, '登録はありません。'),
   );
+  notificationSection().then((el) => notifyEl.replaceChildren(el)).catch((e) => notifyEl.replaceChildren(h('p', { class: 'card small muted' }, `通知設定を読み込めませんでした: ${String(e instanceof Error ? e.message : e)}`)));
   api<{ items: Row[]; error?: string }>('/api/automation/runs').then((d) => {
     const RUN_JA: Record<string, string> = { success: '成功', failure: '失敗', cancelled: '取消', skipped: 'スキップ', in_progress: '実行中', queued: '待機中' };
     runsEl.className = 'card';

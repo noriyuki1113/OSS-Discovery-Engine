@@ -203,3 +203,51 @@ describe('API: automation status, run-now dispatch, deep-dive request', () => {
     expect(s3.newSince).toBeNull(); // invalid timestamp ignored
   });
 });
+
+describe('API: Web Push subscriptions and delivery', () => {
+  const ORIGIN = 'http://127.0.0.1:8787';
+  const call = (e: AppEnv, path: string, body?: unknown) =>
+    handleApi(new Request(`${ORIGIN}${path}`, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-atlas-csrf': '1', 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' } }), e);
+  const subFor = async (endpoint: string) => {
+    const { createECDH } = await import('node:crypto');
+    const { b64url } = await import('../../src/core/webpush.ts');
+    const ua = createECDH('prime256v1');
+    ua.generateKeys();
+    return { endpoint, keys: { p256dh: b64url(ua.getPublicKey()), auth: b64url(crypto.getRandomValues(new Uint8Array(16))) } };
+  };
+
+  it('creates one VAPID key, hides it from settings, validates subscriptions, and prunes expired devices', async () => {
+    const db = await memDb();
+    const statusFor: Record<string, number> = { a: 201, b: 410, c: 500 };
+    const sent: string[] = [];
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      sent.push(String(url));
+      expect(String((init!.headers as Record<string, string>).authorization)).toMatch(/^vapid t=.+, k=.+$/);
+      expect((init!.headers as Record<string, string>)['content-encoding']).toBe('aes128gcm');
+      return new Response(null, { status: statusFor[String(url).slice(-1)] ?? 500 });
+    }) as typeof fetch;
+    const e = { db, ENVIRONMENT: 'local', OWNER_EMAILS: 'owner@example.com', fetchImpl } as AppEnv;
+
+    const k1 = (await (await call(e, '/api/push')).json()) as { publicKey: string; devices: unknown[] };
+    const k2 = (await (await call(e, '/api/push')).json()) as { publicKey: string };
+    expect(k1.publicKey).toBe(k2.publicKey);
+    expect(k1.devices).toEqual([]);
+    const settings = (await (await call(e, '/api/settings')).json()) as { settings: Array<{ key: string }> };
+    expect(settings.settings.map((s) => s.key)).not.toContain('secret_vapid');
+
+    expect((await call(e, '/api/push/subscribe', await subFor('https://evil.example/a'))).status).toBe(400);
+    for (const x of ['a', 'b', 'c']) expect((await call(e, '/api/push/subscribe', await subFor(`https://web.push.apple.com/dev-${x}`))).status).toBe(200);
+    const dev = (await (await call(e, '/api/push')).json()) as { devices: Array<{ label: string; endpoint_host: string }> };
+    expect(dev.devices).toHaveLength(3);
+    expect(dev.devices[0]).toMatchObject({ label: 'iPhone', endpoint_host: 'web.push.apple.com' });
+    expect(JSON.stringify(dev)).not.toContain('dev-a'); // endpoints (capability URLs) are not returned
+
+    const t = (await (await call(e, '/api/push/test', {})).json()) as { sent: number; failed: number; removed: number };
+    expect(t).toMatchObject({ sent: 1, failed: 1, removed: 1 });
+    expect(sent.every((u) => u.startsWith('https://web.push.apple.com/'))).toBe(true);
+    expect((await call(e, '/api/push/test', {})).status).toBe(429); // 1/min
+    expect((await db.all('SELECT endpoint FROM push_subscriptions ORDER BY id')).map((r) => r.endpoint)).toEqual(['https://web.push.apple.com/dev-a', 'https://web.push.apple.com/dev-c']);
+
+    expect(((await (await call(e, '/api/push/unsubscribe', { endpoint: 'https://web.push.apple.com/dev-c' })).json()) as { removed: number }).removed).toBe(1);
+  });
+});

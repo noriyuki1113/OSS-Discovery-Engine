@@ -107,9 +107,11 @@ export async function sendPush(sub: PushSubscriptionInput, msg: PushMessage, key
       method: 'POST',
       headers: { authorization: await vapidAuthorization(sub.endpoint, keys, opts.subject, opts.now), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(opts.ttl ?? 86400), urgency: 'normal', topic: (msg.tag ?? 'atlas').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'atlas' },
       body,
-      redirect: 'error',
+      // never follow a redirect with the VAPID token ('error' is not supported by the Workers runtime)
+      redirect: 'manual',
     });
     if (r.status >= 200 && r.status < 300) return { ok: true, status: r.status };
+    if (r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400)) return { ok: false, status: r.status, gone: false, error: `redirect refused (HTTP ${r.status})` };
     const text = (await r.text().catch(() => '')).slice(0, 200);
     return { ok: false, status: r.status, gone: r.status === 404 || r.status === 410, error: `HTTP ${r.status} ${text}`.trim() };
   } catch (e) {

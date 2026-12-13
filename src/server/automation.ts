@@ -78,7 +78,7 @@ export async function recentRuns(env: AutomationEnv): Promise<Array<Record<strin
   const headers: Record<string, string> = { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'web-opportunity-atlas-dashboard' };
   if (env.GITHUB_DISPATCH_TOKEN) headers.authorization = `Bearer ${env.GITHUB_DISPATCH_TOKEN}`;
   const r = await (env.fetchImpl ?? fetch)(`https://api.github.com/repos/${repoOf(env)}/actions/workflows/${WORKFLOW}/runs?per_page=5`, { headers });
-  if (!r.ok) throw new Error(`GitHub runs: HTTP ${r.status}`);
+  if (!r.ok) throw new Error(r.status === 403 && !env.GITHUB_DISPATCH_TOKEN ? 'GitHub が匿名アクセスを制限しています（GITHUB_DISPATCH_TOKEN を設定すると表示されます）' : `GitHub runs: HTTP ${r.status}`);
   const d = (await r.json()) as { workflow_runs?: Array<Record<string, unknown>> };
   return (d.workflow_runs ?? []).map((w) => ({ id: w.id, status: w.status, conclusion: w.conclusion, event: w.event, created_at: w.created_at, updated_at: w.updated_at, html_url: typeof w.html_url === 'string' && w.html_url.startsWith('https://github.com/') ? w.html_url : null }));
 }

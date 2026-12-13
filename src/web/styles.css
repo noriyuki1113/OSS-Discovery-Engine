@@ -83,6 +83,19 @@ button[aria-pressed="true"] { background: var(--panel-2); border-color: var(--ac
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Phones: data tables become one card per row (first column as the title, other cells as "label value") */
+@media (max-width: 640px) {
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  table.stack, table.stack tbody { display: block; width: 100%; }
+  table.stack tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  table.stack tr:last-child { border-bottom: 0; }
+  table.stack td { display: flex; align-items: baseline; gap: 8px; border: 0; padding: 3px 0; overflow-wrap: break-word; }
+  table.stack td::before { content: attr(data-label); flex: none; color: var(--muted); font-size: 12px; }
+  table.stack td:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 14px; padding-bottom: 6px; }
+  table.stack td.wide { grid-column: 1 / -1; }
+  table.stack td:empty { display: none; }
+  table.stack td:first-child::before { content: none; }
+}
 pre, .pre { white-space: pre-wrap; word-break: break-word; background: var(--panel-2); border-radius: 10px; padding: 12px; font-size: 12.5px; line-height: 1.55; max-height: 70vh; overflow: auto; }
 details { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; background: var(--panel); margin: 8px 0; }
 summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }

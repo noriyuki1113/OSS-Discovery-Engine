@@ -219,3 +219,13 @@ export async function settleDeepDives(db: Db, d1: D1Client): Promise<DeepDiveSyn
   }
   return res;
 }
+
+/** The D1 HTTP client seen through the Db interface (for code shared with the Worker, e.g. notifications). */
+export function d1AsDb(d1: D1Client): Db {
+  return {
+    all: (sql, params) => d1.query(sql, params),
+    get: async (sql, params) => (await d1.query(sql, params))[0] ?? null,
+    run: async (sql, params) => { await d1.query(sql, params); return { changes: 0, lastId: null }; },
+    exec: (sql) => d1.exec([sql]),
+  } as Db;
+}

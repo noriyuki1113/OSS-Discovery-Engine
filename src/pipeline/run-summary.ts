@@ -144,3 +144,22 @@ export function candidateMarkdown(c: CandidateDigest[]): string {
   return ['## 上位候補（ルール評価）', '', '| # | 名前 | 種別 | 点 | 帯 | 証拠 | ゲート | 未確認 |', '|---|---|---|---|---|---|---|---|',
     ...c.map((x, i) => `| ${i + 1} | ${x.isNew ? '🆕 ' : ''}${x.name.replace(/\|/g, '\\|')} | ${x.type} | ${x.score} | ${x.band} | ${x.evidence} | ${x.gateStatus} | ${x.unknowns.join(', ')} |`), ''].join('\n');
 }
+
+/** Facts for the morning push notification (local DB measurements + the D1 approval queue). */
+export async function dailyFacts(db: Db, since: string, pendingApprovals: number): Promise<import('../core/notify.ts').DailyFacts> {
+  const killed = (await db.get<{ value: string }>("SELECT value FROM settings WHERE key='kill_switch'"))?.value === 'on';
+  const digest = await candidateDigest(db, since, 1000);
+  const s = await runSummary(db, since, '');
+  const done = (await db.get<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE name LIKE 'deep_dive:%' AND status='ok' AND finished_at >= ?", [since]))?.n ?? 0;
+  return {
+    ranked: digest.length,
+    candidates: digest.filter((d) => ['top', 'focus', 'candidate'].includes(d.band)).length,
+    newlyRanked: digest.filter((d) => d.isNew).length,
+    topName: digest[0]?.name ?? null,
+    topScore: digest[0]?.score ?? null,
+    pendingApprovals,
+    failedSources: [...new Set(s.sourceRuns.filter((r) => r.status === 'failed').map((r) => r.source_id))],
+    deepDivesDone: done,
+    killed,
+  };
+}

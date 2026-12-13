@@ -568,6 +568,35 @@ function deepDiveStatus(list: Row[]) {
     h('span', { class: 'muted' }, `依頼 ${str(d.requested_at).slice(0, 16).replace('T', ' ')}${d.finished_at ? ` ・ 終了 ${str(d.finished_at).slice(0, 16).replace('T', ' ')}` : ''}`), d.result || d.error ? h('span', {}, ` ・ ${str(d.result ?? d.error)}`) : null);
 }
 
+// ---------------------------------------------------------------- passport: 技術・事業情報 (DB columns -> Japanese labels)
+const DETAIL_HIDDEN = new Set(['asset_id', 'github_id', 'full_name', 'owner_type', 'enrich_mode', 'enrich_level', 'security_checked', 'oss_class', 'oss_flags']);
+const DETAIL_JA: Record<string, string> = {
+  html_url: 'GitHub', owner_login: '所有者', description: '説明', stars: 'スター', forks: 'Fork', watchers: 'ウォッチ', open_issues: '未解決Issue', contributors: '貢献者',
+  language: '主な言語', topics: 'トピック', created_at: '作成日', pushed_at: '最終push', last_commit_at: '最終コミット', last_release_at: '最終リリース', archived: 'アーカイブ済み',
+  disabled: '無効化', is_fork: 'Fork由来', homepage: 'ホームページ', license_spdx: 'ライセンス', successor: '後継の記載', maintainer_wanted: 'メンテナー募集', deprecation_notice: '非推奨の記載',
+  package_usage: 'パッケージ', recent_issue_activity: '直近90日のIssue/PR更新', enriched_at: '詳細取得日',
+  operator: '運営者', launched: '開始', market: '市場', category: 'カテゴリ', features: '特徴', uniqueness: '独自性', revenue_model: '収益モデル', pricing: '価格', traffic_estimate: 'アクセス推定',
+  tech_stack: '技術スタック', competitors: '競合', success_factors: '成功要因', business_ideas: '事業アイデア', japan_presence: '日本での展開',
+  model: 'モデル', lesson: '教訓', details: '詳細',
+  domain: 'ドメイン', registrar: 'レジストラ', registered_at: '登録日', expires_at: '有効期限', rdap_status: 'RDAP状態', wayback_first: 'Wayback初回', wayback_last: 'Wayback最終', wayback_captures: 'Wayback保存数', previous_use: '過去の用途', acquisition_route: '取得ルート',
+  provider: '提供者', api_url: 'API', record_count: 'レコード数', formats: '形式', has_api: 'APIあり', auth: '認証', rate_limit: 'レート制限', update_frequency: '更新頻度', license: 'ライセンス', license_url: 'ライセンス原文',
+  commercial_use: '商用利用', redistribution: '再配布', attribution_required: '出典表示', cost: '費用', quality_notes: '品質メモ', synergy: '相乗効果', new_business_idea: '新規事業案',
+  kind: '種類', marketplace: 'マーケットプレイス', past_operation: '過去の運営', operating_period: '運営期間', site_status: 'サイトの状態', status_source_url: '状態の出典', status_date: '状態の確認日',
+  reason_stopped: '停止理由', remaining_demand: '残る需要', route_rationale: 'ルートの根拠', rights_notes: '権利メモ', asking_price: '希望価格', rebuild_idea: '再構築案', monetization_after: '取得後の収益化',
+};
+const DETAIL_BOOL = new Set(['archived', 'disabled', 'is_fork', 'maintainer_wanted', 'has_api', 'attribution_required']);
+function detailValue(k: string, v: unknown): Child {
+  const sv = String(v);
+  if (DETAIL_BOOL.has(k) && (v === 0 || v === 1 || sv === '0' || sv === '1')) return sv === '1' ? 'はい' : 'いいえ';
+  if (/_at$|^wayback_(first|last)$|^status_date$/.test(k) && /^\d{4}-\d{2}-\d{2}/.test(sv)) return sv.slice(0, 10);
+  if (typeof v === 'number') return v.toLocaleString();
+  if (/^https?:\/\//.test(sv)) return ext(v);
+  if (sv.startsWith('[')) { try { const a = JSON.parse(sv) as unknown[]; if (a.every((x) => typeof x === 'string')) return a.join(', '); } catch { /* fall through */ } }
+  if (k === 'successor') { try { const o = JSON.parse(sv) as { name: string; url: string | null }; return o.url ? h('span', {}, `${o.name} — `, ext(o.url)) : o.name; } catch { /* fall through */ } }
+  if (sv.startsWith('[') || sv.startsWith('{')) return h('pre', { style: 'max-height:200px' }, sv);
+  return sv;
+}
+
 async function passportPage(id: string) {
   const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[] }>(`/api/assets/${encodeURIComponent(id)}`);
   const a = p.asset;
@@ -583,7 +612,7 @@ async function passportPage(id: string) {
       else { toast(`${label}: 完了`); passportPage(id); }
     } catch (err) { toast(String(err)); }
   } }, label);
-  const detail = p.detail ? Object.entries(p.detail).filter(([k, v]) => k !== 'asset_id' && v != null && v !== '' && v !== '[]') : [];
+  const detail = p.detail ? Object.entries(p.detail).filter(([k, v]) => !DETAIL_HIDDEN.has(k) && v != null && v !== '' && v !== '[]') : [];
   const past = p.evidence.filter((x) => x.period === 'past');
   const cur = p.evidence.filter((x) => x.period === 'current');
   const evList = (list: Row[]) => h('ul', { class: 'small' }, list.length ? list.map((x) => h('li', {}, h('span', { class: `chip ${x.confidence === 'high' ? 'good' : x.confidence === 'low' ? 'warn' : ''}` }, `信頼度:${x.confidence}`), ' ', h('span', { class: 'chip' }, CLAIM_JA[String(x.claim_type)] ?? str(x.claim_type)), ' ', str(x.claim), x.value ? `: ${x.value}` : '', ' — ', ext(x.url, '出典'), h('span', { class: 'muted' }, ` (${str(x.retrieved_at).slice(0, 10)})`))) : [h('li', { class: 'muted' }, '未確認（証拠なし）')]);
@@ -610,7 +639,7 @@ async function passportPage(id: string) {
     p.financial.length ? h('section', {}, h('h2', {}, '収益・規模の主張'), h('div', { class: 'notice' }, '実績値・推定値・自己申告・未確認を区別しています。自己申告は検証済みの事実ではありません。'), h('ul', { class: 'small' }, p.financial.map((f) => h('li', {}, h('span', { class: 'chip' }, CLAIM_JA[String(f.claim_type)] ?? str(f.claim_type)), ` ${str(f.metric)}: ${str(f.value)} `, f.quote ? h('q', {}, String(f.quote)) : null, ' — ', ext(f.source_url, '出典'))))) : null,
     p.licenses.length ? h('section', {}, h('h2', {}, '権利情報（ライセンス一次判定）'), ...p.licenses.map((l) => h('div', { class: 'card small' }, h('p', {}, h('span', { class: 'chip' }, str(l.detected_spdx)), ' ', h('span', { class: 'chip' }, `区分: ${str(l.license_category)}`), ' ', h('span', { class: 'chip' }, `商用: ${str(l.commercial_use)}`)), h('pre', {}, str(l.scope_note)), l.license_text ? h('details', {}, h('summary', {}, 'LICENSE全文'), h('pre', {}, String(l.license_text))) : h('p', { class: 'muted' }, 'LICENSE全文: 未取得')))) : null,
     h('section', {}, h('h2', {}, 'セキュリティ'), p.security.length ? h('ul', { class: 'small' }, p.security.map((s) => h('li', {}, h('span', { class: `chip ${s.fixed ? 'good' : 'bad'}` }, `${str(s.severity)}${s.fixed ? '・修正済' : '・未修正'}`), ` ${str(s.advisory_id)} ${str(s.summary)} `, ext(s.url, '詳細')))) : h('p', { class: 'small muted' }, a.asset_type === 'repository' ? '既知のアドバイザリなし、または未照会（未照会の場合はゲートが「未確認」）' : '対象外/未監査')),
-    detail.length ? h('section', {}, h('h2', {}, '技術・事業情報'), h('div', { class: 'card table-wrap' }, h('table', {}, h('tbody', {}, detail.map(([k, v]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', {}, /^https?:\/\//.test(String(v)) ? ext(v) : String(v).startsWith('[') || String(v).startsWith('{') ? h('pre', { style: 'max-height:200px' }, String(v)) : String(v)))))))) : null,
+    detail.length ? h('section', {}, h('h2', {}, '技術・事業情報'), h('div', { class: 'card table-wrap' }, h('table', { class: 'kv-table' }, h('tbody', {}, detail.map(([k, v]) => h('tr', { class: String(v).length > 22 || /^https?:|^[[{]/.test(String(v)) ? 'wide' : '' }, h('th', { scope: 'row' }, DETAIL_JA[k] ?? k), h('td', {}, detailValue(k, v)))))))) : null,
     p.reviews.length ? h('section', {}, h('h2', {}, 'エージェント評価（rules:v1）'), h('p', { class: 'small muted' }, '同一基盤の規則による役割分担であり、独立した外部専門家の監査ではありません。'), h('ul', { class: 'list' }, p.reviews.map((r) => h('li', { class: 'card small' }, h('b', {}, str(r.role)), ' ', h('span', { class: `chip ${r.stance === 'support' ? 'good' : r.stance === 'oppose' ? 'bad' : 'warn'}` }, str(r.stance)), h('div', {}, str(r.summary)), h('div', { class: 'muted' }, `根拠ID: ${parseArr(r.evidence_ids).join(', ') || 'なし'}`))))) : null,
     p.plans.length ? h('section', {}, h('h2', {}, '取得計画'), ...p.plans.map((pl) => h('pre', {}, `段階: ${pl.stage} / ルート: ${pl.route}\n費用: ${pl.costs}\nシナリオ: ${pl.scenarios}\nリスク: ${pl.risks}`))) : null,
     h('section', {}, h('h2', {}, '評価履歴'), h('ul', { class: 'small' }, p.evaluations.map((x) => h('li', {}, `${str(x.evaluated_at).slice(0, 16)} ・ ${x.score ?? '保留'} ・ ${BAND_JA[String(x.band)] ?? x.band} ・ ${EC_JA[String(x.evidence_confidence)] ?? ''} ・ ${str(x.evaluator)}`)))),

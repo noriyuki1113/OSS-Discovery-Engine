@@ -167,3 +167,15 @@ test('data tables become labelled cards on a phone-width screen', async ({ page 
   expect(box!.height).toBeLessThan(40);
   await noHorizontalScroll(page);
 });
+
+test('asset page shows 技術・事業情報 with Japanese labels, label above value on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/repositories');
+  await page.locator('main a[href^="/asset/"]').first().click();
+  const table = page.locator('table.kv-table');
+  await expect(table).toContainText('スター');
+  await expect(table).not.toContainText('github_id');
+  const th = table.locator('th').first();
+  expect((await th.boundingBox())!.height).toBeLessThan(30); // label on one line, not broken per character
+  await noHorizontalScroll(page);
+});

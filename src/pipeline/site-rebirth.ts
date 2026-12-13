@@ -267,7 +267,7 @@ export async function evaluateSites(db: Db, at: string): Promise<{ evaluated: nu
     await db.run('UPDATE site_rebirth SET components=?, restorability=?, legal_reuse=?, cost=?, score=?, excluded=?, parts=?, tiers=?, rules=?, evaluated_at=? WHERE asset_id=?',
       [JSON.stringify(comps), sum.restorability, sum.legalReuse, JSON.stringify(cost), sc.score, sc.excluded, JSON.stringify(sc.parts), JSON.stringify(sc.tiers), sc.rules, at, r.asset_id]);
     // a researched seed carries sources; a derived candidate is sourced by its repository page
-    scored.push({ id: r.asset_id, score: sc.score, tiers: sc.tiers, sourced: r.origin === 'seed' || !!r.repo_url, operating: f.operating, legalRisk: facts.legalRisk ?? null, stars: repo?.stars ?? facts.repoStars ?? null, name: r.asset_id });
+    scored.push({ id: r.asset_id, score: sc.score, tiers: sc.tiers, sourced: r.origin === 'seed' || !!r.repo_url, operating: f.operating, legalRisk: facts.legalRisk ?? null, stars: repo?.stars ?? facts.repoStars ?? null, name: r.asset_id, formalTransfer: ['free', 'for_sale', 'seeking_maintainer'].includes(f.transferOffer) });
   }
   const ranked = assignRankTiers(scored);
   const tiers: Record<Tier, number> = { whole_site: 0, low_cost: 0, oss_full: 0, deep: 0, top: 0 };

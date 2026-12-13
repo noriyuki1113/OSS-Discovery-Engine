@@ -86,7 +86,9 @@ export async function assetPassport(db: Db, id: string): Promise<Record<string, 
     [id, id],
   );
   const site = await db.get('SELECT * FROM site_rebirth WHERE asset_id=?', [id]);
-  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots, deepDives, rebirth, links, site };
+  const rights = await assetRights(db, id);
+  const applied = await db.all("SELECT id, project_id, title, status, apply_score FROM project_improvements WHERE status<>'superseded' AND source_assets LIKE ? ORDER BY id DESC LIMIT 10", [`%"${id}"%`]).catch(() => []);
+  return { asset, detail, evidence, evaluations, licenses, security, financial, reviews, history, approvals, plans, snapshots, deepDives, rebirth, links, site, rights, applied };
 }
 
 /** DOMAIN REBIRTH list: watch = obtainable or close to it; all = every domain; excluded = spam / still operating */
@@ -142,22 +144,33 @@ export async function dashboardSummary(db: Db, since?: string): Promise<Record<s
   const latestReport = await db.get('SELECT kind, period, created_at FROM reports ORDER BY created_at DESC LIMIT 1');
   const kill = (await db.get<{ value: string }>("SELECT value FROM settings WHERE key='kill_switch'"))?.value ?? 'off';
   const top = await listAssets(db, { sort: 'score', limit: 8 });
+  // application outputs (the main goal since the pivot): proposals per project, new-business drafts, rights ledger
+  const applied = {
+    improvements: await db.all("SELECT project_id, COUNT(*) n, SUM(origin='apply:v1') auto FROM project_improvements WHERE status IN ('proposed','approved') GROUP BY project_id ORDER BY n DESC").catch(() => []),
+    ventures: (await db.get<{ n: number }>("SELECT COUNT(*) n FROM venture_proposals WHERE status IN ('proposed','approved','draft')").catch(() => null))?.n ?? 0,
+    rights: await db.all('SELECT status, COUNT(*) n FROM rights_records GROUP BY status').catch(() => []),
+  };
   const newSince = since ? {
     since,
     total: (await listAssets(db, { since, limit: 1 })).total,
     notable: (await listAssets(db, { since, band: 'top,focus,candidate,watch', limit: 1 })).total,
   } : null;
-  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items, newSince };
+  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items, newSince, applied };
 }
 
 export const listSources = (db: Db) => db.all('SELECT * FROM sources ORDER BY kind, name');
 export const listApprovals = (db: Db) => db.all('SELECT * FROM approvals ORDER BY CASE status WHEN \'pending\' THEN 0 ELSE 1 END, id DESC LIMIT 200');
 export const listAudit = (db: Db) => db.all('SELECT id, actor, action, target, detail, hash, at FROM audit_logs ORDER BY id DESC LIMIT 300');
 export const listReports = (db: Db) => db.all('SELECT id, kind, period, markdown, created_at FROM reports ORDER BY created_at DESC LIMIT 60');
-export const listPortfolio = (db: Db) => db.all('SELECT p.*, (SELECT COUNT(*) FROM project_improvements i WHERE i.project_id=p.id) improvements FROM portfolio_projects p ORDER BY priority, name');
+export const listPortfolio = (db: Db) => db.all("SELECT p.*, (SELECT COUNT(*) FROM project_improvements i WHERE i.project_id=p.id AND i.status<>'superseded') improvements FROM portfolio_projects p ORDER BY priority, name");
+// a proposal the APPLY engine replaced ('superseded') is history, not a proposal: hidden from the dashboard
+const IMP_ORDER = "CASE status WHEN 'proposed' THEN 0 WHEN 'approved' THEN 1 WHEN 'done' THEN 2 ELSE 3 END, priority, COALESCE(apply_score, 0) DESC, id";
 export const listImprovements = (db: Db, project?: string) =>
-  project ? db.all('SELECT * FROM project_improvements WHERE project_id=? ORDER BY priority, id', [project]) : db.all('SELECT * FROM project_improvements ORDER BY project_id, priority, id');
-export const listVentures = (db: Db) => db.all('SELECT * FROM venture_proposals ORDER BY id');
+  project ? db.all(`SELECT * FROM project_improvements WHERE project_id=? AND status<>'superseded' ORDER BY ${IMP_ORDER}`, [project]) : db.all(`SELECT * FROM project_improvements WHERE status<>'superseded' ORDER BY project_id, ${IMP_ORDER}`);
+export const listVentures = (db: Db) => db.all("SELECT * FROM venture_proposals WHERE status<>'superseded' ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'proposed' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END, id");
+/** rights ledger of one asset (code / data / content / image / trademark, recorded separately) */
+export const assetRights = (db: Db, id: string) =>
+  db.all("SELECT kind, status, license, scope, conditions, source_url, checked_at, basis FROM rights_records WHERE asset_id=? ORDER BY CASE kind WHEN 'code' THEN 0 WHEN 'data' THEN 1 WHEN 'content' THEN 2 WHEN 'image' THEN 3 ELSE 4 END", [id]).catch(() => []);
 export const listSettings = (db: Db) => db.all('SELECT key, value, updated_at FROM settings WHERE key NOT LIKE \'secret%\' ORDER BY key');
 export const costSummary = (db: Db) => db.all("SELECT service, unit, substr(at,1,7) month, SUM(quantity) quantity, SUM(cost_usd) cost_usd FROM cost_logs GROUP BY service, unit, month ORDER BY month DESC, service");
 

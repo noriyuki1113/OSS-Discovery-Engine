@@ -86,7 +86,8 @@ describe('GitHub collection → storage → evaluation (fixtures)', () => {
     expect((await evaluateAll(db, { now: NOW })).changed).toBe(0);
 
     const rep = await buildDailyReport(db, NOW);
-    expect(rep.markdown).toContain('休眠OSS再生候補');
+    expect(rep.markdown).toContain('休眠OSS 活用・研究候補');
+    expect(rep.markdown.indexOf('OSSALT 改善提案')).toBeLessThan(rep.markdown.indexOf('低優先度'));
     expect(rep.markdown).toMatch(/test-owner\/repo-\d|該当なし/);
     expect(rep.markdown).not.toMatch(/undefined|NaN/);
   });

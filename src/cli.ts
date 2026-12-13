@@ -1,6 +1,6 @@
 // WEB OPPORTUNITY ATLAS CLI
 //   node --experimental-strip-types src/cli.ts <command> [--db data/atlas.db]
-// commands: init | collect github|seeds|ventures|datasets|all | verify web | rebirth domains|sites | evaluate | report | export | ventures | status | kill on|off
+// commands: init | collect github|seeds|ventures|datasets|all | verify web | rebirth domains|sites | apply | evaluate | report | export | ventures | status | kill on|off
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { openSqlite, migrate } from './db/sqlite.ts';
@@ -13,6 +13,7 @@ import { importVentures } from './pipeline/ventures.ts';
 import { verifyWeb } from './pipeline/verify-web.ts';
 import { domainRebirth } from './pipeline/domain-rebirth.ts';
 import { siteRebirth } from './pipeline/site-rebirth.ts';
+import { applyEngine } from './pipeline/apply.ts';
 import { d1AsDb, d1Http, pullFromD1, pushToD1, settleDeepDives } from './sync/d1.ts';
 import { broadcast, dailyMessage } from './core/notify.ts';
 import { candidateAnnotations, candidateDigest, candidateMarkdown, dailyFacts, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
@@ -112,6 +113,17 @@ async function main() {
     case 'evaluate':
       out(await evaluateAll(db, { reviewTop: Number(flag('review-top', '60')) }));
       break;
+    case 'apply': {
+      // APPLY ENGINE: rights ledger → improvement proposals / new-business drafts / Claude Code prompts (nothing is implemented)
+      const status = await runJob(db, 'apply', async (ctx) => {
+        const r = await applyEngine(db, { perProject: Number(flag('per-project', '10')) });
+        await ctx.log('info', JSON.stringify(r));
+        out({ apply: r });
+      });
+      console.error(`job apply -> ${status}`);
+      if (status === 'failed' || status === 'dead') process.exitCode = 1;
+      break;
+    }
     case 'report': {
       const r = await buildDailyReport(db);
       await saveReport(db, 'daily', r.period, r.markdown, r.data);

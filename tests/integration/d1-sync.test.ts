@@ -85,6 +85,32 @@ describe('D1 sync', () => {
     expect(r.byTable.assets).toBe(1);
   });
 
+  it('skips a table whose remote copy lacks a column added by a newer migration', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    await seed(local);
+    await remote.exec('ALTER TABLE venture_proposals DROP COLUMN rights');
+    const r = await pushToD1(local, fakeD1(remote));
+    expect(r.skippedTables).toEqual(['venture_proposals']);
+    expect(r.byTable.assets).toBe(1);
+  });
+
+  it('owner decisions on proposals win in D1 and come back to the local DB; engine states follow local', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    const ins = (title: string) => local.run("INSERT INTO project_improvements(project_id,title,feature,priority,status,created_at,origin) VALUES ('katachi',?,'f',1,'proposed','2026-12-10','apply:v1')", [title]);
+    const a = (await ins('TEST FIXTURE a')).lastId!;
+    const b = (await ins('TEST FIXTURE b')).lastId!;
+    await pushToD1(local, fakeD1(remote));
+    await remote.run("UPDATE project_improvements SET status='rejected' WHERE id=?", [a]);
+    await local.run("UPDATE project_improvements SET status='superseded', feature='g' WHERE id IN (?,?)", [a, b]);
+    await pushToD1(local, fakeD1(remote));
+    expect((await remote.all<{ status: string }>('SELECT status FROM project_improvements ORDER BY id')).map((r) => r.status)).toEqual(['rejected', 'superseded']);
+    const r = await pullFromD1(local, fakeD1(remote));
+    expect(r.proposalDecisions).toBe(1);
+    expect((await local.get<{ status: string }>('SELECT status FROM project_improvements WHERE id=?', [a]))!.status).toBe('rejected');
+  });
+
   it('respects the row budget and continues on the next run', async () => {
     const local = await memDb();
     const remote = await memDb();

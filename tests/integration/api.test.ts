@@ -323,3 +323,29 @@ describe('API: outreach drafts (連絡文の下書き)', () => {
     expect(r.output).toContain('旧サイトの文章・画像などの著作権は移りません');
   });
 });
+
+describe('API: improvement proposals (owner decisions, implementation approval request)', () => {
+  const ORIGIN = 'http://127.0.0.1:8787';
+  const call = (e: AppEnv, path: string, body?: unknown) =>
+    handleApi(new Request(`${ORIGIN}${path}`, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-atlas-csrf': '1' } }), e);
+
+  it('records a decision with audit, hides superseded proposals, and an implementation request only creates a pending approval', async () => {
+    const db = await memDb();
+    const e = { db, ENVIRONMENT: 'local', OWNER_EMAILS: 'owner@example.com' } as AppEnv;
+    const ins = (title: string, status: string) => db.run("INSERT INTO project_improvements(project_id,title,feature,priority,claude_code_prompt,status,created_at,origin) VALUES ('katachi',?,'TEST FIXTURE',1,'prompt',?, '2026-12-10', 'apply:v1')", [title, status]);
+    const a = (await ins('TEST FIXTURE live', 'proposed')).lastId!;
+    await ins('TEST FIXTURE old', 'superseded');
+    const list = (await (await call(e, '/api/improvements')).json()) as Array<{ title: string }>;
+    expect(list.map((x) => x.title)).toEqual(['TEST FIXTURE live']);
+
+    expect((await call(e, `/api/improvements/${a}`, { status: 'superseded' })).status).toBe(400); // engine-only state
+    expect((await call(e, `/api/improvements/${a}`, { status: 'approved' })).status).toBe(200);
+    expect((await db.get<{ status: string }>('SELECT status FROM project_improvements WHERE id=?', [a]))!.status).toBe('approved');
+    expect(await db.get("SELECT 1 FROM audit_logs WHERE action='improvement.status' AND target=?", [String(a)])).toBeTruthy();
+
+    const r = (await (await call(e, `/api/improvements/${a}`, { action: 'request_implementation' })).json()) as { approvalId: number };
+    const ap = await db.get<{ action: string; status: string; target: string }>('SELECT action, status, target FROM approvals WHERE id=?', [r.approvalId]);
+    expect(ap).toEqual({ action: 'apply_to_existing_business', status: 'pending', target: 'katachi' });
+    expect((await call(e, '/api/improvements/99999', { status: 'approved' })).status).toBe(404);
+  });
+});

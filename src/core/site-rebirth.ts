@@ -23,7 +23,7 @@ export const SITE_CATEGORIES = {
 export type SiteCategory = keyof typeof SITE_CATEGORIES;
 
 export const TIERS = {
-  top: { label: '最優先取得候補', target: 5 },
+  top: { label: '買収提案候補（正式譲渡あり・低優先度）', target: 5 },
   deep: { label: '詳細調査候補', target: 20 },
   low_cost: { label: '無償・低価格（0〜5万円）', target: 30 },
   oss_full: { label: 'サイト全体がOSS', target: 50 },
@@ -247,7 +247,7 @@ export function scoreSite(f: SiteFacts, comps: Component[], cost: CostEstimate, 
 }
 
 /** deep (top 20) and top (max 5) are relative: chosen across all candidates after scoring */
-export function assignRankTiers(rows: Array<{ id: string; score: number | null; tiers: Tier[]; sourced: boolean; operating?: boolean; legalRisk?: 'high' | 'medium' | null; stars?: number | null; name?: string }>): Map<string, Tier[]> {
+export function assignRankTiers(rows: Array<{ id: string; score: number | null; tiers: Tier[]; sourced: boolean; operating?: boolean; legalRisk?: 'high' | 'medium' | null; stars?: number | null; name?: string; formalTransfer?: boolean }>): Map<string, Tier[]> {
   const out = new Map<string, Tier[]>(rows.map((r) => [r.id, r.tiers.filter((t) => t !== 'deep' && t !== 'top')]));
   // a still-operating site is a code reference, not an acquisition target: never a deep-dive / top candidate
   // a high terms/legal risk (e.g. an unofficial front-end of another company's site) keeps a candidate out of both;
@@ -255,8 +255,9 @@ export function assignRankTiers(rows: Array<{ id: string; score: number | null; 
   const ranked = rows.filter((r) => r.score != null && r.sourced && !r.operating && r.legalRisk !== 'high')
     .sort((a, b) => b.score! - a.score! || (b.stars ?? 0) - (a.stars ?? 0) || (a.name ?? a.id).localeCompare(b.name ?? b.id));
   ranked.slice(0, TIERS.deep.target).forEach((r) => out.get(r.id)!.push('deep'));
-  // top: highest scores that also have a confirmed low-cost path and at least one reusable asset or a transfer offer
-  ranked.filter((r) => r.tiers.includes('low_cost') && r.score! >= 55 && !r.legalRisk).slice(0, TIERS.top.target).forEach((r) => out.get(r.id)!.push('top'));
+  // top (an acquisition proposal, low priority since the pivot): only a formal transfer path (free / for sale /
+  // maintainer wanted), clear rights (no legal risk), a confirmed low-cost path and a high value score
+  ranked.filter((r) => r.formalTransfer && r.tiers.includes('low_cost') && r.score! >= 55 && !r.legalRisk).slice(0, TIERS.top.target).forEach((r) => out.get(r.id)!.push('top'));
   return out;
 }
 

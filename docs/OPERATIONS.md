@@ -13,6 +13,7 @@ npm run atlas -- collect datasets        # config/dataset-queries.json の検索
 npm run atlas -- collect seeds           # data/seeds/*.json（検索スニペット由来＝信頼度low）
 npm run atlas -- collect ventures        # config/ventures.json（DB内の根拠資産に紐付くもののみ）
 npm run atlas -- evaluate
+npm run atlas -- apply                   # APPLY: 権利台帳 → 改善提案・実装プロンプト・新規事業の下書き（--per-project 10）。docs/RIGHTS_POLICY.md
 npm run atlas -- report                  # data/reports/daily-YYYY-MM-DD.md
 npm run atlas -- export                  # data/export/*.json, *.csv
 npm run build:web && npm run serve       # http://127.0.0.1:8787（ループバック限定のローカル認証）
@@ -42,7 +43,7 @@ Claude Code のクラウドサンドボックス内での注意:
 | ワークフロー | トリガー | 内容 |
 |---|---|---|
 | `ci.yml` | PR / main への push | 型チェック、Lint、テスト、ビルド、秘密情報スキャン、npm audit、ライセンス監査、Worker の dry-run、E2E（iPhone幅＋axe） |
-| `atlas-daily.yml` | 毎日 21:05 UTC（06:05 JST）と手動実行 | GitHub 収集 → シード → Wayback/RDAP 検証 → データカタログ → 評価 → 日次レポート → エクスポート → サマリー。収集の各ステップは失敗しても後続を止めない（`continue-on-error`）。結果を Artifact に保存 |
+| `atlas-daily.yml` | 毎日 21:05 UTC（06:05 JST）と手動実行 | GitHub 収集 → シード → Wayback/RDAP 検証 → データカタログ → 評価 → APPLY（権利台帳・改善提案・新規事業の下書き）→ 日次レポート → エクスポート → サマリー。収集の各ステップは失敗しても後続を止めない（`continue-on-error`）。結果を Artifact に保存 |
 
 - **schedule は main に置かれて初めて動く。** つまり、この PR のマージ（承認ゲート「GitHub mainへのマージ」）が運用開始の承認になる。
 - **DB の引き継ぎ**（2段構え）:
@@ -75,6 +76,13 @@ Claude Code のクラウドサンドボックス内での注意:
 - オーナーがダッシュボードで決めた状態は、パイプラインの更新で上書きしない。
 - 生の取得データ（asset_snapshots）は送らない（履歴行のみ）。
 - Secrets が無ければ同期は何もしない（注釈に skipped と出る）。
+
+### 改善提案・新規事業候補へのオーナーの判断
+- ダッシュボードの「改善提案」で 採用 / 見送り / 完了 を記録できる（監査ログに記録）。「新規事業候補」では 採用 / 見送り。
+- 判断は D1 に保存され、次の日次実行の同期で手元の DB に取り込まれる。APPLY エンジンは判断済みの提案を書き換えず、置き換えもしない。
+- APPLY が作り直さなかった古い自動提案は `superseded` になり、ダッシュボードには表示しない。
+- 「実装の承認依頼」は承認ゲート「既存事業へのコード反映」の依頼を作るだけで、コードは変更しない。
+- 移行期の扱い: 新しい列（マイグレーション 0007）が D1 にまだない間は、同期はそのテーブルを飛ばして処理を続ける（`skippedTables`）。main へのマージ後に「Deploy dashboard」を実行すると、マイグレーションが適用されて同期が再開する。
 
 ### 優先再調査（資産ページの「優先再調査」ボタン）
 

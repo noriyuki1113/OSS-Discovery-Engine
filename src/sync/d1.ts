@@ -68,6 +68,8 @@ interface TableSpec {
 }
 
 const OWNER_STATUSES = "('DISCOVERED','VERIFIED','EVALUATED')";
+/** owner decisions on improvement proposals / new-business drafts (set only in the dashboard) */
+const DECIDED = "('approved','rejected','done')";
 
 // FK order (parents first). Dashboard-owned tables are deliberately absent.
 export const PUSH_TABLES: TableSpec[] = [
@@ -87,14 +89,17 @@ export const PUSH_TABLES: TableSpec[] = [
   { name: 'evaluations' },
   { name: 'agent_reviews' },
   { name: 'portfolio_projects' },
-  { name: 'project_improvements', keepOnUpdate: ['status'] },
-  { name: 'venture_proposals', keepOnUpdate: ['status'] },
+  // the owner's decision (approved / rejected / done) made in the dashboard wins; the engine's states (proposed /
+  // superseded / draft) follow the local DB so a replaced proposal disappears from the dashboard too
+  { name: 'project_improvements', onUpdate: { status: `CASE WHEN project_improvements.status IN ${DECIDED} THEN project_improvements.status ELSE excluded.status END` } },
+  { name: 'venture_proposals', onUpdate: { status: `CASE WHEN venture_proposals.status IN ${DECIDED} THEN venture_proposals.status ELSE excluded.status END` } },
   { name: 'reports' },
   { name: 'source_runs' },
   { name: 'asset_snapshots', where: "source_id='history'" }, // passport change history only; raw payloads stay in Actions
   { name: 'asset_links' },
   { name: 'domain_rebirth' },
   { name: 'site_rebirth' },
+  { name: 'rights_records' },
 ];
 
 async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: string[] }> {
@@ -139,7 +144,27 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
   } catch {
     remote = null;
   }
-  res.skippedTables = PUSH_TABLES.filter((t) => remote && !remote.has(t.name)).map((t) => t.name);
+  // the same for a column added by a migration (ALTER TABLE): the table is skipped until the remote has every column
+  let remoteCols: Map<string, Set<string>> | null = null;
+  if (remote) {
+    try {
+      remoteCols = new Map();
+      for (const r of await d1.query<{ t: string; c: string }>("SELECT m.name AS t, p.name AS c FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type='table'")) {
+        const set = remoteCols.get(r.t) ?? new Set<string>();
+        set.add(r.c);
+        remoteCols.set(r.t, set);
+      }
+      if (!remoteCols.size) remoteCols = null;
+    } catch {
+      remoteCols = null;
+    }
+  }
+  res.skippedTables = [];
+  for (const t of PUSH_TABLES) {
+    if (remote && !remote.has(t.name)) { res.skippedTables.push(t.name); continue; }
+    const rc = remoteCols?.get(t.name);
+    if (rc && (await tableColumns(db, t.name)).cols.some((c) => !rc.has(c))) res.skippedTables.push(t.name);
+  }
   const deletions: Array<{ t: string; pkCols: string[]; keys: string[] }> = [];
   for (const spec of PUSH_TABLES) {
     if (res.skippedTables.includes(spec.name)) continue;
@@ -178,13 +203,13 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
   return res;
 }
 
-export interface PullResult { settings: number; assetDecisions: number; deepDives: number }
+export interface PullResult { settings: number; assetDecisions: number; deepDives: number; proposalDecisions: number }
 
 const PULL_SETTINGS = ['kill_switch', 'budget_usd_month', 'github_max_requests_per_run'];
 
 /** Pulls the owner's dashboard decisions into the local DB (values are validated; never executed). */
 export async function pullFromD1(db: Db, d1: D1Client): Promise<PullResult> {
-  const res: PullResult = { settings: 0, assetDecisions: 0, deepDives: 0 };
+  const res: PullResult = { settings: 0, assetDecisions: 0, deepDives: 0, proposalDecisions: 0 };
   const settings = await d1.query<{ key: string; value: string; updated_at: string }>(`SELECT key, value, updated_at FROM settings WHERE key IN (${PULL_SETTINGS.map(() => '?').join(',')})`, PULL_SETTINGS);
   const valid: Record<string, RegExp> = { kill_switch: /^(on|off)$/, budget_usd_month: /^\d{1,4}(\.\d{1,2})?$/, github_max_requests_per_run: /^\d{1,5}$/ };
   for (const s of settings) {
@@ -206,6 +231,16 @@ export async function pullFromD1(db: Db, d1: D1Client): Promise<PullResult> {
     ]);
     res.assetDecisions += r.changes;
   }
+  // owner decisions on proposals -> local, so the APPLY engine never rewrites or supersedes a decided proposal
+  try {
+    for (const t of ['project_improvements', 'venture_proposals'] as const) {
+      const rows = await d1.query<{ id: number; status: string }>(`SELECT id, status FROM ${t} WHERE status IN ${DECIDED}`);
+      for (const r of rows) {
+        if (!/^(approved|rejected|done)$/.test(String(r.status)) || !Number.isInteger(Number(r.id))) continue;
+        res.proposalDecisions += (await db.run(`UPDATE ${t} SET status=? WHERE id=? AND status<>?`, [r.status, Number(r.id), r.status])).changes;
+      }
+    }
+  } catch { /* an older dashboard D1 without these tables/columns: nothing to pull */ }
   // deep-dive requests queued from the dashboard -> local queue (validated asset id; nothing in them is executed)
   const queued = await d1.query<{ id: number; name: string }>("SELECT id, name FROM jobs WHERE status='queued' AND name LIKE 'deep_dive:%' ORDER BY id LIMIT 50");
   const at = nowIso();

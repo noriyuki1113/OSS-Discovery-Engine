@@ -37,8 +37,9 @@ export async function buildDailyReport(db: Db, now = new Date()): Promise<{ mark
   const tech = await db.all<Cand>(`${LATEST} AND a.asset_type='repository' AND a.tags LIKE '%technology_scout%' ORDER BY measured DESC LIMIT 5`);
   const acq = await candidates(db, 'acquisition', "AND e.gate_status != 'fail'", 5);
   const data = await candidates(db, 'dataset', "AND e.gate_status != 'fail'", 5);
-  const ventures = await db.all<{ title: string; customer: string; problem: string; revenue_model: string; validation: string }>("SELECT title, customer, problem, revenue_model, validation FROM venture_proposals WHERE status='proposed' ORDER BY id LIMIT 5");
-  const imp = async (p: string) => db.all<{ title: string; feature: string; priority: number; difficulty: string; estimated_cost: string; current_issue: string }>("SELECT title, feature, priority, difficulty, estimated_cost, current_issue FROM project_improvements WHERE project_id=? AND status='proposed' ORDER BY priority, id LIMIT 3", [p]);
+  const ventures = await db.all<{ title: string; customer: string; problem: string; revenue_model: string; validation: string; status: string }>("SELECT title, customer, problem, revenue_model, validation, status FROM venture_proposals WHERE status IN ('approved','proposed','draft') ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'proposed' THEN 1 ELSE 2 END, id LIMIT 5");
+  const imp = async (p: string) => db.all<{ title: string; feature: string; priority: number; difficulty: string; estimated_cost: string; current_issue: string; origin: string | null }>("SELECT title, feature, priority, difficulty, estimated_cost, current_issue, origin FROM project_improvements WHERE project_id=? AND status='proposed' ORDER BY priority, COALESCE(apply_score, 0) DESC, id LIMIT 3", [p]);
+  const applied = (await db.get<{ n: number; fresh: number }>("SELECT COUNT(*) n, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) fresh FROM project_improvements WHERE origin='apply:v1' AND status='proposed'", [since]).catch(() => null)) ?? { n: 0, fresh: 0 };
   const ossalt = await imp('ossalt');
   const katachi = await imp('katachi');
   const others = await db.all<{ name: string; hits: string; asset: string; url: string | null }>(
@@ -68,15 +69,18 @@ export async function buildDailyReport(db: Db, now = new Date()): Promise<{ mark
   L.push(`\n生成: ${nowIso(now)}（rules:v1。スコアは優先順位付けの補助であり成功確率ではない）`);
   L.push(`\n資産数: ${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' / ')}・評価保留 ${held}件`);
 
-  section('1. 世界の注目Webサービス TOP10', web.map((c) => `${fmt(c)}${c.summary ? `\n   - ${c.summary.slice(0, 160)}` : ''}`), 10, 'Webサイトの登録なし');
-  section('2. 有望な新規事業候補 TOP5', ventures.map((v) => `**${v.title}** — 顧客: ${v.customer} / 課題: ${v.problem} / 収益: ${v.revenue_model}\n   - 需要検証: ${v.validation}`), 5, 'VENTURE LABの提案なし');
-  section('3. 休眠OSS再生候補 TOP5', oss.map((c) => `${fmt(c)}・分類:${OSS_CLASS_LABEL_JA[c.current_state as OssClass] ?? c.current_state}`), 5, '休眠系分類でゲート不通過でない候補なし');
-  section('3b. 技術スカウト（新興リポジトリ）', tech.map((c) => `${fmt(c)}${c.summary ? ` — ${c.summary.slice(0, 120)}` : ''}`), 5, '該当なし');
-  section('4. 放置サイト・事業譲渡候補 TOP5', acq.map((c) => `${fmt(c)}・状態:${c.current_state ?? '不明'}・ルート:${parseJsonArray(c.tags).find((t) => t.startsWith('route_'))?.slice(6) ?? '?'}`), 5, '候補なし');
-  section('5. 注目オープンデータ TOP5', data.map((c) => `${fmt(c)}・商用:${c.current_state}`), 5, '候補なし');
-  section('6. OSSALT 改善提案 TOP3', ossalt.map((x) => `**${x.title}**（優先度${x.priority}・難易度${x.difficulty}・費用${x.estimated_cost}）\n   - ${x.feature}\n   - 現状: ${x.current_issue}`), 3, '提案なし');
-  section('7. KATACHI 改善提案 TOP3', katachi.map((x) => `**${x.title}**（優先度${x.priority}・難易度${x.difficulty}・費用${x.estimated_cost}）\n   - ${x.feature}\n   - 現状: ${x.current_issue}`), 3, '提案なし');
-  section('8. その他既存事業の改善案（キーワード一致の活用候補）', others.map((o) => `${o.name} ← ${o.asset}${o.url ? ` (${o.url})` : ''}`), 1, '一致なし');
+  const impLine = (x: { title: string; priority: number; difficulty: string; estimated_cost: string; feature: string; current_issue: string; origin: string | null }) =>
+    `**${x.title}**（${x.origin === 'apply:v1' ? '自動提案' : '調査'}・優先度${x.priority}・難易度${x.difficulty}・費用${x.estimated_cost}）\n   - ${x.feature}\n   - 現状: ${x.current_issue}`;
+  L.push(`\n活用の成果: 自動改善提案 ${applied.n ?? 0}件（直近24時間の新規 ${applied.fresh ?? 0}件）。実装プロンプトはダッシュボードの「改善提案」から取得できます。期待効果は未検証の仮説です。`);
+  section('1. OSSALT 改善提案 TOP3', ossalt.map(impLine), 3, '提案なし');
+  section('2. KATACHI 改善提案 TOP3', katachi.map(impLine), 3, '提案なし');
+  section('3. 新規事業候補 TOP5', ventures.map((v) => `${v.status === 'draft' ? '［下書き・未検証］' : ''}**${v.title}** — 顧客: ${v.customer} / 課題: ${v.problem} / 収益: ${v.revenue_model}\n   - 需要検証: ${v.validation}`), 5, '提案なし');
+  section('4. 世界の注目Webサービス TOP10（事業モデル研究の対象）', web.map((c) => `${fmt(c)}${c.summary ? `\n   - ${c.summary.slice(0, 160)}` : ''}`), 10, 'Webサイトの登録なし');
+  section('5. 休眠OSS 活用・研究候補 TOP5', oss.map((c) => `${fmt(c)}・分類:${OSS_CLASS_LABEL_JA[c.current_state as OssClass] ?? c.current_state}`), 5, '休眠系分類でゲート不通過でない候補なし');
+  section('5b. 技術スカウト（新興リポジトリ）', tech.map((c) => `${fmt(c)}${c.summary ? ` — ${c.summary.slice(0, 120)}` : ''}`), 5, '該当なし');
+  section('6. 注目オープンデータ TOP5', data.map((c) => `${fmt(c)}・商用:${c.current_state}`), 5, '候補なし');
+  section('7. その他既存事業の改善案（キーワード一致の活用候補）', others.map((o) => `${o.name} ← ${o.asset}${o.url ? ` (${o.url})` : ''}`), 1, '一致なし');
+  section('8. 【低優先度】正式な譲渡が可能な候補 TOP5', acq.map((c) => `${fmt(c)}・状態:${c.current_state ?? '不明'}・ルート:${parseJsonArray(c.tags).find((t) => t.startsWith('route_'))?.slice(6) ?? '?'}`), 5, '候補なし（購入・連絡・交渉は承認制）');
   L.push('\n## 9. 前日からの変化');
   L.push(newAssets.length ? `- 新規資産: ${newAssets.map((r) => `${r.asset_type} ${r.n}件`).join(' / ')}` : '- 新規資産なし');
   L.push(changed.length ? changed.map((c) => `- 評価区分の変化: ${c.name} ${BAND_LABEL_JA[c.prev as keyof typeof BAND_LABEL_JA] ?? c.prev} → ${BAND_LABEL_JA[c.band as keyof typeof BAND_LABEL_JA] ?? c.band}`).join('\n') : '- 評価区分の変化なし（または初回）');

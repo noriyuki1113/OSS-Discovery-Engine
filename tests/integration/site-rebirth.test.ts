@@ -65,7 +65,7 @@ describe('rules', () => {
   });
 
   it('tiers: an operating site is a code reference, never a deep-dive / top candidate; top is at most 5', () => {
-    const rows = Array.from({ length: 30 }, (_, i) => ({ id: `s${i}`, score: 60 + (i % 5), tiers: ['low_cost' as const], sourced: true, operating: i === 0, stars: i }));
+    const rows = Array.from({ length: 30 }, (_, i) => ({ id: `s${i}`, score: 60 + (i % 5), tiers: ['low_cost' as const], sourced: true, operating: i === 0, stars: i, formalTransfer: true }));
     const t = assignRankTiers(rows);
     expect(t.get('s0')).toEqual(['low_cost']);
     expect([...t.values()].filter((x) => x.includes('top'))).toHaveLength(5);
@@ -175,12 +175,15 @@ describe('risk', () => {
   it('a high terms/legal risk keeps a candidate out of deep and top; a medium risk out of top only', () => {
     const rows = [
       { id: 'hi', score: 90, tiers: ['low_cost' as const], sourced: true, legalRisk: 'high' as const },
-      { id: 'mid', score: 89, tiers: ['low_cost' as const], sourced: true, legalRisk: 'medium' as const },
-      { id: 'ok', score: 70, tiers: ['low_cost' as const], sourced: true },
+      { id: 'mid', score: 89, tiers: ['low_cost' as const], sourced: true, legalRisk: 'medium' as const, formalTransfer: true },
+      { id: 'ok', score: 70, tiers: ['low_cost' as const], sourced: true, formalTransfer: true },
+      { id: 'oss', score: 80, tiers: ['low_cost' as const], sourced: true },
     ];
     const t = assignRankTiers(rows);
     expect(t.get('hi')).toEqual(['low_cost']);
     expect(t.get('mid')).toEqual(['low_cost', 'deep']);
     expect(t.get('ok')).toEqual(['low_cost', 'deep', 'top']);
+    // no formal transfer path (open source only / unknown): researched, never proposed for acquisition
+    expect(t.get('oss')).toEqual(['low_cost', 'deep']);
   });
 });

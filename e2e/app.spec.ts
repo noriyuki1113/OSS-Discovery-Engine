@@ -179,3 +179,11 @@ test('asset page shows 技術・事業情報 with Japanese labels, label above v
   expect((await th.boundingBox())!.height).toBeLessThan(30); // label on one line, not broken per character
   await noHorizontalScroll(page);
 });
+
+test('passport status chips show Japanese labels, not raw codes', async ({ page }) => {
+  await page.goto('/repositories');
+  await page.locator('main a[href^="/asset/"]').first().click();
+  const chips = page.locator('main').getByText(/^(状態|進行|承認):/);
+  await expect(chips.first()).toBeVisible();
+  for (const t of await chips.allInnerTexts()) expect(t).not.toMatch(/[A-Z_]{4,}|: (none|reference|pending)$/);
+});

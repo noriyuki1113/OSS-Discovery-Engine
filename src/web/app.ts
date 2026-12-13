@@ -110,6 +110,13 @@ const TYPE_JA: Record<string, string> = { website: 'Webサイト', business: '�
 const BAND_JA: Record<string, string> = { top: '最優先調査', focus: '重点調査', candidate: '検討候補', watch: '経過観察', low: '低優先度', held: '評価保留' };
 const EC_JA: Record<string, string> = { high: '証拠:高', medium: '証拠:中', low: '証拠:低', insufficient: '証拠不足' };
 const GATE_JA: Record<string, string> = { pass: 'ゲート通過', fail: 'ゲート不通過', unknown: 'ゲート未確認', 'n/a': '対象外' };
+const STATE_JA: Record<string, string> = {
+  reference: '参考事例', case_study: '事業事例', for_sale: '売却中', shut_down: 'サービス終了', shutting_down: '終了予定', seeking_maintainer: '引き継ぎ先募集', active: '運営中', unknown: '不明', unverified: '未確認',
+  allowed: '商用可', allowed_with_conditions: '条件付きで商用可', prohibited: '商用不可', unclear: '商用可否不明',
+};
+const STATUS_JA: Record<string, string> = { DISCOVERED: '発見', VERIFIED: '検証済み', EVALUATED: '評価済み', SHORTLISTED: '候補入り', ON_HOLD: '保留', REJECTED: '却下' };
+const APPROVAL_JA: Record<string, string> = { none: 'なし', pending: '承認待ち', approved: '承認済み', rejected: '却下' };
+const stateJa = (v: unknown) => OSS_JA[String(v)] ?? STATE_JA[String(v)] ?? str(v);
 const OSS_JA: Record<string, string> = { ACTIVE: '活発', STABLE_COMPLETE: '安定・完成', LOW_ACTIVITY: '低活動', DORMANT: '休眠', ABANDONED: '放置', ARCHIVED: 'アーカイブ', SUCCESSOR_EXISTS: '後継あり', MAINTAINER_WANTED: 'メンテナー募集', RIGHTS_UNCLEAR: '権利不明確', SECURITY_RISK: 'セキュリティ' };
 const CLAIM_JA: Record<string, string> = { measured: '実測', verified: '検証済み', reported_by_operator: '運営者の自己申告', third_party_estimate: '第三者推定', unverified: '未確認' };
 const gateClass = (g: unknown) => (g === 'pass' ? 'good' : g === 'fail' ? 'bad' : 'warn');
@@ -136,6 +143,7 @@ function toggleCompare(id: string, on: boolean) {
 function renderCompareBar() {
   document.querySelector('.compare-bar')?.remove();
   const ids = getCompare();
+  document.body.classList.toggle('has-compare-bar', !!ids.length && location.pathname !== '/compare');
   if (!ids.length || location.pathname === '/compare') return;
   document.body.append(h('div', { class: 'compare-bar', role: 'region', 'aria-label': '比較' }, h('span', {}, `比較: ${ids.length}件`), h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => { localStorage.removeItem(CMP_KEY); renderCompareBar(); } }, 'クリア'), link('/compare', h('span', { class: 'btn primary' }, '比較する')))));
 }
@@ -152,7 +160,7 @@ function assetItem(r: Row) {
     r.stars != null ? h('span', { class: 'chip' }, `★${Number(r.stars).toLocaleString()}`) : null,
     r.license_spdx ? h('span', { class: 'chip' }, String(r.license_spdx)) : null,
     r.favorite ? h('span', { class: 'chip good' }, '保存済み') : null,
-    r.status && !['DISCOVERED', 'EVALUATED'].includes(String(r.status)) ? h('span', { class: 'chip' }, String(r.status)) : null,
+    r.status && !['DISCOVERED', 'EVALUATED'].includes(String(r.status)) ? h('span', { class: 'chip' }, STATUS_JA[String(r.status)] ?? String(r.status)) : null,
   ];
   const cb = h('input', { type: 'checkbox', 'aria-label': `${r.name} を比較に追加` }) as HTMLInputElement;
   cb.checked = getCompare().includes(id);
@@ -231,7 +239,7 @@ function automationCard(a: AutomationStatus) {
   return link('/automation', h('div', { class: 'card' },
     h('dl', { class: 'kv' },
       h('dt', {}, '最終実行'), h('dd', {}, a.lastRunAt ? `${fmtTime(a.lastRunAt)} ${ago(a.lastRunAt)}` : '記録なし', a.stale ? h('span', { class: 'chip bad' }, ` ${a.staleHours}時間以上未実行`) : ''),
-      h('dt', {}, '次回予定'), h('dd', {}, a.killSwitch === 'on' ? '停止スイッチ有効（実行されても即停止）' : `${fmtTime(a.schedule.nextRunAt)}（${a.schedule.label}）`),
+      h('dt', {}, '次回予定'), h('dd', {}, a.killSwitch === 'on' ? '停止スイッチ有効（実行されても即停止）' : [fmtTime(a.schedule.nextRunAt), ' ', h('span', { class: 'nowrap' }, `（${a.schedule.label.replace('（日本時間）', '・日本時間')}）`)]),
       h('dt', {}, '優先再調査'), h('dd', {}, queued ? `${queued}件 待機中` : '待機なし'),
       h('dt', {}, '取得元'), h('dd', {}, failing ? h('span', { class: 'chip warn' }, `${failing}件 失敗`) : h('span', { class: 'chip good' }, '直近は失敗なし'))),
   ));
@@ -516,7 +524,7 @@ async function auditPage() {
   const d = await api<{ items: Row[]; chain: { ok: boolean; count: number; brokenAt: number | null } }>('/api/audit');
   render(h('h1', {}, '監査履歴'), h('p', { class: 'lead' }, 'ハッシュチェーンで改ざんを検出します。'),
     h('div', { class: d.chain.ok ? 'card' : 'notice' }, d.chain.ok ? `チェーン検証: 正常（${d.chain.count}件）` : `チェーン破損: #${d.chain.brokenAt}`),
-    h('div', { class: 'card table-wrap', style: 'margin-top:10px' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['日時', '実行者', '操作', '対象'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.items.map((a) => h('tr', {}, h('td', {}, str(a.at).replace('T', ' ').slice(0, 16)), h('td', {}, str(a.actor)), h('td', {}, str(a.action)), h('td', {}, str(a.target))))))));
+    !d.items.length ? h('p', { class: 'card small muted', style: 'margin-top:10px' }, '記録はまだありません。') : h('div', { class: 'card table-wrap', style: 'margin-top:10px' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['日時', '実行者', '操作', '対象'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.items.map((a) => h('tr', {}, h('td', {}, fmtTime(a.at)), h('td', {}, str(a.actor)), h('td', {}, str(a.action)), h('td', {}, str(a.target))))))));
 }
 
 async function settingsPage() {
@@ -541,8 +549,8 @@ async function comparePage() {
   const crits = (e: Row | null) => (e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ key: string; label: string; points: number | null; max: number }> }).criteria : []);
   const keys = [...new Map(d.items.flatMap((i) => crits(i.evaluation).map((c) => [c.key, c.label] as const))).entries()];
   render(h('h1', {}, '候補比較'), h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => { localStorage.removeItem(CMP_KEY); comparePage(); } }, '選択をクリア')),
-    h('div', { class: 'card table-wrap', style: 'margin-top:10px' }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, '項目'), d.items.map((i) => h('th', { scope: 'col' }, link(`/asset/${i.asset.id}`, str(i.asset.name)))))),
+    h('div', { class: 'card table-wrap', style: 'margin-top:10px' }, h('table', { class: 'compare-table' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, '項目'), d.items.map((i) => h('th', { scope: 'col' }, link(`/asset/${i.asset.id}`, ...str(i.asset.name).split(/(?<=\/)/).flatMap((part, n) => (n ? [h('wbr'), part] : [part]))))))),
       h('tbody', {},
         h('tr', {}, h('th', { scope: 'row' }, '種別'), d.items.map((i) => h('td', {}, TYPE_JA[String(i.asset.asset_type)] ?? ''))),
         h('tr', {}, h('th', { scope: 'row' }, 'スコア'), d.items.map((i) => h('td', {}, i.evaluation?.score != null ? `${i.evaluation.score}` : '保留'))),
@@ -621,7 +629,7 @@ async function passportPage(id: string) {
     h('p', { class: 'small muted' }, `DIGITAL ASSET PASSPORT ・ ${str(a.id)}`),
     h('h1', {}, str(a.name)),
     h('p', { class: 'lead' }, TYPE_JA[String(a.asset_type)] ?? '', ' ・ ', ext(a.url), a.owner ? ` ・ 所有者/運営: ${a.owner}` : ''),
-    h('div', { class: 'item card' }, h('div', {}, h('div', { class: 'chips' }, e ? [h('span', { class: `chip ${ecClass(e.evidence_confidence)}` }, EC_JA[String(e.evidence_confidence)] ?? ''), h('span', { class: `chip ${gateClass(e.gate_status)}` }, GATE_JA[String(e.gate_status)] ?? ''), h('span', { class: 'chip' }, `状態: ${str(a.current_state)}`), h('span', { class: 'chip' }, `進行: ${str(a.status)}`), h('span', { class: 'chip' }, `承認: ${str(a.approval_state)}`)] : h('span', { class: 'chip' }, '未評価')), a.summary ? h('p', { class: 'small' }, String(a.summary)) : null, h('p', { class: 'small muted' }, `初回発見 ${str(a.first_seen_at).slice(0, 10)} ・ 最終確認 ${str(a.last_checked_at).slice(0, 10)} ・ 原本スナップショット ${p.snapshots}件`)), e ? scoreBox({ ...e, measured: bd?.measuredScore }) : null),
+    h('div', { class: 'item card' }, h('div', {}, h('div', { class: 'chips' }, e ? [h('span', { class: `chip ${ecClass(e.evidence_confidence)}` }, EC_JA[String(e.evidence_confidence)] ?? ''), h('span', { class: `chip ${gateClass(e.gate_status)}` }, GATE_JA[String(e.gate_status)] ?? ''), h('span', { class: 'chip' }, `状態: ${stateJa(a.current_state)}`), h('span', { class: 'chip' }, `進行: ${STATUS_JA[String(a.status)] ?? str(a.status)}`), h('span', { class: 'chip' }, `承認: ${APPROVAL_JA[String(a.approval_state)] ?? str(a.approval_state)}`)] : h('span', { class: 'chip' }, '未評価')), a.summary ? h('p', { class: 'small' }, String(a.summary)) : null, h('p', { class: 'small muted' }, `初回発見 ${str(a.first_seen_at).slice(0, 10)} ・ 最終確認 ${str(a.last_checked_at).slice(0, 10)} ・ 原本スナップショット ${p.snapshots}件`)), e ? scoreBox({ ...e, measured: bd?.measuredScore }) : null),
     h('div', { class: 'actions', style: 'margin:12px 0' },
       act(a.favorite ? 'unfavorite' : 'favorite', a.favorite ? '保存を解除' : '保存'), act('deep_dive', '優先再調査'), act('shortlist', '候補に追加'), act('hold', '保留'), act('reject', '却下'),
       act('gen_existing_use', '既存事業への活用案'), act('gen_venture_plan', '新規事業計画'), act('gen_acquisition_plan', '取得計画'), act('gen_claude_prompt', 'Claude Code向けプロンプト'),

@@ -11,7 +11,7 @@ import { evaluateAll } from './pipeline/evaluate.ts';
 import { buildDailyReport, saveReport } from './pipeline/report.ts';
 import { importVentures } from './pipeline/ventures.ts';
 import { verifyWeb } from './pipeline/verify-web.ts';
-import { d1Http, pullFromD1, pushToD1 } from './sync/d1.ts';
+import { d1Http, pullFromD1, pushToD1, settleDeepDives } from './sync/d1.ts';
 import { candidateAnnotations, candidateDigest, candidateMarkdown, runSummary, summaryAnnotations, summaryMarkdown } from './pipeline/run-summary.ts';
 import { appendFileSync } from 'node:fs';
 import { collectDatasets, loadDatasetQueries } from './pipeline/collect-datasets.ts';
@@ -155,8 +155,14 @@ async function main() {
       if (sub === 'pull') {
         const r = await pullFromD1(db, d1);
         await appendAudit(db, 'pipeline', 'd1.pulled', null, r);
-        console.log(`::notice title=ATLAS d1 pull::settings=${r.settings} asset_decisions=${r.assetDecisions}`);
+        console.log(`::notice title=ATLAS d1 pull::settings=${r.settings} asset_decisions=${r.assetDecisions} deep_dives=${r.deepDives}`);
       } else {
+        try {
+          const dd = await settleDeepDives(db, d1);
+          if (dd.ok + dd.failed + dd.waiting + dd.d1Updated > 0) console.log(`::notice title=ATLAS deep dives::done=${dd.ok} failed=${dd.failed} waiting=${dd.waiting} d1_updated=${dd.d1Updated}`);
+        } catch (e) {
+          console.log(`::warning title=ATLAS deep dives::${String(e).slice(0, 300)}`);
+        }
         const r = await pushToD1(db, d1, { maxRows: Number(flag('max-rows', '60000')) });
         await appendAudit(db, 'pipeline', 'd1.pushed', null, { upserts: r.upserts, deletes: r.deletes, requests: r.requests });
         const top = Object.entries(r.byTable).filter(([, n]) => n > 0).map(([t, n]) => `${t}=${n}`).join(' ');

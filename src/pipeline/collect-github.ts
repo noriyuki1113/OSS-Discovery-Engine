@@ -1,13 +1,14 @@
 import type { Db } from '../db/db.ts';
 import { addEvidence, addSnapshot, finishSourceRun, startSourceRun, upsertAsset, upsertRow } from '../db/store.ts';
 import { enrichRepoViaGit } from '../collectors/github-git.ts';
-import { enrichRepo, githubClient, searchRepos, RestUnavailableError, type GhSearchItem, type QuerySpec, type RepoEnrichment } from '../collectors/github.ts';
+import { enrichRepo, getRepo, githubClient, searchRepos, RestUnavailableError, type GhSearchItem, type QuerySpec, type RepoEnrichment } from '../collectors/github.ts';
 import { classifyRepository, readmeSignalsFrom } from '../core/oss-classify.ts';
 import { judgeLicense } from '../core/license.ts';
 import { cleanExternalText } from '../core/sanitize.ts';
 import { nowIso, sha256Hex } from '../core/util.ts';
 import { assertNotKilled, recordCost } from '../core/jobs.ts';
 import type { HttpClient } from '../collectors/http.ts';
+import { pendingDeepDives, tagsToPurposesQueries } from './deep-dive.ts';
 
 export interface GithubCollectConfig {
   queries: QuerySpec[];
@@ -24,6 +25,8 @@ export interface CollectResult {
   byQuery: Record<string, number>;
   /** repositories whose enrichment is still fresh (kept, not re-fetched) */
   skippedFresh?: number;
+  /** dashboard deep-dive requests given enrichment priority this run */
+  deepDives?: number;
 }
 
 /** priority for enrichment: rebirth candidates by stars first, then tech-scout items */
@@ -61,8 +64,26 @@ export async function collectGithub(db: Db, cfg: GithubCollectConfig, opts: { ht
         res.errors.push(`search ${q.id}: ${String(e).slice(0, 200)}`);
       }
     }
+    if (byId.size === 0 && res.errors.length > 0) throw new Error(`all GitHub searches failed: ${res.errors[0]}`);
+
+    // Dashboard deep-dive requests: always enriched this run (ahead of the rotation), fetched directly when today's
+    // search did not return them. Existing purpose/query tags are kept.
+    const priority = new Set<number>();
+    for (const d of await pendingDeepDives(db, ['repository'])) {
+      const gid = Number((await db.get<{ github_id: number }>('SELECT github_id FROM repositories WHERE asset_id=?', [d.assetId]))?.github_id);
+      try {
+        if (!byId.has(gid)) {
+          const it = await getRepo(http, d.name);
+          const pq = tagsToPurposesQueries(d.tags);
+          byId.set(it.id, { ...it, purposes: new Set(pq.purposes), queries: new Set(pq.queries) });
+          priority.add(it.id);
+        } else priority.add(gid);
+      } catch (e) {
+        res.errors.push(`deep dive ${d.name}: ${String(e).slice(0, 200)}`);
+      }
+    }
+    res.deepDives = priority.size;
     res.unique = byId.size;
-    if (res.unique === 0 && res.errors.length > 0) throw new Error(`all GitHub searches failed: ${res.errors[0]}`);
 
     // Daily rotation: never-enriched first, then the stalest; skip repos enriched within refreshDays.
     const refreshMs = (cfg.enrich.refreshDays ?? 7) * 86_400_000;
@@ -71,7 +92,7 @@ export async function collectGithub(db: Db, cfg: GithubCollectConfig, opts: { ht
       .filter((r) => r.stargazers_count >= cfg.enrich.minStars)
       .filter((r) => { const t = last.get(r.id); return !t || now.getTime() - Date.parse(t) >= refreshMs; });
     due.sort((a, b) => (last.get(a.id) ? 1 : 0) - (last.get(b.id) ? 1 : 0) || String(last.get(a.id) ?? '').localeCompare(String(last.get(b.id) ?? '')));
-    const toEnrich = new Set(due.slice(0, cfg.enrich.maxRepos).map((r) => r.id));
+    const toEnrich = new Set([...priority, ...due.filter((r) => !priority.has(r.id)).slice(0, Math.max(0, cfg.enrich.maxRepos - priority.size)).map((r) => r.id)]);
     res.skippedFresh = [...byId.values()].filter((r) => { const t = last.get(r.id); return !!t && now.getTime() - Date.parse(t) < refreshMs; }).length;
     let mode: 'api' | 'git' = opts.mode ?? 'api';
 

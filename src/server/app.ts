@@ -8,8 +8,9 @@ import { appendAudit, verifyAuditChain } from '../core/audit.ts';
 import { setSetting } from '../core/jobs.ts';
 import { loadPortfolio } from '../pipeline/evaluate.ts';
 import { nowIso } from '../core/util.ts';
+import { automationStatus, dispatchRun, recentRuns, type AutomationEnv } from './automation.ts';
 
-export interface AppEnv extends AuthEnv {
+export interface AppEnv extends AuthEnv, AutomationEnv {
   db: Db;
 }
 
@@ -59,9 +60,9 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
   const m = req.method;
 
   try {
-    if (m === 'GET' && path === '/api/summary') return json(await Q.dashboardSummary(db));
+    if (m === 'GET' && path === '/api/summary') return json(await Q.dashboardSummary(db, sp.get('since') ?? undefined));
     if (m === 'GET' && path === '/api/assets') {
-      return json(await Q.listAssets(db, { type: sp.get('type') ?? undefined, q: sp.get('q') ?? undefined, sort: sp.get('sort') ?? undefined, band: sp.get('band') ?? undefined, state: sp.get('state') ?? undefined, gate: sp.get('gate') ?? undefined, favorite: sp.get('favorite') === '1', status: sp.get('status') ?? undefined, tag: sp.get('tag') ?? undefined, limit: Number(sp.get('limit') ?? 50), offset: Number(sp.get('offset') ?? 0) }));
+      return json(await Q.listAssets(db, { type: sp.get('type') ?? undefined, q: sp.get('q') ?? undefined, sort: sp.get('sort') ?? undefined, band: sp.get('band') ?? undefined, state: sp.get('state') ?? undefined, gate: sp.get('gate') ?? undefined, favorite: sp.get('favorite') === '1', status: sp.get('status') ?? undefined, tag: sp.get('tag') ?? undefined, since: sp.get('since') ?? undefined, limit: Number(sp.get('limit') ?? 50), offset: Number(sp.get('offset') ?? 0) }));
     }
     const am = /^\/api\/assets\/(ATL-[A-Z]{3}-[0-9A-F]{10})(\/action)?$/.exec(path);
     if (am) {
@@ -77,8 +78,11 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
         if (action === 'favorite' || action === 'unfavorite') await db.run('UPDATE assets SET favorite=? WHERE id=?', [action === 'favorite' ? 1 : 0, id]);
         else if (STATUS_FOR[action]) await db.run('UPDATE assets SET status=? WHERE id=?', [STATUS_FOR[action]!, id]);
         else if (action === 'deep_dive') {
-          await db.run("INSERT INTO jobs(name, status, cursor, next_run_at) VALUES (?, 'queued', ?, ?)", [`deep_dive:${id}`, JSON.stringify({ assetId: id, requestedBy: owner }), nowIso()]);
-          output = '深掘り調査をキューに登録しました（次回の収集ジョブで実行。外部への連絡は行いません）。';
+          if (await db.get("SELECT 1 FROM jobs WHERE name=? AND status='queued'", [`deep_dive:${id}`])) output = 'すでに優先再調査の待機中です。';
+          else {
+            await db.run("INSERT INTO jobs(name, status, cursor, next_run_at) VALUES (?, 'queued', ?, ?)", [`deep_dive:${id}`, JSON.stringify({ assetId: id, requestedBy: owner }), nowIso()]);
+            output = '優先再調査を登録しました。次回の日次実行で、この資産を最優先で再取得（GitHub / Wayback / RDAP）して再評価します。外部への連絡は行いません。';
+          }
         } else if (action === 'gen_existing_use') output = existingUseIdeas(p, await loadPortfolio(db));
         else if (action === 'gen_venture_plan') output = venturePlan(p);
         else if (action === 'gen_claude_prompt') output = claudeCodePrompt(p, typeof body.project === 'string' && /^[\w.-]+\/[\w.-]+$/.test(body.project) ? body.project : 'noriyuki1113/ossalt-new');
@@ -99,6 +103,18 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
         if (p) items.push({ asset: p.asset, evaluation: (p.evaluations as unknown[])[0] ?? null, evidenceCount: (p.evidence as unknown[]).length });
       }
       return json({ items });
+    }
+    if (m === 'GET' && path === '/api/automation') return json(await automationStatus(db, env));
+    if (m === 'GET' && path === '/api/automation/runs') {
+      try {
+        return json({ items: await recentRuns(env) });
+      } catch (e) {
+        return json({ items: [], error: String(e instanceof Error ? e.message : e).slice(0, 200) });
+      }
+    }
+    if (m === 'POST' && path === '/api/automation/run') {
+      const r = await dispatchRun(db, env, owner);
+      return r.ok ? json({ ok: true }) : json({ error: r.error, message: r.message }, r.status);
     }
     if (m === 'GET' && path === '/api/sources') return json(await Q.listSources(db));
     if (m === 'GET' && path === '/api/approvals') return json({ items: await Q.listApprovals(db), actions: GATED_ACTIONS });

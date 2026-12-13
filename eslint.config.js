@@ -14,6 +14,6 @@ export default tseslint.config(
       'no-implied-eval': 'error',
     },
   },
-  { files: ['src/web/sw.js'], languageOptions: { globals: { self: 'readonly', caches: 'readonly', URL: 'readonly', location: 'readonly', fetch: 'readonly' } } },
+  { files: ['src/web/sw.js'], languageOptions: { globals: { self: 'readonly', caches: 'readonly', URL: 'readonly', location: 'readonly', fetch: 'readonly', Response: 'readonly' } } },
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: { process: 'readonly', console: 'readonly' } } },
 );

@@ -1,11 +1,34 @@
-// Service worker: caches ONLY the static shell. API responses (private data) are never cached.
-const CACHE = 'atlas-shell-v1';
-const SHELL = ['/', '/app.js', '/styles.css', '/manifest.webmanifest', '/icon.svg'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
+// Service worker. Caches ONLY the static shell (no data): API responses are private and never cached or stored.
+// VERSION is replaced at build time with a hash of the shell, so every deploy installs a new worker; the page
+// shows an "update available" banner and activates it on request (no surprise reloads mid-task).
+const VERSION = '__BUILD__';
+const CACHE = `atlas-shell-${VERSION}`;
+const SHELL = ['/', '/app.js', '/styles.css', '/manifest.webmanifest', '/icon.svg', '/offline.html', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
+
+self.addEventListener('install', (e) => {
+  // `redirect: 'error'` so an expired Cloudflare Access session (redirect to the login page) is never cached as the app
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(u, { redirect: 'error', cache: 'no-cache' }).then((r) => {
+    if (!r.ok) throw new Error(`${u}: ${r.status}`);
+    return c.put(u, r);
+  })))));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('atlas-shell-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('message', (e) => {
+  if (e.data === 'skip-waiting') self.skipWaiting();
+  if (e.data === 'version' && e.source) e.source.postMessage({ type: 'version', version: VERSION });
+});
 self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return; // network only
-  if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).catch(() => caches.match('/'))); return; }
-  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return; // network only
+  if (req.mode === 'navigate') {
+    // network first (keeps Access login redirects working); offline -> cached app shell, else the offline page
+    e.respondWith(fetch(req).catch(async () => (await caches.match('/')) || (await caches.match('/offline.html')) || Response.error()));
+    return;
+  }
+  if (!SHELL.includes(url.pathname)) return;
+  // shell assets: cache first, refreshed by the next deploy's install
+  e.respondWith(caches.match(url.pathname).then((r) => r || fetch(req)));
 });

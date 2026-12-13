@@ -34,6 +34,10 @@ jobs:
         run: npx wrangler deploy
       - name: Smoke test (must be blocked without login)
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' https://web-opportunity-atlas.noriyuki-ktm.workers.dev/api/summary)
-          echo "unauthenticated /api/summary -> $code"
+          # a first deploy's workers.dev hostname can answer 404 for a short while: wait up to ~90 s
+          for i in $(seq 1 18); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://web-opportunity-atlas.noriyuki-ktm.workers.dev/api/summary)
+            echo "attempt $i: unauthenticated /api/summary -> $code"
+            case "$code" in 404|5*) sleep 5;; *) break;; esac
+          done
           case "$code" in 302|401|403) echo "::notice title=Deploy::protected (HTTP $code)";; *) echo "::error title=Deploy::unauthenticated request was not blocked (HTTP $code)"; exit 1;; esac

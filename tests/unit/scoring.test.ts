@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandFor, finalize, scoreDataset, scoreOss, scoreWeb, HOLD_THRESHOLD, type RepoFacts, type WebFacts, type CriterionResult } from '../../src/core/scoring.ts';
+import { bandFor, finalize, scoreDataset, synergyMatches, scoreOss, scoreWeb, HOLD_THRESHOLD, type RepoFacts, type WebFacts, type CriterionResult } from '../../src/core/scoring.ts';
 
 const NOW = new Date('2026-12-12T00:00:00Z');
 const repo = (o: Partial<RepoFacts> = {}): RepoFacts => ({
@@ -118,5 +118,15 @@ describe('partial evidence handling', () => {
     expect(finalize('oss_v1', crit([[80, 10], [20, null]]), [], 'high').evidenceConfidence).toBe('medium');
     expect(finalize('oss_v1', crit([[70, 10], [30, null]]), [], 'high').evidenceConfidence).toBe('low');
     expect(finalize('oss_v1', crit([[90, 80], [10, null]]), [], 'high').evidenceConfidence).toBe('high');
+  });
+});
+
+describe('synergyMatches', () => {
+  const pf = [{ id: 'muselora', name: 'MUSELORA', keywords: ['art', 'museum'] }, { id: 'katachi', name: 'KATACHI', keywords: ['icon', 'design'] }];
+  it('matches whole words (plural allowed), not substrings', () => {
+    expect(synergyMatches(repo({ fullName: 'x/chat', description: 'Artificial intelligence chat with artifacts', topics: ['smart'] }), pf)).toEqual([]);
+    const m = synergyMatches(repo({ fullName: 'x/gallery', description: 'Open art collection browser for museums', topics: ['icons'] }), pf);
+    expect(m.find((s) => s.id === 'muselora')?.hits).toEqual(['art', 'museum']);
+    expect(m.find((s) => s.id === 'katachi')?.hits).toEqual(['icon']);
   });
 });

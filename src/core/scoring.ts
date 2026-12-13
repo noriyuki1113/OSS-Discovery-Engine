@@ -180,6 +180,15 @@ export function synergyMatches(r: RepoFacts, portfolio: PortfolioProfile[]): Arr
     .sort((a, b) => b.hits.length - a.hits.length);
 }
 
+/** Weight of issue/PR activity in 現在の需要, by months since the last maintainer commit/push/release. */
+export function dormantIssueFactor(archived: boolean, idleMonths: number | null): number {
+  if (archived) return 0.4;
+  if (idleMonths === null) return 1;
+  if (idleMonths >= 12) return 0.4;
+  if (idleMonths >= 6) return 0.7;
+  return 1;
+}
+
 export function scoreOss(r: RepoFacts, portfolio: PortfolioProfile[], ec: EvidenceConfidence, now = new Date()): Evaluation {
   const c: CriterionResult[] = [];
 
@@ -193,8 +202,15 @@ export function scoreOss(r: RepoFacts, portfolio: PortfolioProfile[], ec: Eviden
   let measuredParts = 0;
   if (r.recentIssueActivity !== null) {
     measuredParts++;
-    demand += clamp(Math.log2(1 + r.recentIssueActivity) * 1.6, 0, 10);
-    parts.push(`直近90日のIssue/PR更新 ${r.recentIssueActivity}${r.recentIssueActivity >= 100 ? '+' : ''}件`);
+    const issuePts = clamp(Math.log2(1 + r.recentIssueActivity) * 1.6, 0, 10);
+    const label = `直近90日のIssue/PR更新 ${r.recentIssueActivity}${r.recentIssueActivity >= 100 ? '+' : ''}件`;
+    // Issue/PR traffic on a repo whose maintainers no longer commit, push or release is users knocking on a
+    // closed door (external PRs, bug reports, bots), not demand the project is serving. Discount it.
+    const idle = monthsBetween(r.lastActivityAt, now);
+    const f = dormantIssueFactor(r.archived, idle);
+    demand += issuePts * f;
+    if (f < 1) parts.push(`${label}（メンテナー活動なし${r.archived ? '・アーカイブ済' : ` ${Math.floor(idle ?? 0)}か月`}のため未対応の要望とみなし${Math.round((1 - f) * 100)}%割引）`);
+    else parts.push(label);
   }
   if (r.packageDownloadsMonthly !== null) {
     measuredParts++;

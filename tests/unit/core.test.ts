@@ -97,6 +97,22 @@ describe('OSS classification (not date-only)', () => {
     expect(readmeSignalsFrom('Prefer speed? Use [Bar](https://x/bar) instead.').successor).toBeNull();
     expect(readmeSignalsFrom('This repository has been superseded by [newlib](https://github.com/x/newlib).').successor?.name).toBe('newlib');
   });
+  // Cases taken from READMEs that the pre-v2 rules misread (checked against 255 stored successors on 2026-12-13).
+  it('rejects docs/sections that moved, negations, in-page anchors and option-level deprecations', () => {
+    expect(readmeSignalsFrom('# Cabot\n\nThis project is no longer maintained.\n\nDocs have moved to [cabotapp.com](http://cabotapp.com)').successor).toBeNull();
+    expect(readmeSignalsFrom('## Roadmap\nMoved to [docs/ROADMAP.md](docs/ROADMAP.md)').successor).toBeNull();
+    expect(readmeSignalsFrom('Plugins added before submissions moved to [claude.ai/directory/manage](https://claude.ai/directory/manage).').successor).toBeNull();
+    expect(readmeSignalsFrom('Looking for maintainers.\n\nThe author chose not to use diff patching and instead hard-code it.').successor).toBeNull();
+    expect(readmeSignalsFrom('> This project is no longer maintained.\n> OpenAI has deprecated all Engine-based APIs. See [Deprecated Endpoints](https://github.com/x/y#deprecated-endpoints) below.').successor).toBeNull();
+    const longDocs = `Maintainers wanted.\n\n${'Usage text. '.repeat(300)}\n\`--ignore-dirs\`: DEPRECATED, use ignore-patterns instead.`;
+    expect(readmeSignalsFrom(longDocs).successor).toBeNull();
+  });
+  it('finds real successor notices: bare URL, linked pointer after a deprecation, moved repos', () => {
+    expect(readmeSignalsFrom('# go-git', 'Project has been moved to: https://github.com/go-git/go-git').successor).toEqual({ name: 'go-git/go-git', url: 'https://github.com/go-git/go-git' });
+    expect(readmeSignalsFrom('**Detectron is deprecated. Please see [detectron2](https://github.com/facebookresearch/detectron2), a ground-up rewrite.**').successor?.name).toBe('detectron2');
+    expect(readmeSignalsFrom('## 🚨 This repo has been moved to [mobx](https://github.com/mobxjs/mobx/tree/main/packages/mobx-react)').successor?.name).toBe('mobx');
+    expect(readmeSignalsFrom('# Moved to [netris](https://github.com/netrisdotme/netris)').successor?.name).toBe('netris');
+  });
   it('feature-complete README => STABLE_COMPLETE', () => {
     const sig = readmeSignalsFrom('This library is feature-complete and stable.');
     expect(classifyRepository({ ...base, openIssues: 80, pushedAt: '2024-01-01T00:00:00Z', readmeSignals: sig }, NOW).primary).toBe('STABLE_COMPLETE');

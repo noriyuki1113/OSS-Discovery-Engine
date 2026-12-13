@@ -11,6 +11,7 @@ for (const f of STATIC) cpSync(`src/web/${f}`, `${out}/${f}`);
 // service-worker version = hash of everything it caches, so a deploy that changes the shell installs a new worker
 const hash = createHash('sha256');
 for (const f of ['app.js', ...STATIC]) hash.update(readFileSync(`${out}/${f}`));
+hash.update(readFileSync('src/web/sw.js'));
 const version = hash.digest('hex').slice(0, 12);
 writeFileSync(`${out}/sw.js`, readFileSync('src/web/sw.js', 'utf8').replace("const VERSION = '__BUILD__';", `const VERSION = '${version}';`));
 console.log('built', out, 'sw', version);

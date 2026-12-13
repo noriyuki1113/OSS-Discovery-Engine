@@ -78,6 +78,23 @@ describe('verify web (Wayback CDX + RDAP)', () => {
     expect(s2.calls).toHaveLength(0);
   });
 
+  it('retries only the failed check on the next run (RDAP failed, Wayback succeeded)', async () => {
+    const db = await seededDb();
+    const s = stubFetch((url) => {
+      if (url.includes('web.archive.org/cdx')) return { status: 200, body: CDX };
+      if (url.includes('rdap.org/domain/fixture.example')) return { status: 503, body: 'down' };
+      if (url.includes('rdap.org')) return { status: 200, body: RDAP };
+      return undefined;
+    });
+    const r1 = await verifyWeb(db, { http: client(s.fn), now: NOW });
+    expect(r1.errors.some((e) => e.startsWith('rdap fixture.example'))).toBe(true);
+    const s2 = stubFetch((url) => (url.includes('rdap.org') ? { status: 200, body: RDAP } : { status: 500, body: {} }));
+    const r2 = await verifyWeb(db, { http: client(s2.fn), now: new Date('2026-12-13T00:00:00Z') });
+    expect(r2.targets).toBe(1);
+    expect(r2.rdap).toBe(1);
+    expect(s2.calls.every((c) => c.includes('rdap.org/domain/fixture.example'))).toBe(true); // no Wayback re-query
+  });
+
   it('per-item failures are recorded and do not stop other targets; total outage fails the run', async () => {
     const db = await seededDb();
     const s = stubFetch((url) => {

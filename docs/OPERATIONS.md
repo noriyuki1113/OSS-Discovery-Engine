@@ -6,7 +6,7 @@
 npm ci
 npm run atlas -- init                    # DBの作成とマイグレーション、情報源・既存事業の登録
 GITHUB_TOKEN=<任意> npm run atlas -- collect github --mode git --max-enrich 300   # 未補強→古い順のローテーション
-npm run atlas -- verify web --limit 120  # Wayback CDX + RDAP（1.5秒間隔、14日以内に確認済みの資産はスキップ）
+npm run atlas -- verify web --limit 120  # Wayback CDX（4秒間隔）+ RDAP（1.5秒間隔）。それぞれ14日以内に確認済みならスキップ、失敗した方だけ翌日再試行
 npm run atlas -- collect datasets        # config/dataset-queries.json の検索（メタデータのみ）
 npm run atlas -- collect seeds           # data/seeds/*.json（検索スニペット由来＝信頼度low）
 npm run atlas -- collect ventures        # config/ventures.json（DB内の根拠資産に紐付くもののみ）

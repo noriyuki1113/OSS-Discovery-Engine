@@ -367,8 +367,8 @@
       "commercial_terms": null,
       "storage_terms": null,
       "fields": [],
-      "access_mode": "automated",
-      "notes": "atlas-daily の collect datasets でメタデータのみ取得（データ本体は取得しない）。サンドボックスでは遮断"
+      "access_mode": "disabled",
+      "notes": "停止中: 2026-12-13 の Actions 実行で package_search が HTTP 404。data.gov はカタログを刷新し旧版を catalog-old.data.gov に移したと告知している。新しい Catalog API の仕様を確認してから再開する"
     },
     {
       "id": "data-europa",

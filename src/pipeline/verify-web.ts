@@ -35,26 +35,48 @@ export function targetFor(assetId: string, type: string, url: string): VerifyTar
 
 export interface VerifyResult { targets: number; wayback: number; rdap: number; unregistered: number; errors: string[]; requests: number }
 
-export async function verifyWeb(db: Db, opts: { http?: HttpClient; now?: Date; limit?: number; refreshDays?: number; log?: (m: string) => void } = {}): Promise<VerifyResult> {
+export async function verifyWeb(
+  db: Db,
+  opts: { http?: HttpClient; waybackHttp?: HttpClient; rdapHttp?: HttpClient; now?: Date; limit?: number; refreshDays?: number; log?: (m: string) => void } = {},
+): Promise<VerifyResult> {
   const now = opts.now ?? new Date();
   const at = nowIso(now);
   const log = opts.log ?? (() => {});
-  // polite: 1 request / 1.5 s (Wayback and rdap.org both ask clients to keep volume low)
-  const http = opts.http ?? new HttpClient({ maxRequests: 400, minIntervalMs: 1500, maxRetries: 2, headers: { 'user-agent': 'web-opportunity-atlas/0.1 (research; read-only)' } });
+  // Separate, polite clients. The Wayback CDX server refuses connections from clients that query too fast,
+  // so it gets 1 request / 4 s with a long timeout and slow retries; rdap.org redirects to registry servers
+  // that can be slow, so RDAP gets a longer timeout too.
+  const ua = { 'user-agent': 'web-opportunity-atlas/0.1 (research; read-only)' };
+  const wbHttp = opts.waybackHttp ?? opts.http ?? new HttpClient({ maxRequests: 300, minIntervalMs: 4000, maxRetries: 2, retryBaseMs: 5000, timeoutMs: 45_000, headers: ua });
+  const rdHttp = opts.rdapHttp ?? opts.http ?? new HttpClient({ maxRequests: 300, minIntervalMs: 1500, maxRetries: 2, retryBaseMs: 3000, timeoutMs: 30_000, headers: ua });
   const refresh = (opts.refreshDays ?? 14) * 86_400_000;
-  const rows = await db.all<{ id: string; asset_type: string; url: string; kind: string | null; checked: string | null }>(
+  const rows = await db.all<{ id: string; asset_type: string; url: string; kind: string | null; wb: string | null; rd: string | null }>(
     `SELECT a.id, a.asset_type, a.url, q.kind,
-       (SELECT MAX(retrieved_at) FROM historical_evidence h WHERE h.asset_id=a.id AND h.evidence_type IN ('web_archive','domain_registration')) AS checked
+       (SELECT MAX(retrieved_at) FROM historical_evidence h WHERE h.asset_id=a.id AND h.evidence_type='web_archive') AS wb,
+       (SELECT MAX(retrieved_at) FROM historical_evidence h WHERE h.asset_id=a.id AND h.evidence_type='domain_registration') AS rd
      FROM assets a LEFT JOIN acquisitions q ON q.asset_id=a.id
      WHERE a.asset_type IN ('website','acquisition','domain') AND a.url IS NOT NULL AND a.status <> 'REJECTED'`,
   );
-  // marketplace listing pages are not the asset itself -> skip; refresh at most every refreshDays
-  const due = rows.filter((r) => r.kind !== 'listing').filter((r) => !r.checked || now.getTime() - Date.parse(r.checked) >= refresh);
-  const targets = due.map((r) => targetFor(r.id, r.asset_type, r.url)).filter((t): t is VerifyTarget => !!t).slice(0, opts.limit ?? 120);
+  // Each check is due on its own: a target whose Wayback lookup succeeded but whose RDAP lookup failed is retried
+  // for RDAP only on the next run. Never-checked first, then stalest. Marketplace listing pages are skipped.
+  const isDue = (t: string | null) => !t || now.getTime() - Date.parse(t) >= refresh;
+  const cands: Array<VerifyTarget & { needWb: boolean; needRd: boolean; age: number }> = [];
+  for (const r of rows) {
+    if (r.kind === 'listing') continue;
+    const t = targetFor(r.id, r.asset_type, r.url);
+    if (!t) continue;
+    const needWb = isDue(r.wb);
+    const needRd = !!t.domain && isDue(r.rd);
+    if (!needWb && !needRd) continue;
+    const last = [needWb ? r.wb : null, needRd ? r.rd : null];
+    cands.push({ ...t, needWb, needRd, age: last.some((x) => !x) ? -1 : Math.min(...last.map((x) => Date.parse(x!))) });
+  }
+  cands.sort((a, b) => a.age - b.age);
+  const targets = cands.slice(0, opts.limit ?? 120);
   const res: VerifyResult = { targets: targets.length, wayback: 0, rdap: 0, unregistered: 0, errors: [], requests: 0 };
   const runId = await startSourceRun(db, 'wayback-cdx');
   const rdapRunId = await startSourceRun(db, 'rdap');
   let rdapRequests = 0;
+  let waybackRequests = 0;
   const rdapCache = new Map<string, RdapSummary | Error>();
   let waybackFails = 0;
   let rdapFails = 0;
@@ -68,8 +90,9 @@ export async function verifyWeb(db: Db, opts: { http?: HttpClient; now?: Date; l
       }
       let ok = '';
       // ---- Wayback
-      if (waybackFails < 5) try {
-        const w: WaybackSummary = await waybackSummary(http, t.waybackKey);
+      if (t.needWb && waybackFails < 5) try {
+        const before = wbHttp.requests;
+        const w: WaybackSummary = await waybackSummary(wbHttp, t.waybackKey).finally(() => { waybackRequests += wbHttp.requests - before; });
         await addSnapshot(db, t.assetId, 'wayback-cdx', { key: t.waybackKey, ...w }, at);
         const archiveUrl = `https://web.archive.org/web/*/${t.waybackKey}`;
         if (w.captures > 0) {
@@ -89,12 +112,12 @@ export async function verifyWeb(db: Db, opts: { http?: HttpClient; now?: Date; l
         res.errors.push(`wayback ${t.waybackKey}: ${String(e).slice(0, 160)}`);
       }
       // ---- RDAP (once per registrable domain)
-      if (t.domain) {
+      if (t.domain && t.needRd) {
         let r = rdapCache.get(t.domain);
         if (!r && rdapFails < 5) {
           try {
-            rdapRequests++;
-            r = await rdapDomain(http, t.domain);
+            const before = rdHttp.requests;
+            r = await rdapDomain(rdHttp, t.domain).finally(() => { rdapRequests += rdHttp.requests - before; });
             rdapFails = 0;
           } catch (e) {
             rdapFails++;
@@ -122,20 +145,20 @@ export async function verifyWeb(db: Db, opts: { http?: HttpClient; now?: Date; l
       }
       log(`${t.waybackKey}: ${ok || 'failed'}`);
     }
-    res.requests = http.requests;
-    await recordCost(db, 'wayback-cdx', 'requests', http.requests - rdapRequests, 0);
+    res.requests = waybackRequests + rdapRequests;
+    await recordCost(db, 'wayback-cdx', 'requests', waybackRequests, 0);
     await recordCost(db, 'rdap', 'requests', rdapRequests, 0);
     const failedAll = targets.length > 0 && res.wayback === 0 && res.rdap === 0;
     const wErr = res.errors.filter((e) => e.startsWith('wayback'));
     const rErr = res.errors.filter((e) => e.startsWith('rdap'));
     const st = (ok: number, errs: string[]) => (ok === 0 && errs.length ? 'failed' : errs.length ? 'partial' : 'ok') as 'failed' | 'partial' | 'ok';
-    await finishSourceRun(db, runId, { status: st(res.wayback, wErr), requests: http.requests - rdapRequests, fetched: targets.length, fresh: res.wayback, error: wErr.slice(0, 5).join(' | ') || null });
+    await finishSourceRun(db, runId, { status: st(res.wayback, wErr), requests: waybackRequests, fetched: targets.length, fresh: res.wayback, error: wErr.slice(0, 5).join(' | ') || null });
     await finishSourceRun(db, rdapRunId, { status: st(res.rdap, rErr), requests: rdapRequests, fetched: rdapCache.size, fresh: res.rdap, error: rErr.slice(0, 5).join(' | ') || null });
     if (failedAll) throw new Error(`verification failed for every target: ${res.errors[0] ?? 'unknown'}`);
   } catch (e) {
-    res.requests = http.requests;
+    res.requests = waybackRequests + rdapRequests;
     if (!/verification failed for every target/.test(String(e))) {
-      await finishSourceRun(db, runId, { status: 'failed', requests: http.requests, fetched: targets.length, fresh: res.wayback, error: String(e).slice(0, 500) }).catch(() => {});
+      await finishSourceRun(db, runId, { status: 'failed', requests: waybackRequests, fetched: targets.length, fresh: res.wayback, error: String(e).slice(0, 500) }).catch(() => {});
       await finishSourceRun(db, rdapRunId, { status: 'failed', requests: rdapRequests, fetched: rdapCache.size, fresh: res.rdap, error: String(e).slice(0, 500) }).catch(() => {});
     }
     throw e;

@@ -66,7 +66,7 @@ test('API refuses non-allowlisted settings and accepts kill switch with CSRF', a
 test('accessibility: no serious/critical axe violations on key pages', async ({ page }) => {
   // the workflow-run list comes from GitHub; mock it so the populated state is always audited
   await page.route('**/api/automation/runs', (r) => r.fulfill({ json: { items: [{ id: 1, status: 'completed', conclusion: 'success', event: 'schedule', created_at: '2026-12-12T21:05:00Z', html_url: 'https://github.com/x/y/actions/runs/1' }] } }));
-  for (const p of ['/dashboard', '/repositories', '/oss-rebirth', '/domain-rebirth', '/site-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
+  for (const p of ['/dashboard', '/evolution', '/businesses', '/repositories', '/oss-rebirth', '/domain-rebirth', '/site-rebirth', '/approvals', '/settings', '/menu', '/automation']) {
     await page.goto(p);
     if (p === '/automation') await expect(page.getByRole('link', { name: 'GitHubで開く' })).toBeVisible();
     await expect(page.locator('main h1').first()).toBeVisible();
@@ -257,4 +257,23 @@ test('FULL WEBSITE REBIRTH passport has no accessibility violations', async ({ p
   await expect(page.locator('section.site-rebirth')).toBeVisible();
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
+});
+
+test('APPLY: improvement proposals carry a rights ledger and a prompt; an implementation request only creates an approval', async ({ page }) => {
+  await page.goto('/evolution');
+  await expect(page.getByRole('heading', { name: '既存事業の改善提案' })).toBeVisible();
+  const auto = page.locator('main details').filter({ has: page.locator('summary .chip', { hasText: '自動提案' }) }).first();
+  await auto.locator('summary').click();
+  await expect(auto.getByRole('heading', { name: '権利台帳' })).toBeVisible();
+  await expect(auto.locator('pre')).toContainText('権利');
+  await auto.getByRole('button', { name: '実装の承認依頼' }).click();
+  await expect(auto.getByRole('status')).toContainText('コードを変更しません');
+  await page.goto('/approvals');
+  await expect(page.locator('main .title', { hasText: '既存事業へのコード反映' }).first()).toBeVisible();
+  // the bottom tab leads to the proposals; acquisition research sits in the low-priority group of the menu
+  await expect(page.locator('.tabbar a[href="/evolution"]')).toBeVisible();
+  await page.goto('/menu');
+  await expect(page.getByRole('heading', { name: '低優先度：買収・譲渡の調査' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '低優先度：買収・譲渡の調査' }).getByRole('link', { name: /買収・譲渡候補/ })).toBeVisible();
+  await noHorizontalScroll(page);
 });

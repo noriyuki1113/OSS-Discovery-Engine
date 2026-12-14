@@ -65,36 +65,44 @@ interface TableSpec {
   keepOnUpdate?: string[];
   /** column -> SQL expression used on conflict instead of excluded.col */
   onUpdate?: Record<string, string>;
+  /** bookkeeping timestamps that change on every run: a change only in these does not send the row (D1 write budget);
+   *  the current value still goes out whenever another column of the row changes */
+  volatile?: string[];
 }
 
 const OWNER_STATUSES = "('DISCOVERED','VERIFIED','EVALUATED')";
+/** owner decisions on improvement proposals / new-business drafts (set only in the dashboard) */
+const DECIDED = "('approved','rejected','done')";
 
 // FK order (parents first). Dashboard-owned tables are deliberately absent.
 export const PUSH_TABLES: TableSpec[] = [
-  { name: 'sources' },
-  { name: 'assets', keepOnUpdate: ['favorite', 'approval_state', 'first_seen_at'], onUpdate: { status: `CASE WHEN assets.status IN ${OWNER_STATUSES} THEN excluded.status ELSE assets.status END` } },
+  { name: 'sources', volatile: ['last_checked_at'] },
+  { name: 'assets', volatile: ['last_checked_at'], keepOnUpdate: ['favorite', 'approval_state', 'first_seen_at'], onUpdate: { status: `CASE WHEN assets.status IN ${OWNER_STATUSES} THEN excluded.status ELSE assets.status END` } },
   { name: 'websites' },
   { name: 'businesses' },
-  { name: 'repositories' },
+  { name: 'repositories', volatile: ['enriched_at'] },
   { name: 'domains' },
   { name: 'datasets' },
   { name: 'acquisitions' },
-  { name: 'historical_evidence' },
-  { name: 'license_records' },
+  { name: 'historical_evidence', volatile: ['retrieved_at'] },
+  { name: 'license_records', volatile: ['checked_at'] }, // the current check date reaches the dashboard through rights_records
   { name: 'security_findings' },
   { name: 'market_signals' },
   { name: 'financial_claims' },
   { name: 'evaluations' },
   { name: 'agent_reviews' },
   { name: 'portfolio_projects' },
-  { name: 'project_improvements', keepOnUpdate: ['status'] },
-  { name: 'venture_proposals', keepOnUpdate: ['status'] },
+  // the owner's decision (approved / rejected / done) made in the dashboard wins; the engine's states (proposed /
+  // superseded / draft) follow the local DB so a replaced proposal disappears from the dashboard too
+  { name: 'project_improvements', volatile: ['updated_at'], onUpdate: { status: `CASE WHEN project_improvements.status IN ${DECIDED} THEN project_improvements.status ELSE excluded.status END` } },
+  { name: 'venture_proposals', volatile: ['updated_at'], onUpdate: { status: `CASE WHEN venture_proposals.status IN ${DECIDED} THEN venture_proposals.status ELSE excluded.status END` } },
   { name: 'reports' },
   { name: 'source_runs' },
   { name: 'asset_snapshots', where: "source_id='history'" }, // passport change history only; raw payloads stay in Actions
   { name: 'asset_links' },
   { name: 'domain_rebirth' },
   { name: 'site_rebirth' },
+  { name: 'rights_records', volatile: ['updated_at'] },
 ];
 
 async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: string[] }> {
@@ -102,13 +110,36 @@ async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: st
   return { cols: info.map((c) => c.name), pk: info.filter((c) => c.pk > 0).sort((a, b) => a.pk - b.pk).map((c) => c.name) };
 }
 
-export interface PushResult { upserts: number; deletes: number; requests: number; byTable: Record<string, number>; skippedTables: string[] }
+export interface PushResult { upserts: number; deletes: number; requests: number; byTable: Record<string, number>; skippedTables: string[]; deferred: number; budget: { day: string; used: number; limit: number } }
 
-/** Pushes rows whose content changed since the last successful push. Budget-limited (D1 free tier). */
-export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; maxRequestBytes?: number } = {}): Promise<PushResult> {
-  const maxRows = opts.maxRows ?? 60_000;
+/**
+ * D1 write budget. The free plan allows 100,000 rows written per day per ACCOUNT (shared with every other D1 database
+ * of the account), and D1 counts index entries too: measured on 2026-12-13, one pushed statement wrote ~2.8–3.5 rows.
+ * The default daily cap of 10,000 statements (~35,000 rows) keeps ATLAS well under a third of the shared allowance,
+ * however many times the workflow is run in a day; what does not fit goes out on the next day.
+ */
+export const DAILY_STATEMENT_CAP = 10_000;
+const BUDGET_KEY = ['__budget', 'd1'] as const;
+
+/** statements already pushed today (UTC day, the day D1's free-tier limit resets on) */
+export async function pushBudget(db: Db, now = new Date(), limit = DAILY_STATEMENT_CAP): Promise<{ day: string; used: number; limit: number }> {
+  const day = now.toISOString().slice(0, 10);
+  const row = await db.get<{ hash: string }>('SELECT hash FROM sync_state WHERE tbl=? AND pk=?', [...BUDGET_KEY]);
+  const [d, n] = (row?.hash ?? '').split(':');
+  return { day, used: d === day ? Number(n) || 0 : 0, limit };
+}
+
+const hashRow = (r: Row, skip: string[] = []) => {
+  const x = skip.length ? Object.fromEntries(Object.entries(r).filter(([k]) => !skip.includes(k))) : r;
+  return createHash('sha256').update(stableJson(x)).digest('hex').slice(0, 32);
+};
+
+/** Pushes rows whose content changed since the last successful push, within the daily D1 write budget. */
+export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; maxRequestBytes?: number; dailyCap?: number; now?: Date } = {}): Promise<PushResult> {
+  const budget = await pushBudget(db, opts.now, opts.dailyCap ?? DAILY_STATEMENT_CAP);
+  const maxRows = Math.max(0, Math.min(opts.maxRows ?? Infinity, budget.limit - budget.used));
   const maxBytes = opts.maxRequestBytes ?? 90_000;
-  const res: PushResult = { upserts: 0, deletes: 0, requests: 0, byTable: {}, skippedTables: [] };
+  const res: PushResult = { upserts: 0, deletes: 0, requests: 0, byTable: {}, skippedTables: [], deferred: 0, budget };
   let batch: string[] = [];
   let batchBytes = 0;
   let pendingState: Array<[string, string, string | null]> = []; // tbl, pk, hash (null = delete)
@@ -116,6 +147,8 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
     if (!batch.length) return;
     await d1.exec(batch);
     res.requests++;
+    budget.used += batch.length;
+    await db.run('INSERT INTO sync_state(tbl,pk,hash) VALUES (?,?,?) ON CONFLICT(tbl,pk) DO UPDATE SET hash=excluded.hash', [...BUDGET_KEY, `${budget.day}:${budget.used}`]);
     for (const [tbl, pk, hash] of pendingState) {
       if (hash === null) await db.run('DELETE FROM sync_state WHERE tbl=? AND pk=?', [tbl, pk]);
       else await db.run('INSERT INTO sync_state(tbl,pk,hash) VALUES (?,?,?) ON CONFLICT(tbl,pk) DO UPDATE SET hash=excluded.hash', [tbl, pk, hash]);
@@ -139,13 +172,34 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
   } catch {
     remote = null;
   }
-  res.skippedTables = PUSH_TABLES.filter((t) => remote && !remote.has(t.name)).map((t) => t.name);
+  // the same for a column added by a migration (ALTER TABLE): the table is skipped until the remote has every column
+  let remoteCols: Map<string, Set<string>> | null = null;
+  if (remote) {
+    try {
+      remoteCols = new Map();
+      for (const r of await d1.query<{ t: string; c: string }>("SELECT m.name AS t, p.name AS c FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type='table'")) {
+        const set = remoteCols.get(r.t) ?? new Set<string>();
+        set.add(r.c);
+        remoteCols.set(r.t, set);
+      }
+      if (!remoteCols.size) remoteCols = null;
+    } catch {
+      remoteCols = null;
+    }
+  }
+  res.skippedTables = [];
+  for (const t of PUSH_TABLES) {
+    if (remote && !remote.has(t.name)) { res.skippedTables.push(t.name); continue; }
+    const rc = remoteCols?.get(t.name);
+    if (rc && (await tableColumns(db, t.name)).cols.some((c) => !rc.has(c))) res.skippedTables.push(t.name);
+  }
   const deletions: Array<{ t: string; pkCols: string[]; keys: string[] }> = [];
   for (const spec of PUSH_TABLES) {
     if (res.skippedTables.includes(spec.name)) continue;
     const { cols, pk } = await tableColumns(db, spec.name);
     const pkCols = pk.length ? pk : ['rowid'];
     const known = new Map((await db.all<{ pk: string; hash: string }>('SELECT pk, hash FROM sync_state WHERE tbl=?', [spec.name])).map((r) => [r.pk, r.hash]));
+    const rebased: Array<[string, string]> = [];
     const rows = await db.all<Row>(`SELECT * FROM ${spec.name}${spec.where ? ` WHERE ${spec.where}` : ''}`);
     const seen = new Set<string>();
     const updatable = cols.filter((c) => !pkCols.includes(c) && !(spec.keepOnUpdate ?? []).includes(c));
@@ -154,21 +208,26 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
     for (const r of rows) {
       const key = JSON.stringify(pkCols.map((c) => r[c]));
       seen.add(key);
-      const hash = createHash('sha256').update(stableJson(r)).digest('hex').slice(0, 32);
-      if (known.get(key) === hash) continue;
-      if (res.upserts >= maxRows) continue; // budget reached: the rest goes out on the next run
+      const hash = hashRow(r, spec.volatile);
+      const prev = known.get(key);
+      if (prev === hash) continue;
+      // rows recorded before volatile columns were excluded from the hash: same content -> only re-record, no push
+      if (spec.volatile && prev === hashRow(r)) { rebased.push([key, hash]); continue; }
+      if (res.upserts >= maxRows) { res.deferred++; continue; } // budget reached: the rest goes out on a later day
       const stmt = `INSERT INTO ${spec.name}(${cols.join(',')}) VALUES (${cols.map((c) => sqlLiteral(r[c])).join(',')}) ON CONFLICT(${pkCols.join(',')}) DO ${setClause ? `UPDATE SET ${setClause}` : 'NOTHING'}`;
       await add(stmt, [spec.name, key, hash]);
       res.upserts++;
       n++;
     }
     res.byTable[spec.name] = n;
+    for (const [k, h] of rebased) await db.run('UPDATE sync_state SET hash=? WHERE tbl=? AND pk=?', [h, spec.name, k]);
     const gone = [...known.keys()].filter((k) => !seen.has(k));
     if (gone.length) deletions.push({ t: spec.name, pkCols, keys: gone });
   }
   // deletes children-first
   for (const d of deletions.reverse()) {
     for (const key of d.keys) {
+      if (res.upserts + res.deletes >= maxRows) { res.deferred++; continue; }
       const vals = JSON.parse(key) as SqlValue[];
       await add(`DELETE FROM ${d.t} WHERE ${d.pkCols.map((c, i) => `${c}=${sqlLiteral(vals[i])}`).join(' AND ')}`, [d.t, key, null]);
       res.deletes++;
@@ -178,13 +237,13 @@ export async function pushToD1(db: Db, d1: D1Client, opts: { maxRows?: number; m
   return res;
 }
 
-export interface PullResult { settings: number; assetDecisions: number; deepDives: number }
+export interface PullResult { settings: number; assetDecisions: number; deepDives: number; proposalDecisions: number }
 
 const PULL_SETTINGS = ['kill_switch', 'budget_usd_month', 'github_max_requests_per_run'];
 
 /** Pulls the owner's dashboard decisions into the local DB (values are validated; never executed). */
 export async function pullFromD1(db: Db, d1: D1Client): Promise<PullResult> {
-  const res: PullResult = { settings: 0, assetDecisions: 0, deepDives: 0 };
+  const res: PullResult = { settings: 0, assetDecisions: 0, deepDives: 0, proposalDecisions: 0 };
   const settings = await d1.query<{ key: string; value: string; updated_at: string }>(`SELECT key, value, updated_at FROM settings WHERE key IN (${PULL_SETTINGS.map(() => '?').join(',')})`, PULL_SETTINGS);
   const valid: Record<string, RegExp> = { kill_switch: /^(on|off)$/, budget_usd_month: /^\d{1,4}(\.\d{1,2})?$/, github_max_requests_per_run: /^\d{1,5}$/ };
   for (const s of settings) {
@@ -206,6 +265,16 @@ export async function pullFromD1(db: Db, d1: D1Client): Promise<PullResult> {
     ]);
     res.assetDecisions += r.changes;
   }
+  // owner decisions on proposals -> local, so the APPLY engine never rewrites or supersedes a decided proposal
+  try {
+    for (const t of ['project_improvements', 'venture_proposals'] as const) {
+      const rows = await d1.query<{ id: number; status: string }>(`SELECT id, status FROM ${t} WHERE status IN ${DECIDED}`);
+      for (const r of rows) {
+        if (!/^(approved|rejected|done)$/.test(String(r.status)) || !Number.isInteger(Number(r.id))) continue;
+        res.proposalDecisions += (await db.run(`UPDATE ${t} SET status=? WHERE id=? AND status<>?`, [r.status, Number(r.id), r.status])).changes;
+      }
+    }
+  } catch { /* an older dashboard D1 without these tables/columns: nothing to pull */ }
   // deep-dive requests queued from the dashboard -> local queue (validated asset id; nothing in them is executed)
   const queued = await d1.query<{ id: number; name: string }>("SELECT id, name FROM jobs WHERE status='queued' AND name LIKE 'deep_dive:%' ORDER BY id LIMIT 50");
   const at = nowIso();

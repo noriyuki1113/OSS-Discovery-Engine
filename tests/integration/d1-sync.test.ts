@@ -85,6 +85,74 @@ describe('D1 sync', () => {
     expect(r.byTable.assets).toBe(1);
   });
 
+  it('skips a table whose remote copy lacks a column added by a newer migration', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    await seed(local);
+    await remote.exec('ALTER TABLE venture_proposals DROP COLUMN rights');
+    const r = await pushToD1(local, fakeD1(remote));
+    expect(r.skippedTables).toEqual(['venture_proposals']);
+    expect(r.byTable.assets).toBe(1);
+  });
+
+  it('owner decisions on proposals win in D1 and come back to the local DB; engine states follow local', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    const ins = (title: string) => local.run("INSERT INTO project_improvements(project_id,title,feature,priority,status,created_at,origin) VALUES ('katachi',?,'f',1,'proposed','2026-12-10','apply:v1')", [title]);
+    const a = (await ins('TEST FIXTURE a')).lastId!;
+    const b = (await ins('TEST FIXTURE b')).lastId!;
+    await pushToD1(local, fakeD1(remote));
+    await remote.run("UPDATE project_improvements SET status='rejected' WHERE id=?", [a]);
+    await local.run("UPDATE project_improvements SET status='superseded', feature='g' WHERE id IN (?,?)", [a, b]);
+    await pushToD1(local, fakeD1(remote));
+    expect((await remote.all<{ status: string }>('SELECT status FROM project_improvements ORDER BY id')).map((r) => r.status)).toEqual(['rejected', 'superseded']);
+    const r = await pullFromD1(local, fakeD1(remote));
+    expect(r.proposalDecisions).toBe(1);
+    expect((await local.get<{ status: string }>('SELECT status FROM project_improvements WHERE id=?', [a]))!.status).toBe('rejected');
+  });
+
+  it('a change only in a bookkeeping timestamp is not pushed; a real change carries the current timestamp', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    const id = await seed(local);
+    await pushToD1(local, fakeD1(remote));
+    await local.run("UPDATE assets SET last_checked_at='2026-12-20T00:00:00Z' WHERE id=?", [id]);
+    await local.run("UPDATE historical_evidence SET retrieved_at='2026-12-20T00:00:00Z' WHERE asset_id=?", [id]);
+    expect((await pushToD1(local, fakeD1(remote))).upserts).toBe(0);
+    await local.run("UPDATE assets SET summary='changed' WHERE id=?", [id]);
+    expect((await pushToD1(local, fakeD1(remote))).byTable.assets).toBe(1);
+    expect((await remote.get<{ last_checked_at: string }>('SELECT last_checked_at FROM assets WHERE id=?', [id]))!.last_checked_at).toBe('2026-12-20T00:00:00Z');
+  });
+
+  it('rows recorded with the old full-row hash are re-recorded without being pushed again', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    const id = await seed(local);
+    await pushToD1(local, fakeD1(remote));
+    const { createHash } = await import('node:crypto');
+    const { stableJson } = await import('../../src/core/util.ts');
+    const row = (await local.get<Record<string, unknown>>('SELECT * FROM assets WHERE id=?', [id]))!;
+    await local.run("UPDATE sync_state SET hash=? WHERE tbl='assets'", [createHash('sha256').update(stableJson(row)).digest('hex').slice(0, 32)]);
+    expect((await pushToD1(local, fakeD1(remote))).upserts).toBe(0);
+    expect((await pushToD1(local, fakeD1(remote))).upserts).toBe(0);
+  });
+
+  it('caps statements per UTC day across runs and defers the rest to the next day', async () => {
+    const local = await memDb();
+    const remote = await memDb();
+    await seed(local);
+    const day1 = new Date('2026-12-14T01:00:00Z');
+    const r1 = await pushToD1(local, fakeD1(remote), { dailyCap: 4, now: day1 });
+    expect(r1.upserts).toBe(4);
+    expect(r1.deferred).toBeGreaterThan(0);
+    const r2 = await pushToD1(local, fakeD1(remote), { dailyCap: 4, now: new Date('2026-12-14T20:00:00Z') }); // a second run the same day
+    expect(r2.upserts).toBe(0);
+    expect(r2.budget).toMatchObject({ day: '2026-12-14', used: 4 });
+    const r3 = await pushToD1(local, fakeD1(remote), { dailyCap: 1000, now: new Date('2026-12-15T01:00:00Z') });
+    expect(r3.upserts).toBeGreaterThan(0);
+    expect(r3.deferred).toBe(0);
+  });
+
   it('respects the row budget and continues on the next run', async () => {
     const local = await memDb();
     const remote = await memDb();

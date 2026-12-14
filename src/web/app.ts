@@ -1,3 +1,4 @@
+import { RIGHT_KIND_JA, RIGHT_STATUS_JA, USE_MODE_JA } from '../core/rights.ts';
 // WEB OPPORTUNITY ATLAS dashboard (vanilla TS, no innerHTML with data: all text goes through textContent).
 type Row = Record<string, unknown>;
 type Child = Node | string | number | null | undefined | false | Child[];
@@ -247,7 +248,7 @@ function automationCard(a: AutomationStatus) {
 
 async function dashboard() {
   const [s, auto] = await Promise.all([
-    api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[]; newSince: { since: string; total: number; notable: number } | null }>(`/api/summary${previousVisit ? `?since=${encodeURIComponent(previousVisit)}` : ''}`),
+    api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[]; newSince: { since: string; total: number; notable: number } | null; applied?: { improvements: Row[]; ventures: number; rights: Row[] } }>(`/api/summary${previousVisit ? `?since=${encodeURIComponent(previousVisit)}` : ''}`),
     api<AutomationStatus>('/api/automation').catch(() => null),
   ]);
   setBadge(s.pendingApprovals);
@@ -259,10 +260,15 @@ async function dashboard() {
     s.killSwitch === 'on' ? h('div', { class: 'notice', role: 'alert' }, '停止スイッチが有効です。自動収集は停止しています（設定から解除）。') : null,
     s.newSince ? h('div', { class: 'card' }, h('p', { style: 'margin:0' }, `前回の表示（${fmtTime(s.newSince.since)}）以降の新規発見: `, h('b', {}, `${s.newSince.total}件`), '（うち経過観察以上 ', h('b', {}, `${s.newSince.notable}件`), '） ',
       s.newSince.total ? link(`/new?since=${encodeURIComponent(s.newSince.since)}`, '一覧を見る') : '')) : null,
+    s.applied ? h('h2', {}, '活用の成果') : null,
+    s.applied ? h('div', { class: 'grid' },
+      ...s.applied.improvements.map((x) => link('/evolution', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(x.n)), h('div', { class: 'l' }, `${String(x.project_id).toUpperCase()} 改善提案`)))),
+      link('/businesses', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(s.applied.ventures)), h('div', { class: 'l' }, '新規事業候補')))) : null,
+    s.applied?.rights.length ? h('p', { class: 'small muted' }, '権利台帳: ', s.applied.rights.map((r) => `${RIGHT_STATUS_JA[r.status as keyof typeof RIGHT_STATUS_JA] ?? str(r.status)} ${String(r.n)}`).join(' / ')) : null,
     auto ? h('h2', {}, '自動化') : null,
     auto ? automationCard(auto) : null,
     h('div', { class: 'grid' },
-      ...[['repository', 'リポジトリ', '/repositories'], ['website', 'Webサイト', '/websites'], ['dataset', 'データ/API', '/datasets'], ['acquisition', '取得・譲渡候補', '/acquisitions'], ['domain', 'ドメイン', '/domains'], ['business', '事業事例', '/businesses']].map(([t, l, href]) => link(href!, h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(count(t!))), h('div', { class: 'l' }, l)))),
+      ...[['repository', 'リポジトリ', '/repositories'], ['website', 'Webサイト', '/websites'], ['dataset', 'データ/API', '/datasets'], ['business', '事業事例', '/businesses'], ['acquisition', '譲渡候補（低優先）', '/acquisitions'], ['domain', 'ドメイン（低優先）', '/domains']].map(([t, l, href]) => link(href!, h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(count(t!))), h('div', { class: 'l' }, l)))),
       link('/approvals', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(s.pendingApprovals)), h('div', { class: 'l' }, '承認待ち'))),
     ),
     h('h2', {}, '評価区分'),
@@ -441,9 +447,25 @@ async function automationPage() {
 
 async function businessesPage() {
   const v = await api<Row[]>('/api/ventures');
-  render(h('h1', {}, '新規事業候補'), h('p', { class: 'lead' }, 'VENTURE LAB の提案。根拠資産に紐付いたもののみ表示。'),
-    h('ul', { class: 'list' }, v.length ? v.map((x) => h('li', { class: 'card' }, h('h3', {}, str(x.title)), h('p', { class: 'small' }, h('b', {}, '顧客: '), str(x.customer)), h('p', { class: 'small' }, h('b', {}, '課題: '), str(x.problem)), h('p', { class: 'small' }, h('b', {}, '収益: '), str(x.revenue_model)), h('p', { class: 'small' }, h('b', {}, '差別化: '), str(x.differentiation)), h('p', { class: 'small' }, h('b', {}, '需要検証: '), str(x.validation)),
-      h('div', { class: 'chips' }, parseArr(x.based_on_assets).map((id) => link(`/asset/${id}`, h('span', { class: 'chip' }, `根拠 ${id}`)))))) : [h('li', { class: 'card muted' }, '提案なし')]),
+  const setStatus = (x: Row, status: string, label: string) => h('button', { type: 'button', onclick: async () => {
+    try { await api(`/api/ventures/${Number(x.id)}`, { status }); toast(`${label}として記録しました`); businessesPage(); } catch (err) { toast(String(err)); }
+  } }, label);
+  const checklist = (raw: unknown) => {
+    let c: Record<string, { ok: boolean | null; note: string }> = {};
+    try { c = raw ? (JSON.parse(String(raw)) as typeof c) : {}; } catch { c = {}; }
+    const e = Object.entries(c);
+    return e.length ? h('ul', { class: 'small' }, e.map(([k, x]) => h('li', {}, h('span', { class: `chip ${x.ok === true ? 'good' : x.ok === false ? 'bad' : 'warn'}` }, x.ok === true ? '確認済み' : x.ok === false ? '不可' : '未確認'), ` ${k}: ${x.note}`))) : null;
+  };
+  render(h('h1', {}, '新規事業候補'),
+    h('p', { class: 'lead' }, '商用利用できるオープンデータ・OSS と、研究した成功事業モデルを組み合わせた独自事業の案です。根拠資産に紐付いたもののみ表示します。'),
+    h('div', { class: 'notice' }, '「下書き（未検証）」は APPLY エンジンが自動で作った叩き台です。需要・価格・競合はまだ検証していません。他社サイトの文章・デザイン・コードは複製せず、事業モデルを研究して独自に設計します。'),
+    h('ul', { class: 'list' }, v.length ? v.map((x) => h('li', { class: 'card' },
+      h('h3', {}, x.status === 'draft' ? h('span', { class: 'chip warn' }, '下書き（未検証）') : x.status !== 'proposed' ? h('span', { class: `chip ${x.status === 'rejected' ? 'bad' : 'good'}` }, IMP_STATUS_JA[String(x.status)] ?? str(x.status)) : null, ' ', str(x.title)),
+      h('p', { class: 'small' }, h('b', {}, '顧客: '), str(x.customer)), h('p', { class: 'small' }, h('b', {}, '課題: '), str(x.problem)), h('p', { class: 'small' }, h('b', {}, '収益: '), str(x.revenue_model)), h('p', { class: 'small' }, h('b', {}, '差別化: '), str(x.differentiation)), h('p', { class: 'small' }, h('b', {}, '需要検証: '), str(x.validation)),
+      x.checklist ? h('details', {}, h('summary', {}, '事業化の確認項目'), checklist(x.checklist)) : null,
+      x.rights ? h('details', {}, h('summary', {}, '権利（使う資産）'), h('ul', { class: 'small' }, (() => { try { return (JSON.parse(String(x.rights)) as Row[]).map((r) => h('li', {}, link(`/asset/${r.asset}`, str(r.asset)), ` — ${USE_MODE_JA[r.useMode as keyof typeof USE_MODE_JA] ?? str(r.useMode)}${r.license ? `（${String(r.license)}）` : ''}`)); } catch { return []; } })())) : null,
+      h('div', { class: 'chips' }, parseArr(x.based_on_assets).map((id) => link(`/asset/${id}`, h('span', { class: 'chip' }, `根拠 ${id}`)))),
+      h('div', { class: 'actions', style: 'margin-top:8px' }, setStatus(x, 'approved', '採用'), setStatus(x, 'rejected', '見送り')))) : [h('li', { class: 'card muted' }, '提案なし')]),
     h('h2', {}, '事業モデル事例'));
   const wrap = h('div');
   main.append(wrap);
@@ -457,16 +479,45 @@ async function portfolioPage() {
     h('ul', { class: 'list' }, p.map((x) => h('li', { class: 'card' }, h('div', { class: 'item' }, h('div', {}, h('span', { class: 'title' }, str(x.name)), h('div', { class: 'sub' }, ext(x.url, x.url ? String(x.url) : 'URL未登録'), ' ・ ', str(x.repo)), h('div', { class: 'sub' }, `確認状況: ${str(x.verified)}`)), h('div', { class: 'score' }, `P${x.priority}`, h('small', {}, `提案${x.improvements}`)))))));
 }
 
+const IMP_STATUS_JA: Record<string, string> = { proposed: '提案中', approved: '採用', rejected: '見送り', done: '完了', draft: '下書き（未検証）' };
+const ledgerClass = (st: unknown) => (st === 'allowed' ? 'good' : st === 'conditional' ? 'warn' : st === 'prohibited' || st === 'unknown' ? 'bad' : '');
+function rightsBlock(raw: unknown) {
+  let r: { useMode?: string; records?: Row[] } | null = null;
+  try { const v = raw ? (JSON.parse(String(raw)) as unknown) : null; r = Array.isArray(v) ? { records: v as Row[] } : (v as typeof r); } catch { r = null; }
+  if (!r) return null;
+  const records: Row[] = r.records ?? [];
+  return h('div', { class: 'card small ledger' },
+    r.useMode ? h('p', { style: 'margin:0 0 6px' }, h('b', {}, '利用方法: '), USE_MODE_JA[r.useMode as keyof typeof USE_MODE_JA] ?? str(r.useMode)) : null,
+    h('ul', { style: 'margin:0;padding-left:18px' }, records.map((x) => h('li', {}, h('span', { class: `chip ${ledgerClass(x.status)}` }, `${RIGHT_KIND_JA[x.kind as keyof typeof RIGHT_KIND_JA] ?? str(x.kind)}: ${RIGHT_STATUS_JA[x.status as keyof typeof RIGHT_STATUS_JA] ?? str(x.status)}`), x.license ? ` ${String(x.license)}` : '', ` — ${str(x.conditions)}`,
+      x.sourceUrl ?? x.source_url ? h('span', { class: 'muted' }, ' （', ext(x.sourceUrl ?? x.source_url, '出典'), `・確認 ${str(x.checkedAt ?? x.checked_at).slice(0, 10) || '未記録'}）`) : null))));
+}
+
 async function evolutionPage() {
   const items = await api<Row[]>('/api/improvements');
   const groups = new Map<string, Row[]>();
   items.forEach((i) => groups.set(String(i.project_id), [...(groups.get(String(i.project_id)) ?? []), i]));
-  render(h('h1', {}, '既存事業の改善提案'), h('p', { class: 'lead' }, '既存リポジトリへの実装は承認ゲート「既存事業へのコード反映」の対象です。'),
-    h('div', { class: 'notice' }, '現状の課題欄が「未確認」で始まるものは、対象サイトを直接観測できていない提案です。'),
-    ...[...groups.entries()].map(([pid, list]) => h('section', {}, h('h2', {}, pid.toUpperCase()), ...list.map((i) => h('details', {},
-      h('summary', {}, `P${i.priority} ${str(i.title)}`),
-      h('dl', { class: 'small' }, ...[['現在の課題', i.current_issue], ['競合の優れている点', i.competitor_strength], ['導入する機能', i.feature], ['差別化', i.differentiation], ['利用可能なOSS', parseArr(i.oss_candidates).join(', ')], ['必要なデータ', parseArr(i.data_needed).join(', ')], ['難易度', i.difficulty], ['推定費用', i.estimated_cost], ['期待効果', i.expected_effect], ['検証方法', i.validation]].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, String(k)), h('dd', { style: 'margin:0' }, str(v))])),
-      h('h3', {}, 'Claude Code向け実装プロンプト'), copyable(String(i.claude_code_prompt ?? '')))))));
+  const setStatus = (i: Row, status: string, label: string) => h('button', { type: 'button', onclick: async () => {
+    try { await api(`/api/improvements/${Number(i.id)}`, { status }); toast(`${label}として記録しました`); evolutionPage(); } catch (err) { toast(String(err)); }
+  } }, label);
+  const requestImpl = (i: Row, out: HTMLElement) => h('button', { type: 'button', onclick: async () => {
+    try { const r = await api<{ message: string }>(`/api/improvements/${Number(i.id)}`, { action: 'request_implementation' }); out.replaceChildren(h('p', { class: 'notice', role: 'status' }, r.message)); } catch (err) { toast(String(err)); }
+  } }, '実装の承認依頼');
+  render(h('h1', {}, '既存事業の改善提案'),
+    h('p', { class: 'lead' }, '世界の優良Web事業・OSS・オープンデータを研究し、既存事業への具体的な改善案と Claude Code 向け実装プロンプトにしたものです。'),
+    h('div', { class: 'notice' }, '「自動提案」は APPLY エンジン（apply:v1）が権利台帳で利用可・条件付き・研究のみと判定した資産だけから毎日作る提案です。権利不明・利用不可の資産は使いません。期待効果は未検証の仮説、「未確認」で始まる課題は対象サイトを直接観測していないものです。採用しても ATLAS はコードを変更しません。既存リポジトリへの実装は承認ゲート「既存事業へのコード反映」の対象です。'),
+    items.length ? null : h('p', { class: 'muted' }, '提案はまだありません（日次実行の APPLY ステップで作成されます）'),
+    ...[...groups.entries()].map(([pid, list]) => h('section', {}, h('h2', {}, `${pid.toUpperCase()}（${list.length}件）`), ...list.map((i) => {
+      const out = h('div', { 'aria-live': 'polite' });
+      const auto = i.origin === 'apply:v1';
+      return h('details', {},
+        h('summary', {}, `P${i.priority} `, h('span', { class: `chip ${auto ? '' : 'warn'}` }, auto ? '自動提案' : '調査'), ' ', i.status !== 'proposed' ? h('span', { class: `chip ${i.status === 'rejected' ? 'bad' : 'good'}` }, IMP_STATUS_JA[String(i.status)] ?? str(i.status)) : null, ' ', str(i.title), i.apply_score != null ? h('span', { class: 'muted' }, ` ・ 適用スコア ${Number(i.apply_score)}`) : null),
+        h('dl', { class: 'small' }, ...[['現在の課題', i.current_issue], ['参考にする点', i.competitor_strength], ['導入する機能', i.feature], ['差別化', i.differentiation], ['利用可能なOSS', parseArr(i.oss_candidates).join(', ')], ['必要なデータ', parseArr(i.data_needed).join(', ')], ['難易度', i.difficulty], ['推定費用', i.estimated_cost], ['期待効果', i.expected_effect], ['検証方法', i.validation]].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, String(k)), h('dd', { style: 'margin:0' }, str(v))])),
+        parseArr(i.source_assets).length ? h('div', { class: 'chips' }, parseArr(i.source_assets).map((id) => link(`/asset/${id}`, h('span', { class: 'chip' }, `根拠 ${id}`)))) : null,
+        i.rights ? h('div', {}, h('h3', {}, '権利台帳'), rightsBlock(i.rights)) : null,
+        h('h3', {}, 'Claude Code向け実装プロンプト'), copyable(String(i.claude_code_prompt ?? '')),
+        h('div', { class: 'actions', style: 'margin:8px 0' }, setStatus(i, 'approved', '採用'), setStatus(i, 'rejected', '見送り'), setStatus(i, 'done', '完了'), i.status !== 'proposed' ? setStatus(i, 'proposed', '提案中に戻す') : null, requestImpl(i, out)),
+        out);
+    }))));
 }
 
 function copyable(text: string) {
@@ -564,8 +615,12 @@ async function comparePage() {
 }
 
 function menuPage() {
-  const items: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/radar', '世界の注目事業', '技術スカウト'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/acquisitions', '買収・譲渡候補', 'DIGITAL TREASURE'], ['/domains', 'ドメイン', '中古・期限切れ'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS再生', 'OSS REBIRTH'], ['/domain-rebirth', 'ドメイン再生', 'DOMAIN REBIRTH'], ['/site-rebirth', 'サイト再生', 'FULL WEBSITE REBIRTH'], ['/datasets', 'オープンデータ', 'DATA DISCOVERY'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/evolution', '改善提案', 'BUSINESS EVOLUTION'], ['/reports', 'レポート', '日次・週次・月次'], ['/candidates', '検討候補以上', 'CANDIDATES'], ['/automation', '自動化の状況', '日次実行・再調査'], ['/approvals', '承認待ち', '承認ゲート'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ'], ['/compare', '候補比較', '最大4件']];
-  render(h('h1', {}, 'メニュー'), h('nav', { class: 'menu-grid', 'aria-label': '全ページ' }, items.map(([href, l, s]) => link(href, l, h('small', {}, s)))));
+  const main_: Array<[string, string, string]> = [['/dashboard', '全体状況', 'ダッシュボード'], ['/evolution', '改善提案', 'OSSALT・KATACHI ほか'], ['/businesses', '新規事業候補', 'VENTURE LAB'], ['/websites', '優良Webサイト', 'GLOBAL SCOUT'], ['/radar', '世界の注目事業', '技術スカウト'], ['/repositories', 'GitHubリポジトリ', 'TECHNOLOGY SCOUT'], ['/oss-rebirth', '休眠OSS', '活用・研究'], ['/datasets', 'オープンデータ', '商用利用可を優先'], ['/portfolio', '既存事業', 'ポートフォリオ'], ['/reports', 'レポート', '日次・週次・月次'], ['/candidates', '検討候補以上', 'CANDIDATES'], ['/compare', '候補比較', '最大4件']];
+  const ops: Array<[string, string, string]> = [['/approvals', '承認待ち', '承認ゲート'], ['/automation', '自動化の状況', '日次実行・再調査'], ['/sources', '情報源管理', 'Source Registry'], ['/audit', '監査履歴', 'ハッシュチェーン'], ['/settings', '設定・費用', '停止スイッチ']];
+  const low: Array<[string, string, string]> = [['/acquisitions', '買収・譲渡候補', '正式な譲渡のみ'], ['/site-rebirth', 'サイト譲渡の調査', 'FULL WEBSITE'], ['/domain-rebirth', 'ドメインの調査', 'DOMAIN'], ['/domains', 'ドメイン', '中古・期限切れ']];
+  const grid = (label: string, list: Array<[string, string, string]>) => h('nav', { class: 'menu-grid', 'aria-label': label }, list.map(([href, l, s]) => link(href, l, h('small', {}, s))));
+  render(h('h1', {}, 'メニュー'), grid('発掘と活用', main_), h('h2', {}, '運用'), grid('運用', ops),
+    h('h2', {}, '低優先度：買収・譲渡の調査'), h('p', { class: 'small muted' }, '正式な譲渡が可能で権利関係が明確な場合のみ提案します。購入・入札・連絡・交渉はすべてオーナー承認制です。'), grid('低優先度：買収・譲渡の調査', low));
   return Promise.resolve();
 }
 
@@ -720,7 +775,7 @@ function rebirthSection(id: string, r: Row, links: Row[], out: HTMLElement): HTM
 // ---------------------------------------------------------------- FULL WEBSITE REBIRTH
 const SITE_STATUS_JA: Record<string, string> = { shut_down: '運営終了', shutting_down: '終了予定', stale: '更新停止', active_oss: '運営中（コードは OSS）', active: '運営中', for_sale: '売却中', seeking_successor: '後継者募集中' };
 const SITE_CAT_JA: Record<string, string> = { shut_down_service: '運営終了したサービス', stale_site: '長期間更新なし', seeking_successor: '後継者募集', free_transfer: '無償譲渡希望', cheap_sale: '格安で売却中', oss_full_site: 'サイト全体がOSS', closed_site_code_on_github: 'サイト閉鎖・コードはGitHub' };
-const TIER_JA: Record<string, string> = { top: '最優先取得候補', deep: '詳細調査候補', low_cost: '0〜5万円', oss_full: 'サイト全体がOSS', whole_site: 'サイト全体を取得可', excluded: '対象外', all: 'すべて' };
+const TIER_JA: Record<string, string> = { top: '買収提案候補', deep: '詳細調査候補', low_cost: '0〜5万円', oss_full: 'サイト全体がOSS', whole_site: 'サイト全体を取得可', excluded: '対象外', all: 'すべて' };
 const TIER_TARGET: Record<string, number> = { whole_site: 100, low_cost: 30, oss_full: 50, deep: 20, top: 5 };
 const OFFER_JA: Record<string, string> = { free: '無償譲渡の申し出', for_sale: '売却中', seeking_maintainer: '後継者・メンテナー募集', open_source_only: 'コードのみ公開（OSS）', none: '譲渡の申し出なし', unknown: '取得経路未確認' };
 const OBT_JA: Record<string, string> = { yes: '取得可', conditional: '条件付き', no: '取得不可', unknown: '未確認' };
@@ -812,7 +867,7 @@ function siteSection(id: string, s: Row, out: HTMLElement): HTMLElement {
 }
 
 async function passportPage(id: string) {
-  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[]; outreach?: Array<[string, string]>; rebirth?: Row | null; links?: Row[]; site?: Row | null }>(`/api/assets/${encodeURIComponent(id)}`);
+  const p = await api<{ asset: Row; detail: Row | null; evidence: Row[]; evaluations: Row[]; licenses: Row[]; security: Row[]; financial: Row[]; reviews: Row[]; history: Row[]; plans: Row[]; snapshots: number; deepDives?: Row[]; outreach?: Array<[string, string]>; rebirth?: Row | null; links?: Row[]; site?: Row | null; rights?: Row[]; applied?: Row[] }>(`/api/assets/${encodeURIComponent(id)}`);
   const a = p.asset;
   const e = p.evaluations[0];
   const bd = e ? (JSON.parse(String(e.breakdown)) as { criteria: Array<{ label: string; points: number | null; max: number; reason: string; basis: string }>; measuredScore: number; unmeasuredWeight: number; revival?: { score: number | null; excluded: string | null; parts: Array<{ label: string; max: number; points: number; reason: string }>; notes: string[] } }) : null;
@@ -855,6 +910,11 @@ async function passportPage(id: string) {
     gates.length ? h('section', {}, h('h2', {}, 'ハードゲート'), h('ul', { class: 'list' }, gates.map((g) => h('li', { class: 'card small' }, h('span', { class: `chip ${gateClass(g.status)}` }, GATE_JA[g.status] ?? g.status), ' ', h('b', {}, g.gate), ' — ', g.reason)))) : null,
     h('section', {}, h('h2', {}, '過去実績の証拠'), evList(past), h('h2', {}, '現在の状態・需要の証拠'), evList(cur)),
     p.financial.length ? h('section', {}, h('h2', {}, '収益・規模の主張'), h('div', { class: 'notice' }, '実績値・推定値・自己申告・未確認を区別しています。自己申告は検証済みの事実ではありません。'), h('ul', { class: 'small' }, p.financial.map((f) => h('li', {}, h('span', { class: 'chip' }, CLAIM_JA[String(f.claim_type)] ?? str(f.claim_type)), ` ${str(f.metric)}: ${str(f.value)} `, f.quote ? h('q', {}, String(f.quote)) : null, ' — ', ext(f.source_url, '出典'))))) : null,
+    p.rights?.length ? h('section', {}, h('h2', {}, '権利台帳'), h('p', { class: 'small muted' }, 'コード・データ・文章・画像・商標を個別に記録しています。権利不明・利用不可のものは使いません。ライセンス全文と適用範囲は下の「権利情報」で確認してください。'),
+      h('ul', { class: 'list ledger' }, p.rights.map((r) => h('li', { class: 'card small' }, h('b', {}, RIGHT_KIND_JA[r.kind as keyof typeof RIGHT_KIND_JA] ?? str(r.kind)), ' ',
+        h('span', { class: `chip ${ledgerClass(r.status)}` }, RIGHT_STATUS_JA[r.status as keyof typeof RIGHT_STATUS_JA] ?? str(r.status)), r.license ? ` ${String(r.license)}` : '', ` — ${str(r.conditions)}`,
+        h('div', { class: 'muted' }, `範囲: ${str(r.scope)} ・ 確認 ${str(r.checked_at).slice(0, 10) || '未記録'} ・ `, r.source_url ? ext(r.source_url, '取得元') : '取得元 未記録'))))) : null,
+    p.applied?.length ? h('section', {}, h('h2', {}, 'この資産を使った改善提案'), h('ul', { class: 'small' }, p.applied.map((x) => h('li', {}, link('/evolution', `${String(x.project_id).toUpperCase()}: ${str(x.title)}`), ` ・ ${IMP_STATUS_JA[String(x.status)] ?? str(x.status)}`)))) : null,
     p.licenses.length ? h('section', {}, h('h2', {}, '権利情報（ライセンス一次判定）'), ...p.licenses.map((l) => h('div', { class: 'card small' }, h('p', {}, h('span', { class: 'chip' }, str(l.detected_spdx)), ' ', h('span', { class: 'chip' }, `区分: ${str(l.license_category)}`), ' ', h('span', { class: 'chip' }, `商用: ${str(l.commercial_use)}`)), h('pre', {}, str(l.scope_note)), l.license_text ? h('details', {}, h('summary', {}, 'LICENSE全文'), h('pre', {}, String(l.license_text))) : h('p', { class: 'muted' }, 'LICENSE全文: 未取得')))) : null,
     h('section', {}, h('h2', {}, 'セキュリティ'), p.security.length ? h('ul', { class: 'small' }, p.security.map((s) => h('li', {}, h('span', { class: `chip ${s.fixed ? 'good' : 'bad'}` }, `${str(s.severity)}${s.fixed ? '・修正済' : '・未修正'}`), ` ${str(s.advisory_id)} ${str(s.summary)} `, ext(s.url, '詳細')))) : h('p', { class: 'small muted' }, a.asset_type === 'repository' ? '既知のアドバイザリなし、または未照会（未照会の場合はゲートが「未確認」）' : '対象外/未監査')),
     detail.length ? h('section', {}, h('h2', {}, '技術・事業情報'), h('div', { class: 'card table-wrap' }, h('table', { class: 'kv-table' }, h('tbody', {}, detail.map(([k, v]) => h('tr', { class: String(v).length > 22 || /^https?:|^[[{]/.test(String(v)) ? 'wide' : '' }, h('th', { scope: 'row' }, DETAIL_JA[k] ?? k), h('td', {}, detailValue(k, v)))))))) : null,

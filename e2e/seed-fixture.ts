@@ -10,6 +10,7 @@ import { evaluateAll } from '../src/pipeline/evaluate.ts';
 import { domainRebirth } from '../src/pipeline/domain-rebirth.ts';
 import { siteRebirth } from '../src/pipeline/site-rebirth.ts';
 import { buildDailyReport, saveReport } from '../src/pipeline/report.ts';
+import { applyEngine } from '../src/pipeline/apply.ts';
 import { HttpClient } from '../src/collectors/http.ts';
 import { fakeRepo, stubFetch, b64 } from '../tests/helpers.ts';
 
@@ -48,6 +49,7 @@ await importSeeds(db, { dir: 'data/seeds', snippetOnly: true });
 await siteRebirth(db, { http: { wayback: rc(), commoncrawl: rc() }, now, archiveLimit: 0, crawlLimit: 0 });
 await importVentures(db, 'config/ventures.json');
 await evaluateAll(db, { now });
+await applyEngine(db, { now });
 const rep = await buildDailyReport(db, now);
 await saveReport(db, 'daily', rep.period, rep.markdown, rep.data);
 console.log('e2e db ready:', file);

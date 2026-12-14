@@ -105,11 +105,14 @@ export async function reviewAsset(db: Db, assetId: string, at: string): Promise<
   const ev = await evidenceFor(db, assetId);
   const fin = await db.all<{ claim_type: string }>('SELECT claim_type FROM financial_claims WHERE asset_id=?', [assetId]);
   const reviews = buildReviews(asset.asset_type, (JSON.parse(e.breakdown) as { criteria: CriterionResult[] }).criteria, JSON.parse(e.hard_gates) as GateResult[], e.score, e.evidence_confidence, ev, fin);
+  const rows = reviews.map((r) => ({ role: r.role, stance: r.evidence.length === 0 && r.stance !== 'abstain' ? 'abstain' : r.stance, summary: r.summary, evidence_ids: ids(r.evidence) })); // no evidence => cannot take a position
+  // unchanged reviews are kept as they are (new row ids would be re-sent to the dashboard D1 as deletes + inserts)
+  const cur = await db.all<{ role: string; stance: string; summary: string; evidence_ids: string }>("SELECT role, stance, summary, evidence_ids FROM agent_reviews WHERE asset_id=? AND engine='rules:v1' ORDER BY id", [assetId]);
+  if (JSON.stringify(cur) === JSON.stringify(rows)) return 0;
   await db.run("DELETE FROM agent_reviews WHERE asset_id=? AND engine='rules:v1'", [assetId]);
   let n = 0;
-  for (const r of reviews) {
-    const stance = r.evidence.length === 0 && r.stance !== 'abstain' ? 'abstain' : r.stance; // no evidence => cannot take a position
-    await db.run('INSERT INTO agent_reviews(asset_id, role, engine, stance, summary, evidence_ids, created_at) VALUES (?,?,?,?,?,?,?)', [assetId, r.role, 'rules:v1', stance, r.summary, ids(r.evidence), at]);
+  for (const r of rows) {
+    await db.run('INSERT INTO agent_reviews(asset_id, role, engine, stance, summary, evidence_ids, created_at) VALUES (?,?,?,?,?,?,?)', [assetId, r.role, 'rules:v1', r.stance, r.summary, r.evidence_ids, at]);
     n++;
   }
   return n;

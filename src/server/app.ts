@@ -182,6 +182,34 @@ export async function handleApi(req: Request, env: AppEnv): Promise<Response> {
     if (m === 'GET' && path === '/api/portfolio') return json(await Q.listPortfolio(db));
     if (m === 'GET' && path === '/api/improvements') return json(await Q.listImprovements(db, sp.get('project') ?? undefined));
     if (m === 'GET' && path === '/api/ventures') return json(await Q.listVentures(db));
+    // owner decisions on proposals (recorded and audited; nothing is implemented, contacted or deployed)
+    const pd = /^\/api\/(improvements|ventures)\/(\d+)$/.exec(path);
+    if (m === 'POST' && pd) {
+      const table = pd[1] === 'improvements' ? 'project_improvements' : 'venture_proposals';
+      const id = Number(pd[2]);
+      const b = await readBody(req);
+      const row = await db.get<{ id: number; title: string; status: string; project_id?: string; claude_code_prompt?: string | null; rights?: string | null; estimated_cost?: string | null; expected_effect?: string | null }>(`SELECT * FROM ${table} WHERE id=?`, [id]);
+      if (!row) return json({ error: 'not_found' }, 404);
+      if (b.action === 'request_implementation' && table === 'project_improvements') {
+        const approvalId = await requestApproval(db, {
+          action: 'apply_to_existing_business', target: String(row.project_id), payload: { improvementId: id, title: row.title },
+          necessity: `改善提案 #${id}「${row.title}」を ${String(row.project_id)} に実装するため（Claude Code で別ブランチ・Draft PR を作成）`,
+          cost: String(row.estimated_cost ?? '外部費用なし（工数未見積）'),
+          effect: String(row.expected_effect ?? '未検証の仮説'),
+          risk: '既存事業のコード変更。第三者資産の権利条件（権利台帳）に反しないかを PR で確認する必要がある。main へのマージは別の承認対象',
+          alternatives: '見送る／機能研究のみで独自設計する／小さな検証（ログ計測・プロトタイプ）から始める',
+          requestedBy: owner,
+        });
+        await appendAudit(db, owner, 'improvement.request_implementation', String(id), { approvalId });
+        return json({ ok: true, approvalId, message: `承認依頼 #${approvalId}（${GATED_ACTIONS.apply_to_existing_business}）を作成しました。承認しても ATLAS はコードを変更しません。実装は承認後にオーナーが Claude Code で行います。` });
+      }
+      const allowed = table === 'project_improvements' ? ['approved', 'rejected', 'done', 'proposed'] : ['approved', 'rejected', 'draft', 'proposed'];
+      const status = String(b.status ?? '');
+      if (!allowed.includes(status)) return json({ error: 'bad_status' }, 400);
+      await db.run(`UPDATE ${table} SET status=? WHERE id=?`, [status, id]);
+      await appendAudit(db, owner, `${pd[1] === 'improvements' ? 'improvement' : 'venture'}.status`, String(id), { from: row.status, to: status });
+      return json({ ok: true });
+    }
     if (m === 'GET' && path === '/api/settings') return json({ settings: await Q.listSettings(db), costs: await Q.costSummary(db) });
     if (m === 'POST' && path === '/api/settings') {
       const b = await readBody(req);

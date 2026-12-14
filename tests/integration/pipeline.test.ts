@@ -82,8 +82,13 @@ describe('GitHub collection → storage → evaluation (fixtures)', () => {
     const reviews = await db.all<{ role: string; evidence_ids: string; stance: string }>('SELECT role, evidence_ids, stance FROM agent_reviews');
     expect(reviews.length).toBeGreaterThan(0);
     for (const rv of reviews) if (rv.stance !== 'abstain') expect(JSON.parse(rv.evidence_ids).length).toBeGreaterThan(0);
-    // re-evaluating unchanged data does not add duplicate evaluation rows
-    expect((await evaluateAll(db, { now: NOW })).changed).toBe(0);
+    // re-evaluating unchanged data does not add duplicate evaluation rows, nor rewrite unchanged role reviews
+    const ids = async () => (await db.all<{ id: number }>('SELECT id FROM agent_reviews ORDER BY id')).map((r) => r.id);
+    const before = await ids();
+    const again = await evaluateAll(db, { now: NOW });
+    expect(again.changed).toBe(0);
+    expect(again.reviews).toBe(0);
+    expect(await ids()).toEqual(before);
 
     const rep = await buildDailyReport(db, NOW);
     expect(rep.markdown).toContain('休眠OSS 活用・研究候補');

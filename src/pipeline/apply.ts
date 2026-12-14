@@ -89,7 +89,9 @@ export async function refreshRights(db: Db, at: string): Promise<number> {
       await db.run(
         `INSERT INTO rights_records(asset_id, kind, status, license, scope, conditions, source_url, checked_at, basis, rules, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(asset_id, kind) DO UPDATE SET status=excluded.status, license=excluded.license, scope=excluded.scope, conditions=excluded.conditions, source_url=excluded.source_url,
-           checked_at=excluded.checked_at, basis=excluded.basis, rules=excluded.rules, updated_at=excluded.updated_at`,
+           checked_at=excluded.checked_at, basis=excluded.basis, rules=excluded.rules, updated_at=excluded.updated_at
+         WHERE (rights_records.status, rights_records.license, rights_records.scope, rights_records.conditions, rights_records.source_url, rights_records.checked_at, rights_records.basis, rights_records.rules)
+           IS NOT (excluded.status, excluded.license, excluded.scope, excluded.conditions, excluded.source_url, excluded.checked_at, excluded.basis, excluded.rules)`,
         [assetId, r.kind, r.status, r.license, r.scope, r.conditions, r.sourceUrl, r.checkedAt, r.basis, RIGHTS_RULES, at],
       );
     }

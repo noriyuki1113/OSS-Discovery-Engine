@@ -74,6 +74,9 @@ describe('APPLY engine', () => {
 
     const r = await applyEngine(db, { now: new Date(AT) });
     expect(r.rights).toBeGreaterThan(0);
+    // an unchanged rights record is not rewritten (no new timestamp = nothing to send to the dashboard D1)
+    await applyEngine(db, { now: new Date('2026-12-10T12:00:00Z') });
+    expect((await db.get<{ n: number }>("SELECT COUNT(*) n FROM rights_records WHERE updated_at <> ?", [AT]))!.n).toBe(0);
     const props = await db.all<{ id: number; title: string; source_assets: string; status: string; claude_code_prompt: string; rights: string; origin: string }>("SELECT * FROM project_improvements WHERE project_id='katachi' AND origin='apply:v1'");
     const used = props.flatMap((p) => JSON.parse(p.source_assets) as string[]);
     expect(used).toContain(ok);

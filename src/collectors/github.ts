@@ -96,6 +96,7 @@ export interface RepoEnrichment {
   pypiPackage: string | null;
   advisories: Array<{ ghsa_id: string; severity: string; summary: string; html_url: string; patched: boolean }>;
   packageDeprecated: boolean | null;
+  packageDownloadsMonthly?: number | null;
   requests: number;
   errors: string[];
 }
@@ -165,6 +166,7 @@ export async function enrichRepo(http: HttpClient, fullName: string, now: Date):
   }
 
   let packageDeprecated: boolean | null = null;
+  let packageDownloadsMonthly: number | null = null;
   const advisories: RepoEnrichment['advisories'] = [];
   const eco = npmPackage ? 'npm' : pypiPackage ? 'pip' : null;
   const pkg = npmPackage ?? pypiPackage;
@@ -183,6 +185,9 @@ export async function enrichRepo(http: HttpClient, fullName: string, now: Date):
       const meta = await safe('npm', async () => (await http.json<{ 'dist-tags'?: { latest?: string }; versions?: Record<string, { deprecated?: string }> }>(`https://registry.npmjs.org/${npmPackage.replace('/', '%2F')}`, { accept404: true, headers: { accept: 'application/vnd.npm.install-v1+json' } })).data, null);
       const latest = meta?.['dist-tags']?.latest;
       if (meta && latest) packageDeprecated = !!meta.versions?.[latest]?.deprecated;
+      // real usage, not attention: npm's official download counts (PyPI has no official equivalent -> stays null)
+      const dl = await safe('npm-downloads', async () => (await http.json<{ downloads: number }>(`https://api.npmjs.org/downloads/point/last-month/${npmPackage.replace('/', '%2F')}`, { accept404: true })).data, null);
+      if (dl && typeof dl.downloads === 'number') packageDownloadsMonthly = dl.downloads;
     }
   }
 
@@ -211,6 +216,7 @@ export async function enrichRepo(http: HttpClient, fullName: string, now: Date):
     pypiPackage,
     advisories,
     packageDeprecated,
+    packageDownloadsMonthly,
     requests: http.requests - before,
     errors,
   };

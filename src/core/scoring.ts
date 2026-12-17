@@ -72,6 +72,8 @@ export interface Evaluation {
   actionable: boolean; // gates pass AND not held AND evidence not insufficient
   /** OSS only: separate "revival" view for dormant / archived repos. Never mixed into score or band. */
   revival?: RevivalIndex | null;
+  /** OSS only: treasure view (demand vs attention). Never mixed into score or band. */
+  treasure?: TreasureIndex | null;
 }
 
 export interface RevivalPart { label: string; max: number; points: number; reason: string }
@@ -162,6 +164,11 @@ export interface RepoFacts {
   ossFlags: OssClass[];
   severeAdvisories: number | null; // null = not checked
   successorName: string | null;
+  licenseSpdx?: string | null;
+  licenseFullText?: boolean;
+  homepage?: string | null;
+  packageRegistry?: string | null;
+  packageName?: string | null;
 }
 
 const MODERN_LANGS = new Set(['TypeScript', 'Go', 'Rust', 'Python', 'Kotlin', 'Swift', 'Dart', 'Elixir', 'Zig']);
@@ -279,6 +286,7 @@ export function scoreOss(r: RepoFacts, portfolio: PortfolioProfile[], ec: Eviden
 
   const ev = finalize('oss_v1', c, ossGates(r), ec);
   ev.revival = revivalIndex(r, c, now);
+  ev.treasure = treasureIndex(r, portfolio, now);
   return ev;
 }
 
@@ -332,6 +340,111 @@ export function revivalIndex(r: RepoFacts, criteria: CriterionResult[], now = ne
   if (r.severeAdvisories === null) notes.push('脆弱性は未照会');
   notes.push('Forkは開発継続の手段で、正式な譲渡ではない。名称・ロゴは商標の可能性があるため変更が前提');
   return { score: clamp(score, 0, 100), excluded: null, parts, notes };
+}
+
+// ---------------------------------------------------------------- お宝スコア (treasure:v1)
+/**
+ * The main score answers "is this a good project?", which famous projects always win: stars are scored
+ * directly, issue traffic and SaaS keywords correlate with fame, and nothing subtracts attention.
+ * This separate view answers a different question — "is there measured demand that attention has not
+ * caught up with, that one person can lawfully pick up?" — and it is deliberately hard to enter:
+ *
+ * - Rights first: no / source-available licences are excluded; unknown, multiple, or a licence whose
+ *   full text was never fetched go to a rights queue (ordered by the same asymmetry), never to the top.
+ *   The project name and logo are never part of the asset (trademark stays unresearched, so renaming
+ *   is a precondition, not a gate that blocks every repository forever).
+ * - Demand must be measured (issues/PRs updated in 90 days, or package downloads). Missing demand is
+ *   "unmeasured" with score null — it never becomes 0 points and never becomes a high score.
+ * - Fame subtracts: attention (log stars) is deducted from demand, so a 95k-star project with capped
+ *   issue traffic cannot outrank a 300-star project with the same traffic.
+ * - Revenue evidence is not collected for repositories (no payments, prices or affiliate terms in the
+ *   DB), so it is reported as 未計測 and excluded from the 100 points instead of being guessed from
+ *   keywords. Dependents are likewise unmeasured (dependentsHint is always null today).
+ * - A specific fit to a living project is required; generic words (software, api, design...) do not count.
+ */
+export interface TreasureIndex {
+  status: 'candidate' | 'below' | 'excluded' | 'unmeasured' | 'rights_queue';
+  score: number | null;
+  /** ordering key for the rights queue only; not a treasure score */
+  queuePriority: number | null;
+  reason: string;
+  rights: string;
+  entrance: string;
+  revenueEvidence: string;
+  fit: string;
+  nextStep: string;
+  killCondition: string;
+  unmeasured: string[];
+  parts: RevivalPart[];
+}
+export const TREASURE_THRESHOLD = 55;
+/** Above this, attention has already arrived: it may be excellent, but it is not undiscovered. */
+export const TREASURE_MAX_STARS = 20_000;
+const GENERIC_KEYWORDS = new Set(['software','api','design','art','image','book','knowledge','catalog','directory','package','analytics','productivity','open source','open-source','awesome','comparison','license','culture','archive','gallery','graphic','shape','event','calendar','map','dataset','government','statistics','scent','wine','beer','mystery']);
+const ENDED_PROJECTS = new Set(['muselora']); // improvement ended 2026-12-04; never propose work for it
+const HEAVY_TOPICS = new Set(['marketplace','social-network','chat','community','forum','crm','collaboration','video-conferencing','e-commerce','ecommerce']);
+
+export function treasureIndex(r: RepoFacts, portfolio: PortfolioProfile[], now = new Date()): TreasureIndex {
+  const unmeasured: string[] = ['収益の証拠（支払い・価格・報酬条件は未収集）', '依存プロジェクト数'];
+  if (r.packageDownloadsMonthly === null) unmeasured.push('パッケージDL');
+  if (r.severeAdvisories === null) unmeasured.push('脆弱性');
+  const base = { score: null, queuePriority: null, revenueEvidence: '証拠なし（未計測。スコアには入れていない）', unmeasured, parts: [] as RevivalPart[] };
+  const rights = `${r.licenseSpdx ?? r.licenseCategory}${r.licenseFullText ? '（LICENSE全文取得済み）' : '（全文未取得）'}。名称・ロゴは使わず改名が前提`;
+  const fits = synergyMatches(r, portfolio.filter((p) => !ENDED_PROJECTS.has(p.id)))
+    .map((m) => ({ ...m, hits: m.hits.filter((k) => !GENERIC_KEYWORDS.has(k.toLowerCase())) }))
+    .filter((m) => m.hits.length > 0)
+    .sort((a, b) => b.hits.length - a.hits.length);
+  const fit = fits.length ? `${fits[0]!.name}（具体的な一致: ${fits[0]!.hits.join('/')}）` : '具体的な適合先なし';
+  const entrance = r.packageRegistry && r.packageName
+    ? `${r.packageRegistry} の既存パッケージ棚（${r.packageName}）`
+    : fits.length ? `${fits[0]!.name} の既存導線（検索SEO単独ではない）` : r.homepage ? '公式サイトはあるが、客のいる棚は未特定' : '入口未特定';
+  const nextStep = 'Issue上位10件を読み、払う理由になる困りごとが1つあるかだけ確認する（作らない）';
+  const killCondition = '困りごとが保守要望だけで、代替が既に棚にある／30日で有料の意思表示が取れる見込みがなければ終了';
+  const out = (status: TreasureIndex['status'], reason: string, extra: Partial<TreasureIndex> = {}): TreasureIndex =>
+    ({ ...base, status, reason, rights, entrance, fit, nextStep, killCondition, ...extra });
+
+  if (isContentCollection(r)) return out('excluded', 'リンク集・教材・資料集（引き継ぐソフトウェアがない）');
+  if (r.successorName) return out('excluded', `後継の記載あり（${r.successorName}）。需要は移行済みの可能性`);
+  if (r.licenseCategory === 'none' || r.licenseCategory === 'source_available') return out('excluded', 'ライセンスなし／ソース公開型（商用に使えない）');
+
+  const issues = r.recentIssueActivity;
+  const dl = r.packageDownloadsMonthly;
+  if (issues === null && dl === null) return out('unmeasured', '需要が未計測（Issue活動・パッケージDLとも未取得）。0点にも高得点にもしない');
+  const demandLevel = Math.max(
+    issues === null ? 0 : Math.log2(1 + Math.min(issues, 100)) / Math.log2(101),
+    dl === null ? 0 : clamp(Math.log10(1 + dl) / 6, 0, 1),
+  );
+  const attention = clamp((Math.log10(Math.max(1, r.stars)) - 2) / 3, 0, 1); // 100 stars=0, 100k=1
+  const forkRatio = r.stars > 0 ? r.forks / r.stars : 0;
+  const asymmetry = Math.round(clamp(40 * (demandLevel * 1.15 - attention * 0.75) + (forkRatio >= 0.15 ? 3 : 0), 0, 40));
+  const demandText = [issues === null ? null : `直近90日のIssue/PR更新 ${issues}${issues >= 100 ? '+' : ''}件`, dl === null ? null : `DL ${dl.toLocaleString()}/月`].filter(Boolean).join(' / ');
+
+  if (r.licenseCategory === 'unknown' || r.licenseCategory === 'multiple' || !r.licenseFullText) {
+    return out('rights_queue', `権利未確認のため上位には入れない。確認順の根拠: ${demandText} / ★${r.stars.toLocaleString()}`, { queuePriority: asymmetry });
+  }
+  if ((issues ?? 0) < 3 && (dl ?? 0) < 1000) return out('below', `需要の実測が小さい（${demandText}）。休眠ではなく、ただ静か`);
+  if (!fits.length) return out('below', '既存事業への具体的な適合がない（一般語の一致は数えない）');
+
+  const parts: RevivalPart[] = [{ label: '非対称性（需要−注目）', max: 40, points: asymmetry, reason: `${demandText} に対して ★${r.stars.toLocaleString()}（注目度を減点。Fork比 ${(forkRatio * 100).toFixed(0)}%）` }];
+  parts.push({ label: '既存事業への適合', max: 20, points: clamp(8 + fits[0]!.hits.length * 5 + (fits.length > 1 ? 2 : 0), 0, 20), reason: fit });
+  // one person, no sales calls: modern/small/tested scores up; servers with users to support score down
+  let ops = 8; const ow: string[] = [];
+  if (r.language && MODERN_LANGS.has(r.language)) { ops += 4; ow.push(r.language); } else if (r.language && OK_LANGS.has(r.language)) { ops += 2; ow.push(r.language); } else ow.push(r.language ?? '言語不明');
+  if (r.sizeKb !== null && r.sizeKb < 10_000) { ops += 3; ow.push('小規模'); } else if ((r.sizeKb ?? 0) > 100_000) { ops -= 4; ow.push('大規模'); }
+  if (r.hasTests) { ops += 3; ow.push('テストあり'); }
+  if (r.hasCi) ops += 1;
+  if (r.topics.some((t) => HEAVY_TOPICS.has(t.toLowerCase()))) { ops -= 6; ow.push('利用者対応が重い種類'); }
+  if (r.licenseCategory === 'network_copyleft' || r.licenseCategory === 'strong_copyleft') { ops -= 3; ow.push('コピーレフトの開示義務'); }
+  if ((r.severeAdvisories ?? 0) > 0) { ops -= 4; ow.push(`重大/高アドバイザリ ${r.severeAdvisories}件`); }
+  parts.push({ label: '1人で回るか', max: 20, points: clamp(ops, 0, 20), reason: `${ow.join('・')}（営業・電話・現物なしを前提）` });
+  const idle = monthsBetween(r.lastActivityAt, now);
+  const fresh = r.archived ? 6 : idle === null ? 3 : idle < 6 ? 10 : idle < 18 ? 8 : idle < 36 ? 5 : 2;
+  parts.push({ label: '鮮度と保守負荷', max: 10, points: fresh, reason: r.archived ? 'アーカイブ済みだが需要の実測あり' : idle === null ? '最終活動が未確認' : `最終活動から${Math.floor(idle)}か月で需要が残る` });
+  parts.push({ label: '入口（客のいる棚）', max: 10, points: r.packageRegistry && r.packageName ? 10 : 7, reason: entrance });
+  const score = parts.reduce((t, x) => t + x.points, 0);
+  return out(score >= TREASURE_THRESHOLD && r.stars <= TREASURE_MAX_STARS ? 'candidate' : 'below',
+    r.stars > TREASURE_MAX_STARS ? `★${r.stars.toLocaleString()} は既に発見されている（優良でもお宝ではない）` : score >= TREASURE_THRESHOLD ? `需要（${demandText}）に注目（★${r.stars.toLocaleString()}）が追いついていない` : `基準 ${TREASURE_THRESHOLD} 点に届かない`,
+    { score, parts });
 }
 
 export function ossGates(r: RepoFacts): GateResult[] {

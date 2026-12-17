@@ -196,3 +196,45 @@ describe('synergyMatches', () => {
     expect(m.find((s) => s.id === 'katachi')?.hits).toEqual(['icon']);
   });
 });
+
+describe('お宝スコア (treasure:v1)', () => {
+  const small = (o: Partial<RepoFacts> = {}) => repo({
+    fullName: 'acme/palette-tool', stars: 300, forks: 60, recentIssueActivity: 25,
+    lastActivityAt: '2025-06-01T00:00:00Z', licenseSpdx: 'MIT', licenseFullText: true, ...o,
+  });
+  const tr = (r: RepoFacts) => scoreOss(r, portfolio, 'high', NOW).treasure!;
+  it('fame subtracts: the same measured demand ranks far lower at 95k stars than at 300', () => {
+    const quiet = tr(small());
+    const famous = tr(small({ stars: 95475, forks: 8942, recentIssueActivity: 100 }));
+    expect(quiet.status).toBe('candidate');
+    expect(famous.score!).toBeLessThan(quiet.score!);
+    expect(famous.status).toBe('below');
+    expect(famous.parts[0]!.points).toBeLessThan(quiet.parts[0]!.points);
+  });
+  it('unconfirmed rights never reach the top; they queue in asymmetry order', () => {
+    expect(tr(small({ licenseCategory: 'unknown' })).status).toBe('rights_queue');
+    expect(tr(small({ licenseFullText: false })).status).toBe('rights_queue');
+    expect(tr(small({ licenseCategory: 'unknown' })).score).toBeNull();
+    expect(tr(small({ licenseCategory: 'unknown' })).queuePriority!).toBeGreaterThan(tr(small({ licenseCategory: 'unknown', stars: 50000 })).queuePriority!);
+    expect(tr(small({ licenseCategory: 'none' })).status).toBe('excluded');
+  });
+  it('missing demand is unmeasured, not zero and not a high score; revenue is never guessed', () => {
+    const t = tr(small({ recentIssueActivity: null, packageDownloadsMonthly: null }));
+    expect(t.status).toBe('unmeasured');
+    expect(t.score).toBeNull();
+    expect(tr(small()).revenueEvidence).toMatch(/証拠なし/);
+    expect(tr(small()).parts.reduce((a, x) => a + x.max, 0)).toBe(100);
+  });
+  it('quiet, generic and content repositories do not become treasure', () => {
+    expect(tr(small({ recentIssueActivity: 1 })).status).toBe('below');
+    expect(tr(small({ fullName: 'x/thing', description: 'A software api', topics: ['software'] })).status).toBe('below');
+    expect(tr(small({ fullName: 'x/awesome-color' })).status).toBe('excluded');
+    expect(tr(small({ successorName: 'newtool' })).status).toBe('excluded');
+  });
+  it('downloads count as demand and name the shelf; the main score is untouched', () => {
+    const t = tr(small({ recentIssueActivity: null, packageDownloadsMonthly: 50000, packageRegistry: 'npm', packageName: 'palette-tool' }));
+    expect(t.status).toBe('candidate');
+    expect(t.entrance).toMatch(/npm/);
+    expect(scoreOss(small(), portfolio, 'high', NOW).band).toBe(scoreOss(small({ licenseFullText: false }), portfolio, 'high', NOW).band);
+  });
+});

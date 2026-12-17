@@ -1,5 +1,5 @@
 {
-  "$comment": "OSS REBIRTH / TECHNOLOGY SCOUT search presets. {{months:N}} / {{days:N}} expand at run time. Thresholds are configurable; combine freely.",
+  "$comment": "OSS REBIRTH / TECHNOLOGY SCOUT search presets. {{months:N}} / {{days:N}} expand at run time. Thresholds are configurable; combine freely. treasure:v1: searches are bounded above by stars and sorted by updated, because sort=stars on an unbounded query returns only the famous page. Counts are not increased.",
   "thresholds": {
     "broad": 100,
     "focus": 500,
@@ -16,142 +16,162 @@
     {
       "id": "archived-special",
       "label": "アーカイブ済み ★5000+",
-      "q": "stars:>=5000 archived:true fork:false",
+      "q": "stars:5000..20000 archived:true fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "archived-priority",
       "label": "アーカイブ済み ★1000-4999",
       "q": "stars:1000..4999 archived:true fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "stale24-priority",
       "label": "24か月以上停止 ★1000+（未アーカイブ）",
-      "q": "stars:>=1000 pushed:<{{months:24}} archived:false fork:false",
+      "q": "stars:1000..20000 pushed:<{{months:24}} archived:false fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "stale12-priority",
       "label": "12-24か月停止 ★1000+",
-      "q": "stars:>=1000 pushed:{{months:24}}..{{months:12}} archived:false fork:false",
+      "q": "stars:1000..20000 pushed:{{months:24}}..{{months:12}} archived:false fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "stale24-focus",
       "label": "24か月以上停止 ★500-999",
       "q": "stars:500..999 pushed:<{{months:24}} archived:false fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "stale12-broad-selfhosted",
       "label": "12か月以上停止 self-hosted ★100+",
-      "q": "topic:self-hosted stars:>=100 pushed:<{{months:12}} fork:false",
+      "q": "topic:self-hosted stars:100..20000 pushed:<{{months:12}} fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "maintainer-wanted",
       "label": "メンテナー募集 ★100+",
-      "q": "\"maintainer wanted\" in:readme,description stars:>=100 fork:false",
+      "q": "\"maintainer wanted\" in:readme,description stars:100..20000 fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "no-longer-maintained",
       "label": "開発終了の明示 ★500+",
-      "q": "\"no longer maintained\" in:readme,description stars:>=500 fork:false",
+      "q": "\"no longer maintained\" in:readme,description stars:500..20000 fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "design-dormant",
       "label": "デザイン/色/フォント系 休眠 ★300+",
-      "q": "topic:design-tools stars:>=300 pushed:<{{months:12}} fork:false",
+      "q": "topic:design-tools stars:300..20000 pushed:<{{months:12}} fork:false",
       "pages": 1,
-      "purpose": "oss_rebirth"
+      "purpose": "oss_rebirth",
+      "sort": "updated"
     },
     {
       "id": "trend-new",
       "label": "新規急上昇（60日以内作成）",
-      "q": "created:>{{days:60}} stars:>=500 fork:false",
+      "q": "created:>{{days:60}} stars:500..20000 fork:false",
       "pages": 1,
-      "purpose": "technology_scout"
+      "purpose": "technology_scout",
+      "sort": "updated"
     },
     {
       "id": "trend-mcp",
       "label": "MCP 注目",
-      "q": "topic:mcp pushed:>{{days:30}} stars:>=300 fork:false",
+      "q": "topic:mcp pushed:>{{days:30}} stars:300..20000 fork:false",
       "pages": 1,
-      "purpose": "technology_scout"
+      "purpose": "technology_scout",
+      "sort": "updated"
     },
     {
       "id": "trend-agents",
       "label": "AIエージェント 注目",
-      "q": "topic:ai-agents pushed:>{{days:30}} stars:>=1000 fork:false",
+      "q": "topic:ai-agents pushed:>{{days:30}} stars:1000..20000 fork:false",
       "pages": 1,
-      "purpose": "technology_scout"
+      "purpose": "technology_scout",
+      "sort": "updated"
     },
     {
       "id": "trend-scraping",
       "label": "データ収集・クローラー",
-      "q": "topic:web-scraping pushed:>{{days:60}} stars:>=1000 fork:false",
+      "q": "topic:web-scraping pushed:>{{days:60}} stars:1000..20000 fork:false",
       "pages": 1,
-      "purpose": "technology_scout"
+      "purpose": "technology_scout",
+      "sort": "updated"
     },
     {
       "id": "trend-dataviz",
       "label": "データ可視化",
-      "q": "topic:data-visualization pushed:>{{days:60}} stars:>=2000 fork:false",
+      "q": "topic:data-visualization pushed:>{{days:60}} stars:2000..20000 fork:false",
       "pages": 1,
-      "purpose": "technology_scout"
+      "purpose": "technology_scout",
+      "sort": "updated"
     },
     {
       "id": "site-archived-webapp",
       "label": "サイト再生: アーカイブ済み Webアプリ ★100+",
-      "q": "topic:web-application archived:true stars:>=100 fork:false",
+      "q": "topic:web-application archived:true stars:100..20000 fork:false",
       "pages": 1,
-      "purpose": "site_rebirth"
+      "purpose": "site_rebirth",
+      "sort": "updated"
     },
     {
       "id": "site-archived-website",
       "label": "サイト再生: アーカイブ済み サイト ★50+",
-      "q": "topic:website archived:true stars:>=50 fork:false",
+      "q": "topic:website archived:true stars:50..20000 fork:false",
       "pages": 1,
-      "purpose": "site_rebirth"
+      "purpose": "site_rebirth",
+      "sort": "updated"
     },
     {
       "id": "site-source-of",
       "label": "サイト再生: 「サイトのソースコード」と明記・アーカイブ済み ★50+",
-      "q": "\"source code of\" in:description stars:>=50 archived:true fork:false",
+      "q": "\"source code of\" in:description stars:50..20000 archived:true fork:false",
       "pages": 1,
-      "purpose": "site_rebirth"
+      "purpose": "site_rebirth",
+      "sort": "updated"
     },
     {
       "id": "site-shutdown",
       "label": "サイト再生: 「サービス終了」と明記 ★50+",
-      "q": "\"has been shut down\" in:readme stars:>=50 fork:false",
+      "q": "\"has been shut down\" in:readme stars:50..20000 fork:false",
       "pages": 1,
-      "purpose": "site_rebirth"
+      "purpose": "site_rebirth",
+      "sort": "updated"
     },
     {
       "id": "site-webapp-archived",
       "label": "サイト再生: アーカイブ済み webapp ★100+",
-      "q": "topic:webapp archived:true stars:>=100 fork:false",
+      "q": "topic:webapp archived:true stars:100..20000 fork:false",
       "pages": 1,
-      "purpose": "site_rebirth"
+      "purpose": "site_rebirth",
+      "sort": "updated"
     },
     {
       "id": "site-cms-forum-stale",
       "label": "サイト再生: 停止中 フォーラム/コミュニティ ★200+",
-      "q": "topic:forum stars:>=200 pushed:<{{months:18}} fork:false",
+      "q": "topic:forum stars:200..20000 pushed:<{{months:18}} fork:false",
       "pages": 1,
-      "purpose": "site_rebirth"
+      "purpose": "site_rebirth",
+      "sort": "updated"
     }
   ]
 }

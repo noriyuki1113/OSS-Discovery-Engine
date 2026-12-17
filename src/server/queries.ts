@@ -150,12 +150,23 @@ export async function dashboardSummary(db: Db, since?: string): Promise<Record<s
     ventures: (await db.get<{ n: number }>("SELECT COUNT(*) n FROM venture_proposals WHERE status IN ('proposed','approved','draft')").catch(() => null))?.n ?? 0,
     rights: await db.all('SELECT status, COUNT(*) n FROM rights_records GROUP BY status').catch(() => []),
   };
+  // treasure:v1 — at most three, and zero is a valid answer. Rights-unconfirmed repos never appear here;
+  // they are returned separately, ordered by the same asymmetry so the next licence to read is obvious.
+  const treasureRows = (status: string, order: string, limit: number) => db.all(
+    `SELECT a.id, a.name, a.url, a.summary, r.stars, r.license_spdx, json_extract(e.breakdown,'$.treasure') treasure
+     FROM assets a JOIN evaluations e ON e.id = (SELECT MAX(id) FROM evaluations WHERE asset_id=a.id) LEFT JOIN repositories r ON r.asset_id=a.id
+     WHERE a.status <> 'REJECTED' AND json_extract(e.breakdown,'$.treasure.status') = ? ORDER BY ${order} DESC LIMIT ?`, [status, limit]).catch(() => []);
+  const treasure = {
+    candidates: await treasureRows('candidate', "CAST(json_extract(e.breakdown,'$.treasure.score') AS INTEGER)", 3),
+    rightsQueue: await treasureRows('rights_queue', "CAST(json_extract(e.breakdown,'$.treasure.queuePriority') AS INTEGER)", 5),
+    counts: await db.all(`SELECT json_extract(e.breakdown,'$.treasure.status') status, COUNT(*) n FROM evaluations e WHERE e.id IN (SELECT MAX(id) FROM evaluations GROUP BY asset_id) AND json_extract(e.breakdown,'$.treasure') IS NOT NULL GROUP BY status`).catch(() => []),
+  };
   const newSince = since ? {
     since,
     total: (await listAssets(db, { since, limit: 1 })).total,
     notable: (await listAssets(db, { since, band: 'top,focus,candidate,watch', limit: 1 })).total,
   } : null;
-  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items, newSince, applied };
+  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items, newSince, applied, treasure };
 }
 
 export const listSources = (db: Db) => db.all('SELECT * FROM sources ORDER BY kind, name');

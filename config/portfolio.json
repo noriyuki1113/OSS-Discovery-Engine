@@ -8,12 +8,15 @@
       "keywords": ["design", "color", "colour", "palette", "font", "typography", "shape", "pattern", "svg", "icon", "3d", "art", "museum", "archive", "culture", "image", "gallery", "iiif", "illustration", "graphic"],
       "verified": "未確認（本セッションではサイト・リポジトリ本文を未取得）" },
     { "id": "japan-factory-signals", "name": "Japan Factory Signals", "url": "https://japanfactorysignals.com", "repo": null, "priority": 3, "keywords": ["manufacturing", "factory", "industrial", "supply-chain"], "verified": "COMMAND CENTER記録: 公開サイト実在、オーナー事業かは未確認" },
-    { "id": "muselora", "name": "MUSELORA", "url": null, "repo": "noriyuki1113/muselora-platform", "priority": 3, "keywords": ["museum", "art", "exhibition", "culture"], "verified": "リポジトリ実在" },
     { "id": "kaori-atlas", "name": "KAORI ATLAS", "url": null, "repo": "noriyuki1113/kaori-atlas", "priority": 3, "keywords": ["fragrance", "perfume", "scent"], "verified": "リポジトリ実在" },
     { "id": "osake-atlas", "name": "OSAKE ATLAS", "url": null, "repo": "noriyuki1113/osake-atlas", "priority": 3, "keywords": ["sake", "wine", "beer", "brewery", "liquor"], "verified": "リポジトリ実在" },
     { "id": "hiroshima-dayfinder", "name": "Hiroshima Dayfinder", "url": null, "repo": "noriyuki1113/hiroshima-dayfinder", "priority": 3, "keywords": ["travel", "tourism", "event", "calendar", "map", "geo"], "verified": "リポジトリ実在" },
     { "id": "unknown", "name": "UNKNOWN", "url": null, "repo": "noriyuki1113/unknown", "priority": 3, "keywords": ["mystery", "folklore"], "verified": "リポジトリ実在" },
     { "id": "wisdom-atlas", "name": "WISDOM ATLAS", "url": null, "repo": "noriyuki1113/wisdom-atlas", "priority": 3, "keywords": ["quote", "knowledge", "wisdom", "philosophy", "book"], "verified": "リポジトリ実在" },
     { "id": "data-japan", "name": "DATA JAPAN", "url": null, "repo": null, "priority": 3, "keywords": ["japan", "statistics", "open-data", "opendata", "dataset", "government"], "verified": "リポジトリ未特定" }
+    ,
+    { "id": "devtools", "name": "DevTools Compared", "url": "https://dev-tools-compare.pages.dev", "repo": "noriyuki1113/dev-tools-compare", "priority": 2,
+      "keywords": ["monitoring", "uptime", "status-page", "weather-api", "api-client", "benchmark", "developer-tools", "devtools", "email-api", "webhook"],
+      "verified": "収益専用サイト。天気API比較とMonitoring実測（むぎ記録 2026-12）" }
   ]
 }

@@ -30,12 +30,13 @@ export interface CollectResult {
   deepDives?: number;
 }
 
-/** priority for enrichment: rebirth candidates by stars first, then tech-scout items */
+/** priority for enrichment: rebirth first, then demand per attention (open issues vs stars) — fame must not take the daily slots */
 function enrichOrder(items: Array<GhSearchItem & { purposes: Set<string> }>): typeof items {
   return [...items].sort((a, b) => {
     const pa = a.purposes.has('oss_rebirth') ? 1 : 0;
     const pb = b.purposes.has('oss_rebirth') ? 1 : 0;
-    return pb - pa || b.stargazers_count - a.stargazers_count;
+    const asym = (x: GhSearchItem) => x.open_issues_count / Math.log10(Math.max(10, x.stargazers_count));
+    return pb - pa || asym(b) - asym(a);
   });
 }
 
@@ -236,7 +237,7 @@ export async function saveRepo(db: Db, it: GhSearchItem, enr: RepoEnrichment | n
     successor: signals.successor ? JSON.stringify({ ...signals.successor, evidence: 'README/description', v: SIGNALS_VERSION }) : null,
     maintainer_wanted: signals.maintainerWanted ? 1 : 0,
     deprecation_notice: signals.deprecated ? 'README/descriptionに非推奨・終了の記載' : null,
-    package_usage: enr && (enr.npmPackage || enr.pypiPackage) ? JSON.stringify({ registry: enr.npmPackage ? 'npm' : 'pypi', name: enr.npmPackage ?? enr.pypiPackage, deprecated: enr.packageDeprecated, downloads_monthly: null }) : (kept?.package_usage ?? null),
+    package_usage: enr && (enr.npmPackage || enr.pypiPackage) ? JSON.stringify({ registry: enr.npmPackage ? 'npm' : 'pypi', name: enr.npmPackage ?? enr.pypiPackage, deprecated: enr.packageDeprecated, downloads_monthly: enr.packageDownloadsMonthly ?? null }) : (kept?.package_usage ?? null),
     recent_issue_activity: enr?.recentIssueActivity ?? kept?.recent_issue_activity ?? null,
     enrich_level: enr || kept ? 'enriched' : 'search',
     enrich_mode: enr?.mode ?? kept?.enrich_mode ?? null,

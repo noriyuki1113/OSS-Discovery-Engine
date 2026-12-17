@@ -342,26 +342,60 @@ export function revivalIndex(r: RepoFacts, criteria: CriterionResult[], now = ne
   return { score: clamp(score, 0, 100), excluded: null, parts, notes };
 }
 
-// ---------------------------------------------------------------- お宝スコア (treasure:v1)
+// ---------------------------------------------------------------- お宝スコア (treasure:v2)
 /**
  * The main score answers "is this a good project?", which famous projects always win: stars are scored
  * directly, issue traffic and SaaS keywords correlate with fame, and nothing subtracts attention.
- * This separate view answers a different question — "is there measured demand that attention has not
- * caught up with, that one person can lawfully pick up?" — and it is deliberately hard to enter:
+ * This separate view answers a different question — "is this a project whose activity has STOPPED while
+ * measured demand remains, that one person can lawfully pick up?" (owner decision 2026-12-18) — and it
+ * is deliberately hard to enter:
  *
+ * - Activity gate first (treasure:v2): only archived repositories, ossClass DORMANT / ABANDONED /
+ *   ARCHIVED, a MAINTAINER_WANTED flag, or STABLE_COMPLETE with measured demand are eligible. ACTIVE /
+ *   LOW_ACTIVITY projects are never candidates, however good they are — a living project is a tool to
+ *   use, not a treasure to pick up.
  * - Rights first: no / source-available licences are excluded; unknown, multiple, or a licence whose
- *   full text was never fetched go to a rights queue (ordered by the same asymmetry), never to the top.
+ *   full text was never fetched go to a rights queue (ordered by the same demand key), never to the top.
  *   The project name and logo are never part of the asset (trademark stays unresearched, so renaming
  *   is a precondition, not a gate that blocks every repository forever).
  * - Demand must be measured (issues/PRs updated in 90 days, or package downloads). Missing demand is
  *   "unmeasured" with score null — it never becomes 0 points and never becomes a high score.
- * - Fame subtracts: attention (log stars) is deducted from demand, so a 95k-star project with capped
- *   issue traffic cannot outrank a 300-star project with the same traffic.
+ * - Past attention is a track record, not a penalty: stars/forks show the project once had value, so
+ *   they ADD to current demand instead of subtracting (v1 subtracted attention and capped stars at
+ *   20,000; both are gone). Competing revival forks are a research-sheet unknown, not a score input.
  * - Revenue evidence is not collected for repositories (no payments, prices or affiliate terms in the
  *   DB), so it is reported as 未計測 and excluded from the 100 points instead of being guessed from
  *   keywords. Dependents are likewise unmeasured (dependentsHint is always null today).
  * - A specific fit to a living project is required; generic words (software, api, design...) do not count.
+ * - Candidates carry a deterministic research sheet (treasure-research:v1): usability verdict,
+ *   acquisition routes with rights duties and approval needs, concrete uses, and unknowns. Costs are
+ *   never invented — an unmeasured cost stays 未確認.
  */
+/** One acquisition route on the research sheet. Costs are never invented. */
+export interface TreasureRoute {
+  method: string;
+  steps: string;
+  cost: string;
+  rightsDuty: string;
+  approval: string;
+}
+/** One concrete use on the research sheet. */
+export interface TreasureUse {
+  target: string;
+  how: string;
+  entrance: string;
+  validation: string;
+  killCondition: string;
+}
+/** treasure-research:v1 — deterministic research sheet attached to candidates only. */
+export interface TreasureResearch {
+  verdict: '使える' | '条件付きで使える';
+  verdictReason: string;
+  routes: TreasureRoute[];
+  uses: TreasureUse[];
+  unknowns: string[];
+}
+
 export interface TreasureIndex {
   status: 'candidate' | 'below' | 'excluded' | 'unmeasured' | 'rights_queue';
   score: number | null;
@@ -376,19 +410,97 @@ export interface TreasureIndex {
   killCondition: string;
   unmeasured: string[];
   parts: RevivalPart[];
+  research: TreasureResearch | null;
 }
 export const TREASURE_THRESHOLD = 55;
-/** Above this, attention has already arrived: it may be excellent, but it is not undiscovered. */
-export const TREASURE_MAX_STARS = 20_000;
 const GENERIC_KEYWORDS = new Set(['software','api','design','art','image','book','knowledge','catalog','directory','package','analytics','productivity','open source','open-source','awesome','comparison','license','culture','archive','gallery','graphic','shape','event','calendar','map','dataset','government','statistics','scent','wine','beer','mystery']);
 const ENDED_PROJECTS = new Set(['muselora']); // improvement ended 2026-12-04; never propose work for it
 const HEAVY_TOPICS = new Set(['marketplace','social-network','chat','community','forum','crm','collaboration','video-conferencing','e-commerce','ecommerce']);
+
+const COPYLEFT_CATEGORIES = new Set(['weak_copyleft', 'strong_copyleft', 'network_copyleft']);
+
+/** treasure-research:v1 — deterministic research sheet for a candidate. Rules only; nothing is contacted or sent. */
+export function treasureResearch(r: RepoFacts, fitName: string, fitHits: string[], entrance: string, killCondition: string, unmeasured: string[] = []): TreasureResearch {
+  const spdx = r.licenseSpdx ?? r.licenseCategory;
+  const copyleft = COPYLEFT_CATEGORIES.has(r.licenseCategory);
+  const verdict: TreasureResearch['verdict'] = copyleft ? '条件付きで使える' : '使える';
+  const verdictReason = copyleft
+    ? `${spdx}（コピーレフト）。改変・再配布にはソース開示等の義務が伴うため、義務を守る使い方に限れば使える`
+    : `${spdx}（LICENSE全文取得済み）。ライセンスの範囲で利用・改変・再配布ができる`;
+  const licenseDuty = copyleft
+    ? `${spdx} の義務（改変部分のソース開示・同一ライセンスでの配布等）を守る。LICENSE・NOTICE を保持する`
+    : `LICENSE・著作権表示・NOTICE を保持する（${spdx}）`;
+  const routes: TreasureRoute[] = [];
+  if (r.packageRegistry && r.packageName) routes.push({
+    method: '依存として使う',
+    steps: `${r.packageRegistry} の ${r.packageName} を依存に追加し、無改変のまま使う`,
+    cost: '取得費用なし（自前インフラ費用は未確認）',
+    rightsDuty: licenseDuty,
+    approval: '不要（既存事業への組み込み実装は別途承認ゲート）',
+  });
+  routes.push({
+    method: 'セルフホストして使う',
+    steps: '公式の手順で自分の環境に無改変で動かし、内部・自社サービスとして使う',
+    cost: '取得費用なし（サーバー等の実費は未確認）',
+    rightsDuty: copyleft ? `${licenseDuty}。無改変で動かすだけなら開示範囲はライセンス本文で確認する` : licenseDuty,
+    approval: '不要',
+  });
+  routes.push({
+    method: 'Forkして引き継ぐ',
+    steps: 'Fork → 名称・ロゴを変更（商標は未調査のため流用しない）→ 止まっている保守（Issue対応・依存更新）を再開する',
+    cost: '取得費用なし（保守の工数は未見積）',
+    rightsDuty: licenseDuty,
+    approval: '不要（公開・配布の開始はオーナー判断）',
+  });
+  routes.push({
+    method: 'コードを組み込む',
+    steps: '必要な部分だけを既存事業のコードへ取り込み、出典とライセンスを記録する',
+    cost: '取得費用なし（組み込み工数は未見積）',
+    rightsDuty: licenseDuty,
+    approval: '不要（既存事業へのコード反映は承認ゲート「既存事業へのコード反映」）',
+  });
+  routes.push({
+    method: '独自に再実装する',
+    steps: '機能と需要だけを参考に、コードを複製せず独自に作り直す',
+    cost: '未確認（再実装の工数・費用は見積もっていない）',
+    rightsDuty: '参照元の文章・デザイン・コードは複製しない',
+    approval: '不要',
+  });
+  routes.push({
+    method: 'メンテナー移管を打診する',
+    steps: '元のメンテナーへ引き継ぎ・譲渡の意思を確認する連絡文の下書きを作る（送信はしない）',
+    cost: '未確認（譲渡条件は相手の回答まで分からない）',
+    rightsDuty: 'Forkは譲渡ではない。正式な譲渡には権利者の意思確認が要る',
+    approval: '必要（外部への連絡はオーナー承認制。下書きまでで止める）',
+  });
+  const uses: TreasureUse[] = [{
+    target: fitName,
+    how: `${r.fullName} を ${fitName} に組み込む／引き継ぐ（具体的な一致: ${fitHits.join('/')}）`,
+    entrance,
+    validation: '¥0・30日以内: Issue上位10件を読み、払う理由になる困りごとが1つあるか確認する。小さく試して利用・反応を実測する',
+    killCondition,
+  }, {
+    target: '内部ツールとして使う',
+    how: 'まず自分の作業自動化・内部利用で実測し、便益が出たものだけ表に出す',
+    entrance: '内部利用（客のいる棚は適合先の導線を使う）',
+    validation: '¥0・30日以内: 実際の自分のジョブ1件に当てて、時間削減と再現性を実測する',
+    killCondition: '内部利用でも便益が実測できない／保守負担が便益を上回る',
+  }];
+  const unknowns: string[] = [
+    '収益の証拠（支払い・価格・報酬条件は未収集）',
+    '依存プロジェクト数',
+    'プロジェクト名・ロゴの商標（未調査。使う前提にしない）',
+    '競合Forkの有無（引き継ぎを名乗るForkが既にあるか未確認）',
+  ];
+  for (const u of unmeasured) if (!unknowns.includes(u)) unknowns.push(u);
+  return { verdict, verdictReason, routes, uses, unknowns };
+}
 
 export function treasureIndex(r: RepoFacts, portfolio: PortfolioProfile[], now = new Date()): TreasureIndex {
   const unmeasured: string[] = ['収益の証拠（支払い・価格・報酬条件は未収集）', '依存プロジェクト数'];
   if (r.packageDownloadsMonthly === null) unmeasured.push('パッケージDL');
   if (r.severeAdvisories === null) unmeasured.push('脆弱性');
-  const base = { score: null, queuePriority: null, revenueEvidence: '証拠なし（未計測。スコアには入れていない）', unmeasured, parts: [] as RevivalPart[] };
+  const base = { score: null, queuePriority: null, revenueEvidence: '証拠なし（未計測。スコアには入れていない）', unmeasured, parts: [] as RevivalPart[], research: null };
   const rights = `${r.licenseSpdx ?? r.licenseCategory}${r.licenseFullText ? '（LICENSE全文取得済み）' : '（全文未取得）'}。名称・ロゴは使わず改名が前提`;
   const fits = synergyMatches(r, portfolio.filter((p) => !ENDED_PROJECTS.has(p.id)))
     .map((m) => ({ ...m, hits: m.hits.filter((k) => !GENERIC_KEYWORDS.has(k.toLowerCase())) }))
@@ -414,18 +526,30 @@ export function treasureIndex(r: RepoFacts, portfolio: PortfolioProfile[], now =
     issues === null ? 0 : Math.log2(1 + Math.min(issues, 100)) / Math.log2(101),
     dl === null ? 0 : clamp(Math.log10(1 + dl) / 6, 0, 1),
   );
-  const attention = clamp((Math.log10(Math.max(1, r.stars)) - 2) / 3, 0, 1); // 100 stars=0, 100k=1
+  // v2: past attention is a track record (the project once had value), never a penalty and never capped.
+  const pastLevel = clamp((Math.log10(Math.max(1, r.stars)) - 2) / 3, 0, 1); // 100 stars=0, 100k=1
   const forkRatio = r.stars > 0 ? r.forks / r.stars : 0;
-  const asymmetry = Math.round(clamp(40 * (demandLevel * 1.15 - attention * 0.75) + (forkRatio >= 0.15 ? 3 : 0), 0, 40));
+  const asymmetry = Math.round(clamp(40 * (demandLevel * 0.7 + pastLevel * 0.3) + (forkRatio >= 0.15 ? 3 : 0), 0, 40));
   const demandText = [issues === null ? null : `直近90日のIssue/PR更新 ${issues}${issues >= 100 ? '+' : ''}件`, dl === null ? null : `DL ${dl.toLocaleString()}/月`].filter(Boolean).join(' / ');
+
+  // Activity gate (treasure:v2): a treasure is something whose activity has stopped. Demand is already
+  // known to be measured here, which is the extra condition STABLE_COMPLETE needs.
+  const idle = monthsBetween(r.lastActivityAt, now);
+  const inactive = r.archived
+    || r.ossClass === 'DORMANT' || r.ossClass === 'ABANDONED' || r.ossClass === 'ARCHIVED'
+    || r.ossFlags.includes('MAINTAINER_WANTED')
+    || r.ossClass === 'STABLE_COMPLETE';
+  if (!inactive) {
+    return out('below', `現役のため対象外（分類 ${r.ossClass}／最終活動から${idle === null ? '不明' : `${Math.floor(idle)}か月`}。お宝は活動が止まったものだけを対象にする）`);
+  }
 
   if (r.licenseCategory === 'unknown' || r.licenseCategory === 'multiple' || !r.licenseFullText) {
     return out('rights_queue', `権利未確認のため上位には入れない。確認順の根拠: ${demandText} / ★${r.stars.toLocaleString()}`, { queuePriority: asymmetry });
   }
-  if ((issues ?? 0) < 3 && (dl ?? 0) < 1000) return out('below', `需要の実測が小さい（${demandText}）。休眠ではなく、ただ静か`);
+  if ((issues ?? 0) < 3 && (dl ?? 0) < 1000) return out('below', `需要の実測が小さい（${demandText}）。止まっているが、需要も残っていない`);
   if (!fits.length) return out('below', '既存事業への具体的な適合がない（一般語の一致は数えない）');
 
-  const parts: RevivalPart[] = [{ label: '非対称性（需要−注目）', max: 40, points: asymmetry, reason: `${demandText} に対して ★${r.stars.toLocaleString()}（注目度を減点。Fork比 ${(forkRatio * 100).toFixed(0)}%）` }];
+  const parts: RevivalPart[] = [{ label: '非対称性（現在の需要×過去の実績）', max: 40, points: asymmetry, reason: `${demandText}。過去の実績: ★${r.stars.toLocaleString()} / Fork ${r.forks.toLocaleString()}（Fork比 ${(forkRatio * 100).toFixed(0)}%。過去の注目は減点しない）` }];
   parts.push({ label: '既存事業への適合', max: 20, points: clamp(8 + fits[0]!.hits.length * 5 + (fits.length > 1 ? 2 : 0), 0, 20), reason: fit });
   // one person, no sales calls: modern/small/tested scores up; servers with users to support score down
   let ops = 8; const ow: string[] = [];
@@ -437,14 +561,14 @@ export function treasureIndex(r: RepoFacts, portfolio: PortfolioProfile[], now =
   if (r.licenseCategory === 'network_copyleft' || r.licenseCategory === 'strong_copyleft') { ops -= 3; ow.push('コピーレフトの開示義務'); }
   if ((r.severeAdvisories ?? 0) > 0) { ops -= 4; ow.push(`重大/高アドバイザリ ${r.severeAdvisories}件`); }
   parts.push({ label: '1人で回るか', max: 20, points: clamp(ops, 0, 20), reason: `${ow.join('・')}（営業・電話・現物なしを前提）` });
-  const idle = monthsBetween(r.lastActivityAt, now);
-  const fresh = r.archived ? 6 : idle === null ? 3 : idle < 6 ? 10 : idle < 18 ? 8 : idle < 36 ? 5 : 2;
-  parts.push({ label: '鮮度と保守負荷', max: 10, points: fresh, reason: r.archived ? 'アーカイブ済みだが需要の実測あり' : idle === null ? '最終活動が未確認' : `最終活動から${Math.floor(idle)}か月で需要が残る` });
+  const fresh = r.archived ? 6 : idle === null ? 3 : idle < 18 ? 8 : idle < 36 ? 5 : 2;
+  parts.push({ label: '止まってからの期間', max: 10, points: fresh, reason: r.archived ? 'アーカイブ済みで需要の実測あり' : idle === null ? '最終活動が未確認（分類で停止を確認）' : `最終活動から${Math.floor(idle)}か月、需要が残る` });
   parts.push({ label: '入口（客のいる棚）', max: 10, points: r.packageRegistry && r.packageName ? 10 : 7, reason: entrance });
   const score = parts.reduce((t, x) => t + x.points, 0);
-  return out(score >= TREASURE_THRESHOLD && r.stars <= TREASURE_MAX_STARS ? 'candidate' : 'below',
-    r.stars > TREASURE_MAX_STARS ? `★${r.stars.toLocaleString()} は既に発見されている（優良でもお宝ではない）` : score >= TREASURE_THRESHOLD ? `需要（${demandText}）に注目（★${r.stars.toLocaleString()}）が追いついていない` : `基準 ${TREASURE_THRESHOLD} 点に届かない`,
-    { score, parts });
+  const isCandidate = score >= TREASURE_THRESHOLD;
+  return out(isCandidate ? 'candidate' : 'below',
+    isCandidate ? `活動は止まっている（${r.archived ? 'アーカイブ済み' : `最終活動から${idle === null ? '不明' : `${Math.floor(idle)}か月`}`}）のに需要（${demandText}）と過去の実績（★${r.stars.toLocaleString()}）が残っている` : `基準 ${TREASURE_THRESHOLD} 点に届かない`,
+    { score, parts, research: isCandidate ? treasureResearch(r, fits[0]!.name, fits[0]!.hits, entrance, killCondition, unmeasured) : null });
 }
 
 export function ossGates(r: RepoFacts): GateResult[] {

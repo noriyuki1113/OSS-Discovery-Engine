@@ -262,10 +262,11 @@ async function dashboard() {
       s.newSince.total ? link(`/new?since=${encodeURIComponent(s.newSince.since)}`, '一覧を見る') : '')) : null,
 
     h('h2', {}, '今日見る価値があるお宝（最大3件）'),
-    h('p', { class: 'small muted' }, '需要の実測に注目が追いついていないものだけ。有名さは減点し、権利未確認と需要未計測は上位に入れません。収益の証拠は未計測です。'),
-    s.treasure?.candidates.length ? h('div', {}, s.treasure.candidates.map((x) => { const t = JSON.parse(String(x.treasure)) as Row; return h('div', { class: 'card' },
+    h('p', { class: 'small muted' }, '活動が止まっているのに需要の実測が残るものだけ（treasure:v2）。過去の注目は実績として数え、権利未確認と需要未計測は上位に入れません。収益の証拠は未計測です。各候補に調査シート（使えるか・取得ルート・活用方法・未確認）を付けます。'),
+    s.treasure?.candidates.length ? h('div', {}, s.treasure.candidates.map((x) => { const t = JSON.parse(String(x.treasure)) as Row; const rs = t.research as unknown as { verdict: string; verdictReason: string; routes: Array<{ method: string; cost: string; approval: string }>; uses: Array<{ target: string; how: string }>; unknowns: string[] } | null; return h('div', { class: 'card' },
       link(`/asset/${x.id}`, h('span', { class: 'title' }, `${str(x.name)}（お宝 ${str(t.score)}点・★${Number(x.stars ?? 0).toLocaleString()}）`)),
-      h('dl', { class: 'small' }, ...[['なぜお宝か', t.reason], ['権利', t.rights], ['入口', t.entrance], ['収益導線', t.revenueEvidence], ['適合先', t.fit], ['次の一手', t.nextStep], ['やめる条件', t.killCondition], ['未計測', (t.unmeasured as string[]).join(' / ')]].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, String(k)), h('dd', { style: 'margin:0' }, str(v))]))); }))
+      h('dl', { class: 'small' }, ...[['なぜお宝か', t.reason], ['権利', t.rights], ['入口', t.entrance], ['収益導線', t.revenueEvidence], ['適合先', t.fit], ['次の一手', t.nextStep], ['やめる条件', t.killCondition], ['未計測', (t.unmeasured as string[]).join(' / ')],
+        ...(rs ? [['調査シート判定', `${rs.verdict} — ${rs.verdictReason}`], ['取得ルート', rs.routes.map((r) => `${r.method}（費用: ${r.cost}／承認: ${r.approval}）`).join(' ／ ')], ['活用方法', rs.uses.map((u) => `${u.target}: ${u.how}`).join(' ／ ')], ['未確認', rs.unknowns.join(' / ')]] as Array<[string, string]> : [])].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, String(k)), h('dd', { style: 'margin:0' }, str(v))]))); }))
       : h('p', { class: 'card' }, '今日は0件です。基準を満たす候補がありません（水増ししません）。'),
     s.treasure?.rightsQueue.length ? h('p', { class: 'small muted' }, '権利確認の順番（上位候補ではない）: ', s.treasure.rightsQueue.map((x) => str(x.name)).join(' → ')) : null,
     s.applied ? h('h2', {}, '活用の成果') : null,

@@ -103,6 +103,7 @@ export const PUSH_TABLES: TableSpec[] = [
   { name: 'domain_rebirth' },
   { name: 'site_rebirth' },
   { name: 'rights_records', volatile: ['updated_at'] },
+  { name: 'cost_logs' }, // recorded by every collector; without this /settings shows no usage at all
 ];
 
 async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: string[] }> {

@@ -10,7 +10,7 @@ import { reviewAsset } from './agents.ts';
 interface RepoRow {
   asset_id: string; full_name: string; description: string | null; topics: string | null; language: string | null; stars: number; forks: number;
   created_at: string | null; pushed_at: string | null; last_commit_at: string | null; last_release_at: string | null; archived: number; open_issues: number;
-  recent_issue_activity: number | null; contributors: number | null; oss_class: string; oss_flags: string | null; successor: string | null; package_usage: string | null; enrich_level: string; security_checked: number;
+  recent_issue_activity: number | null; homepage: string | null; contributors: number | null; oss_class: string; oss_flags: string | null; successor: string | null; package_usage: string | null; enrich_level: string; security_checked: number;
 }
 
 export async function loadPortfolio(db: Db): Promise<PortfolioProfile[]> {
@@ -19,7 +19,7 @@ export async function loadPortfolio(db: Db): Promise<PortfolioProfile[]> {
 }
 
 async function repoFacts(db: Db, r: RepoRow): Promise<RepoFacts> {
-  const lic = await db.get<{ license_category: LicenseCategory }>('SELECT license_category FROM license_records WHERE asset_id=? ORDER BY checked_at DESC LIMIT 1', [r.asset_id]);
+  const lic = await db.get<{ license_category: LicenseCategory; detected_spdx: string | null; has_text: number }>('SELECT license_category, detected_spdx, license_text IS NOT NULL AND license_text <> \'\' AS has_text FROM license_records WHERE asset_id=? ORDER BY checked_at DESC LIMIT 1', [r.asset_id]);
   // search and enrichment payloads are separate snapshots (rotation keeps the last enrichment while search refreshes daily)
   type Raw = { search?: { size?: number; license?: { spdx_id?: string | null } | null }; enrichment?: { hasCi?: boolean; hasTests?: boolean; releaseCount?: number | null } | null };
   const snapOf = async (key: string) => {
@@ -27,7 +27,7 @@ async function repoFacts(db: Db, r: RepoRow): Promise<RepoFacts> {
     return s ? (JSON.parse(s.raw_json) as Raw) : {};
   };
   const raw: Raw = { search: (await snapOf('search')).search, enrichment: (await snapOf('enrichment')).enrichment };
-  const pkg = r.package_usage ? (JSON.parse(r.package_usage) as { downloads_monthly: number | null; deprecated: boolean | null }) : null;
+  const pkg = r.package_usage ? (JSON.parse(r.package_usage) as { downloads_monthly: number | null; deprecated: boolean | null; registry?: string; name?: string }) : null;
   const enriched = r.enrich_level === 'enriched';
   const sev = enriched && r.security_checked ? ((await db.get<{ n: number }>("SELECT COUNT(*) n FROM security_findings WHERE asset_id=? AND fixed=0 AND severity IN ('critical','high')", [r.asset_id]))?.n ?? 0) : null;
   let licenseCategory: LicenseCategory = lic?.license_category ?? 'unknown';
@@ -45,6 +45,8 @@ async function repoFacts(db: Db, r: RepoRow): Promise<RepoFacts> {
     packageDownloadsMonthly: pkg?.downloads_monthly ?? null, packageDeprecated: pkg?.deprecated ?? null, dependentsHint: null,
     licenseCategory, ossClass: r.oss_class as OssClass, ossFlags: parseJsonArray(r.oss_flags) as OssClass[], severeAdvisories: sev,
     successorName: r.successor ? (JSON.parse(r.successor) as { name: string }).name : null,
+    licenseSpdx: lic?.detected_spdx ?? raw.search?.license?.spdx_id ?? null, licenseFullText: !!lic?.has_text,
+    homepage: r.homepage, packageRegistry: pkg?.registry ?? null, packageName: pkg?.name ?? null,
   };
 }
 
@@ -116,12 +118,12 @@ export async function evaluateAll(db: Db, opts: { now?: Date; reviewTop?: number
     if (!e) continue;
     res.evaluated++;
     res.byBand[e.band] = (res.byBand[e.band] ?? 0) + 1;
-    const last = await db.get<{ score: number | null; band: string; gate_status: string; evidence_confidence: string; revival: number | null; has_revival: number }>("SELECT score, band, gate_status, evidence_confidence, json_extract(breakdown,'$.revival.score') revival, json_extract(breakdown,'$.revival') IS NOT NULL has_revival FROM evaluations WHERE asset_id=? ORDER BY id DESC LIMIT 1", [a.id]);
-    const sameRevival = last && !!last.has_revival === !!e.revival && (last.revival ?? null) === (e.revival?.score ?? null);
+    const last = await db.get<{ score: number | null; band: string; gate_status: string; evidence_confidence: string; revival: number | null; has_revival: number; t_status: string | null; t_score: number | null; t_queue: number | null }>("SELECT score, band, gate_status, evidence_confidence, json_extract(breakdown,'$.revival.score') revival, json_extract(breakdown,'$.revival') IS NOT NULL has_revival, json_extract(breakdown,'$.treasure.status') t_status, CAST(json_extract(breakdown,'$.treasure.score') AS INTEGER) t_score, CAST(json_extract(breakdown,'$.treasure.queuePriority') AS INTEGER) t_queue FROM evaluations WHERE asset_id=? ORDER BY id DESC LIMIT 1", [a.id]);
+    const sameRevival = last && !!last.has_revival === !!e.revival && (last.revival ?? null) === (e.revival?.score ?? null) && (last.t_status ?? null) === (e.treasure?.status ?? null) && (last.t_score ?? null) === (e.treasure?.score ?? null) && (last.t_queue ?? null) === (e.treasure?.queuePriority ?? null);
     if (last && sameRevival && last.score === e.score && last.band === e.band && last.gate_status === e.gateStatus && last.evidence_confidence === e.evidenceConfidence) continue;
     res.changed++;
     await db.run('INSERT INTO evaluations(asset_id,rubric,score,breakdown,evidence_confidence,band,hard_gates,gate_status,evaluator,evaluated_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [
-      a.id, e.rubric, e.score, JSON.stringify({ criteria: e.criteria, measuredScore: e.measuredScore, unmeasuredWeight: e.unmeasuredWeight, actionable: e.actionable, ...(e.revival ? { revival: e.revival } : {}) }),
+      a.id, e.rubric, e.score, JSON.stringify({ criteria: e.criteria, measuredScore: e.measuredScore, unmeasuredWeight: e.unmeasuredWeight, actionable: e.actionable, ...(e.revival ? { revival: e.revival } : {}), ...(e.treasure ? { treasure: e.treasure } : {}) }),
       e.evidenceConfidence, e.band, JSON.stringify(e.gates), e.gateStatus, 'rules:v1', at,
     ]);
     if (a.asset_type !== 'repository' || e.measuredScore >= 60) {

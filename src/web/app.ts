@@ -248,7 +248,7 @@ function automationCard(a: AutomationStatus) {
 
 async function dashboard() {
   const [s, auto] = await Promise.all([
-    api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[]; newSince: { since: string; total: number; notable: number } | null; applied?: { improvements: Row[]; ventures: number; rights: Row[] } }>(`/api/summary${previousVisit ? `?since=${encodeURIComponent(previousVisit)}` : ''}`),
+    api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[]; newSince: { since: string; total: number; notable: number } | null; applied?: { improvements: Row[]; ventures: number; rights: Row[] }; treasure?: { candidates: Row[]; rightsQueue: Row[]; counts: Row[] } }>(`/api/summary${previousVisit ? `?since=${encodeURIComponent(previousVisit)}` : ''}`),
     api<AutomationStatus>('/api/automation').catch(() => null),
   ]);
   setBadge(s.pendingApprovals);
@@ -260,6 +260,14 @@ async function dashboard() {
     s.killSwitch === 'on' ? h('div', { class: 'notice', role: 'alert' }, '停止スイッチが有効です。自動収集は停止しています（設定から解除）。') : null,
     s.newSince ? h('div', { class: 'card' }, h('p', { style: 'margin:0' }, `前回の表示（${fmtTime(s.newSince.since)}）以降の新規発見: `, h('b', {}, `${s.newSince.total}件`), '（うち経過観察以上 ', h('b', {}, `${s.newSince.notable}件`), '） ',
       s.newSince.total ? link(`/new?since=${encodeURIComponent(s.newSince.since)}`, '一覧を見る') : '')) : null,
+
+    h('h2', {}, '今日見る価値があるお宝（最大3件）'),
+    h('p', { class: 'small muted' }, '需要の実測に注目が追いついていないものだけ。有名さは減点し、権利未確認と需要未計測は上位に入れません。収益の証拠は未計測です。'),
+    s.treasure?.candidates.length ? h('div', {}, s.treasure.candidates.map((x) => { const t = JSON.parse(String(x.treasure)) as Row; return h('div', { class: 'card' },
+      link(`/asset/${x.id}`, h('span', { class: 'title' }, `${str(x.name)}（お宝 ${str(t.score)}点・★${Number(x.stars ?? 0).toLocaleString()}）`)),
+      h('dl', { class: 'small' }, ...[['なぜお宝か', t.reason], ['権利', t.rights], ['入口', t.entrance], ['収益導線', t.revenueEvidence], ['適合先', t.fit], ['次の一手', t.nextStep], ['やめる条件', t.killCondition], ['未計測', (t.unmeasured as string[]).join(' / ')]].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, String(k)), h('dd', { style: 'margin:0' }, str(v))]))); }))
+      : h('p', { class: 'card' }, '今日は0件です。基準を満たす候補がありません（水増ししません）。'),
+    s.treasure?.rightsQueue.length ? h('p', { class: 'small muted' }, '権利確認の順番（上位候補ではない）: ', s.treasure.rightsQueue.map((x) => str(x.name)).join(' → ')) : null,
     s.applied ? h('h2', {}, '活用の成果') : null,
     s.applied ? h('div', { class: 'grid' },
       ...s.applied.improvements.map((x) => link('/evolution', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(x.n)), h('div', { class: 'l' }, `${String(x.project_id).toUpperCase()} 改善提案`)))),
@@ -274,7 +282,7 @@ async function dashboard() {
     h('h2', {}, '評価区分'),
     h('div', { class: 'card' }, h('div', { class: 'chips', style: 'display:flex;flex-wrap:wrap;gap:6px' }, ...['top', 'focus', 'candidate', 'watch', 'low', 'held'].map((b) => h('span', { class: 'chip' }, `${BAND_JA[b]} ${band(b)}`))),
       h('p', { class: 'small muted' }, 'ゲート: ', s.gates.map((g) => `${GATE_JA[String(g.gate_status)] ?? g.gate_status} ${g.n}`).join(' / '))),
-    h('h2', {}, '上位候補'), h('ul', { class: 'list' }, s.top.map(assetItem)),
+    h('h2', {}, '本スコア上位（有名どころを含む参考）'), h('ul', { class: 'list' }, s.top.map(assetItem)),
     h('h2', {}, 'OSS分類'), h('div', { class: 'card' }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, s.ossClasses.map((c) => link(`/repositories?state=${c.oss_class}`, h('span', { class: 'chip' }, `${OSS_JA[String(c.oss_class)] ?? c.oss_class} ${c.n}`))))),
     h('h2', {}, '直近の収集'),
     h('div', { class: 'card table-wrap' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['情報源', '開始', '状態', 'リクエスト', '取得', '新規'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.runs.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, fmtTime(r.started_at)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.requests)), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new))))))),
@@ -584,15 +592,16 @@ async function settingsPage() {
   const d = await api<{ settings: Row[]; costs: Row[] }>('/api/settings');
   const get = (k: string) => String(d.settings.find((s) => s.key === k)?.value ?? '');
   const kill = get('kill_switch') === 'on';
-  const budget = h('input', { type: 'number', min: '0', step: '1', value: get('budget_usd_month'), 'aria-label': '月間予算（USD）', inputmode: 'decimal' }) as HTMLInputElement;
+  const budget = h('input', { type: 'number', min: '0', step: '1', value: get('budget_usd_month') || '0', 'aria-label': '月間予算（USD）', inputmode: 'decimal' }) as HTMLInputElement;
   render(h('h1', {}, '設定・費用管理'),
-    h('section', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '停止スイッチ'), h('p', { class: 'small muted' }, '有効にすると全ての自動収集ジョブが開始時に停止します。'),
+    h('section', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '停止スイッチ'), h('p', { class: 'small muted' }, kill ? '現在: 停止中。有効な間、全ての自動収集ジョブは開始時に停止します。' : '現在: 稼働中（停止していません）。有効にすると全ての自動収集ジョブが開始時に停止します。'),
       h('button', { type: 'button', class: kill ? 'primary' : 'danger', onclick: async () => { if (!confirm(kill ? '停止スイッチを解除しますか？' : '全自動処理を停止しますか？')) return; await api('/api/settings', { key: 'kill_switch', value: kill ? 'off' : 'on' }); toast('更新しました'); settingsPage(); } }, kill ? '停止スイッチを解除' : '全自動処理を停止')),
     h('section', { class: 'card', style: 'margin-top:12px' }, h('h2', { style: 'margin-top:0' }, '月間予算上限（USD）'), h('p', { class: 'small muted' }, '0 = 無料枠のみ。上限を超える有料処理は実行前に拒否されます。'),
       h('div', { class: 'toolbar' }, budget, h('button', { type: 'button', onclick: async () => { await api('/api/settings', { key: 'budget_usd_month', value: budget.value || '0' }); toast('保存しました'); } }, '保存'))),
     h('h2', {}, '費用・使用量'),
     h('div', { class: 'card table-wrap' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['月', 'サービス', '単位', '数量', '費用USD'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.costs.map((c) => h('tr', {}, h('td', {}, str(c.month)), h('td', {}, str(c.service)), h('td', {}, str(c.unit)), h('td', {}, str(c.quantity)), h('td', {}, Number(c.cost_usd ?? 0).toFixed(2))))))),
-    h('h2', {}, '設定値'), h('pre', {}, d.settings.map((s) => `${s.key} = ${s.value}`).join('\n')));
+    d.costs.length ? null : h('p', { class: 'small muted' }, '費用・使用量の記録はまだありません（有料処理は未実行）。'),
+    h('h2', {}, '設定値'), h('pre', {}, d.settings.length ? d.settings.map((s) => `${s.key} = ${s.value}`).join('\n') : 'kill_switch = off（既定値）\nbudget_usd_month = 0（既定値・無料枠のみ）'));
 }
 
 async function comparePage() {

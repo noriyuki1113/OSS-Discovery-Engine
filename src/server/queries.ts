@@ -1,5 +1,6 @@
 // Read models shared by the HTTP API (Node dev server / Cloudflare Worker) and the CLI export.
 import type { Db, SqlValue } from '../db/db.ts';
+import { loadSiteTreasure } from '../pipeline/site-treasure.ts';
 
 export const ASSET_TYPES = ['website', 'business', 'repository', 'domain', 'dataset', 'acquisition'] as const;
 const SORTS: Record<string, string> = {
@@ -163,12 +164,21 @@ export async function dashboardSummary(db: Db, since?: string): Promise<Record<s
     rightsQueue: await treasureRows('rights_queue', "CAST(json_extract(e.breakdown,'$.treasure.queuePriority') AS INTEGER)", 5),
     counts: await db.all(`SELECT json_extract(e.breakdown,'$.treasure.status') status, COUNT(*) n FROM evaluations e WHERE e.id IN (SELECT MAX(id) FROM evaluations GROUP BY asset_id) AND json_extract(e.breakdown,'$.treasure') IS NOT NULL GROUP BY status`).catch(() => []),
   };
+  // site-treasure:v1 — the site axis of the treasure hunt (dormant sites / site-rebirth seeds).
+  // Sheets are generated at read time from stored facts (src/pipeline/site-treasure.ts), so they
+  // always reflect the newest RDAP / Wayback verification results. At most three, zero is valid.
+  const st = await loadSiteTreasure(db, 3).catch(() => null);
+  const siteTreasure = st ? {
+    candidates: st.candidates.map((c) => ({ id: c.id, name: c.name, url: c.url, origin: c.origin, priority: c.priority, reason: c.reason, sheet: JSON.stringify(c.sheet) })),
+    targets: st.targets,
+    eligible: st.eligible,
+  } : { candidates: [], targets: 0, eligible: 0 };
   const newSince = since ? {
     since,
     total: (await listAssets(db, { since, limit: 1 })).total,
     notable: (await listAssets(db, { since, band: 'top,focus,candidate,watch', limit: 1 })).total,
   } : null;
-  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items, newSince, applied, treasure };
+  return { counts, bands, gates, ossClasses, runs, pendingApprovals: pending, latestReport, killSwitch: kill, top: top.items, newSince, applied, treasure, siteTreasure };
 }
 
 export const listSources = (db: Db) => db.all('SELECT * FROM sources ORDER BY kind, name');

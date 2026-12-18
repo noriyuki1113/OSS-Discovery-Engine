@@ -263,7 +263,7 @@ function automationCard(a: AutomationStatus) {
 
 async function dashboard() {
   const [s, auto] = await Promise.all([
-    api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[]; newSince: { since: string; total: number; notable: number } | null; applied?: { improvements: Row[]; ventures: number; rights: Row[] }; treasure?: { candidates: Row[]; rightsQueue: Row[]; counts: Row[] } }>(`/api/summary${previousVisit ? `?since=${encodeURIComponent(previousVisit)}` : ''}`),
+    api<{ counts: Row[]; bands: Row[]; gates: Row[]; ossClasses: Row[]; runs: Row[]; pendingApprovals: number; latestReport: Row | null; killSwitch: string; top: Row[]; newSince: { since: string; total: number; notable: number } | null; applied?: { improvements: Row[]; ventures: number; rights: Row[] }; treasure?: { candidates: Row[]; rightsQueue: Row[]; counts: Row[] }; siteTreasure?: { candidates: Row[]; targets: number; eligible: number } }>(`/api/summary${previousVisit ? `?since=${encodeURIComponent(previousVisit)}` : ''}`),
     api<AutomationStatus>('/api/automation').catch(() => null),
   ]);
   setBadge(s.pendingApprovals);
@@ -278,11 +278,16 @@ async function dashboard() {
   if (auto?.lastRunAt) statusBits.push(`最終実行 ${fmtTime(auto.lastRunAt)}${ago(auto.lastRunAt)}`);
   if (s.latestReport) statusBits.push(`最新レポート ${str(s.latestReport.period)}`);
   if (auto?.latestEvaluationAt) statusBits.push(`最新評価 ${fmtTime(auto.latestEvaluationAt)}`);
+  const siteCands = s.siteTreasure?.candidates ?? [];
+  const firstSite = siteCands[0];
   const conclusionCard = h('div', { class: 'card' },
     h('p', { class: 'small muted', style: 'margin:0' }, '今日の結論'),
     cands.length && first && firstT
       ? h('p', { style: 'margin:4px 0' }, '今日のお宝 候補 ', h('b', {}, `${cands.length}件`), ' ／ まず見るのは ', link(`/asset/${first.id}`, h('b', {}, str(first.name))), `（お宝 ${str(firstT.score)}点）`)
       : h('p', { style: 'margin:4px 0' }, h('b', {}, '今日の候補は0件です'), '。基準を満たす候補がありません（水増ししません）。'),
+    siteCands.length && firstSite
+      ? h('p', { style: 'margin:4px 0' }, '休眠サイトのお宝 候補 ', h('b', {}, `${siteCands.length}件`), ' ／ まず見るのは ', link(`/asset/${firstSite.id}`, h('b', {}, str(firstSite.name))), `（優先度 ${str(firstSite.priority)}）`)
+      : h('p', { style: 'margin:4px 0' }, '休眠サイトのお宝 候補 ', h('b', {}, '0件'), '（基準を満たす候補なし）'),
     statusBits.length ? h('p', { class: 'small muted', style: 'margin:0' }, statusBits.join(' ・ ')) : null);
   const treasureCard = (x: Row) => {
     const t = JSON.parse(String(x.treasure)) as Row;
@@ -298,6 +303,31 @@ async function dashboard() {
         dl([['権利', str(t.rights)], ['入口', str(t.entrance)], ['収益導線', str(t.revenueEvidence)], ['適合先', str(t.fit)], ['やめる条件', str(t.killCondition)], ['未計測', (t.unmeasured as string[]).join(' / ')],
           ...(rs ? [['調査シート判定', `${rs.verdict} — ${rs.verdictReason}`], ['取得ルート', rs.routes.map((r) => `${r.method}（費用: ${r.cost}／承認: ${r.approval}）`).join(' ／ ')], ['活用方法', rs.uses.map((u) => `${u.target}: ${u.how}`).join(' ／ ')], ['未確認', rs.unknowns.join(' / ')]] as Array<[string, string]> : [])])));
   };
+  // site-treasure:v1 — a stopped site whose recorded demand remains. The sheet (site-treasure-research:v1)
+  // is generated server-side from stored facts; the priority is an ordering key from labelled evidence
+  // parts, not a success probability.
+  type SiteSheet = { verdict: string; verdictReason: string; stateCheck: Array<{ label: string; value: string }>; demandEvidence: string[]; routes: Array<{ method: string; steps: string; cost: string; rightsDuty: string; approval: string }>; uses: Array<{ target: string; how: string; entrance: string; validation: string; killCondition: string }>; monetization: string; unknowns: string[]; evidence: Array<{ label: string; url: string }> };
+  const siteTreasureCard = (x: Row) => {
+    const sh = JSON.parse(String(x.sheet)) as SiteSheet;
+    const dl = (rows: Array<[string, string]>) => h('dl', { class: 'small' }, ...rows.flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, k), h('dd', { style: 'margin:0' }, str(v))]));
+    return h('div', { class: 'card' },
+      link(`/asset/${x.id}`, h('span', { class: 'title' }, `${str(x.name)}（優先度 ${str(x.priority)}）`)),
+      h('div', { class: 'chips', style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' },
+        h('span', { class: `chip ${sh.verdict === '作り直せる' ? 'good' : sh.verdict === 'ドメイン取得を検討' || sh.verdict === '譲渡のみ意味がある' ? 'warn' : ''}` }, sh.verdict),
+        h('span', { class: 'chip' }, x.origin === 'rebirth_seed' ? 'サイト再生' : '休眠サイト')),
+      dl([['根拠', str(x.reason)], ['次の一手', sh.routes[0]?.method ?? '—']]),
+      h('details', {}, h('summary', {}, '調査シートと詳細'),
+        dl([
+          ['判定', `${sh.verdict} — ${sh.verdictReason}`],
+          ...sh.stateCheck.map((c) => [`状態確認: ${c.label}`, c.value] as [string, string]),
+          ['需要の証拠', sh.demandEvidence.join(' ／ ')],
+          ['取得ルート', sh.routes.map((r) => `${r.method}（手順: ${r.steps}／費用: ${r.cost}／権利: ${r.rightsDuty}／承認: ${r.approval}）`).join(' ／ ')],
+          ['活用方法', sh.uses.map((u) => `${u.target}: ${u.how}（入口: ${u.entrance}／最小検証: ${u.validation}／やめる条件: ${u.killCondition}）`).join(' ／ ')],
+          ['収益化', sh.monetization],
+          ['未確認', sh.unknowns.join(' / ')],
+          ...(sh.evidence.length ? [['根拠リンク', sh.evidence.map((e) => `${e.label}: ${e.url}`).join(' ／ ')]] as Array<[string, string]> : []),
+        ])));
+  };
   render(
     h('h1', {}, '全体状況'),
     h('p', { class: 'lead' }, 'スコアは優先順位付けの補助であり、成功確率ではありません。証拠信頼度とハードゲートを必ず併せて確認してください。'),
@@ -311,6 +341,10 @@ async function dashboard() {
     cands.length ? h('div', {}, cands.map(treasureCard))
       : h('p', { class: 'card' }, '今日は0件です。基準を満たす候補がありません（水増ししません）。'),
     s.treasure?.rightsQueue.length ? h('p', { class: 'small muted' }, '権利確認の順番（上位候補ではない）: ', s.treasure.rightsQueue.map((x) => str(x.name)).join(' → ')) : null,
+    h('h2', {}, '休眠サイトのお宝（最大3件）'),
+    h('p', { class: 'small muted' }, `過去に需要があったのに供給が止まったサイト（site-treasure:v1）。対象は調査済みの種データ ${s.siteTreasure?.targets ?? 0}件で、需要の証拠が記録に残るものだけを候補にします。主軸は「テーマを拾って作り直す」こと。旧サイトの文章・画像・名称は使いません。ドメイン取得と譲渡は例外で、承認制です。各候補に調査シート（状態確認・需要の証拠・取得ルート・活用方法・未確認）を付けます。`),
+    siteCands.length ? h('div', {}, siteCands.map(siteTreasureCard))
+      : h('p', { class: 'card' }, '今日は0件です。基準を満たす候補がありません（水増ししません）。'),
     s.applied ? h('h2', {}, '活用の成果') : null,
     s.applied ? h('div', { class: 'grid' },
       ...s.applied.improvements.map((x) => link('/evolution', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(x.n)), h('div', { class: 'l' }, `${String(x.project_id).toUpperCase()} 改善提案`)))),

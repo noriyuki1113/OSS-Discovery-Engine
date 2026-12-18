@@ -3,6 +3,7 @@ import type { Db } from '../db/db.ts';
 import { nowIso, parseJsonArray } from '../core/util.ts';
 import { BAND_LABEL_JA } from '../core/scoring.ts';
 import { OSS_CLASS_LABEL_JA, type OssClass } from '../core/oss-classify.ts';
+import { loadSiteTreasure } from './site-treasure.ts';
 
 interface Cand { id: string; name: string; url: string | null; asset_type: string; current_state: string | null; summary: string | null; score: number | null; measured: number; band: string; gate_status: string; ec: string; first_seen_at: string; tags: string | null }
 
@@ -61,6 +62,8 @@ export async function buildDailyReport(db: Db, now = new Date()): Promise<{ mark
      WHERE a.status <> 'REJECTED' AND json_extract(e.breakdown,'$.treasure.status')='candidate'
      ORDER BY CAST(json_extract(e.breakdown,'$.treasure.score') AS INTEGER) DESC LIMIT 3`).catch(() => []);
   const held = (await db.get<{ n: number }>(`SELECT COUNT(*) n FROM (${LATEST}) WHERE score IS NULL`))?.n ?? 0;
+  // site-treasure:v1 — sheets are generated from stored facts at report time (same source as the dashboard)
+  const siteTreasureResult = await loadSiteTreasure(db, 3).catch(() => null);
 
   const L: string[] = [];
   const section = (title: string, items: string[], want: number, emptyNote: string) => {
@@ -84,6 +87,11 @@ export async function buildDailyReport(db: Db, now = new Date()): Promise<{ mark
     if (!rs) return head;
     return `${head}\n   - 調査シート（treasure-research:v1）判定: ${rs.verdict} — ${rs.verdictReason}\n   - 取得ルート: ${rs.routes.map((r) => `${r.method}（費用: ${r.cost}／承認: ${r.approval}）`).join(' ／ ')}\n   - 活用方法: ${rs.uses.map((u) => `${u.target}: ${u.how}（検証: ${u.validation}）`).join(' ／ ')}\n   - 未確認: ${rs.unknowns.join(' / ')}`;
   }), 3, '今日は0件。基準を満たす候補なし（水増ししない）');
+  section('0b. 休眠サイトのお宝（最大3件）', (siteTreasureResult?.candidates ?? []).map((c) => {
+    const sh = c.sheet;
+    const state = sh.stateCheck.map((x) => `${x.label}: ${x.value}`).join(' / ');
+    return `**${c.name}**（優先度 ${c.priority}・${c.origin === 'rebirth_seed' ? 'サイト再生' : '休眠サイト'}）${c.url ? ` — ${c.url}` : ''}\n   - なぜ: ${c.reason}\n   - 調査シート（site-treasure-research:v1）判定: ${sh.verdict} — ${sh.verdictReason}\n   - 状態確認: ${state}\n   - 需要の証拠: ${sh.demandEvidence.map((e) => e.length > 220 ? `${e.slice(0, 220)}…` : e).join(' ／ ')}\n   - 取得ルート: ${sh.routes.map((r) => `${r.method}（費用: ${r.cost}／承認: ${r.approval}）`).join(' ／ ')}\n   - 活用方法: ${sh.uses.map((u) => `${u.target}: ${u.how}（検証: ${u.validation}）`).join(' ／ ')}\n   - 収益化: ${sh.monetization}\n   - 未確認: ${sh.unknowns.join(' / ')}`;
+  }), 3, `今日は0件。基準を満たす候補なし（対象 ${siteTreasureResult?.targets ?? 0}件・水増ししない）`);
   section('1. OSSALT 改善提案 TOP3', ossalt.map(impLine), 3, '提案なし');
   section('2. KATACHI 改善提案 TOP3', katachi.map(impLine), 3, '提案なし');
   section('3. 新規事業候補 TOP5', ventures.map((v) => `${v.status === 'draft' ? '［下書き・未検証］' : ''}**${v.title}** — 顧客: ${v.customer} / 課題: ${v.problem} / 収益: ${v.revenue_model}\n   - 需要検証: ${v.validation}`), 5, '提案なし');
@@ -103,7 +111,7 @@ export async function buildDailyReport(db: Db, now = new Date()): Promise<{ mark
   if (blocked.length) L.push(`- 手動確認・停止中の情報源: ${blocked.map((b) => b.name).join('、')}`);
 
   const markdown = L.join('\n') + '\n';
-  return { markdown, period, data: { generatedAt: nowIso(now), counts, sections: { web: web.map((c) => c.id), oss: oss.map((c) => c.id), acq: acq.map((c) => c.id), data: data.map((c) => c.id), tech: tech.map((c) => c.id) } } };
+  return { markdown, period, data: { generatedAt: nowIso(now), counts, sections: { web: web.map((c) => c.id), oss: oss.map((c) => c.id), acq: acq.map((c) => c.id), data: data.map((c) => c.id), tech: tech.map((c) => c.id), siteTreasure: (siteTreasureResult?.candidates ?? []).map((c) => c.id) } } };
 }
 
 export async function saveReport(db: Db, kind: string, period: string, markdown: string, data: unknown): Promise<void> {

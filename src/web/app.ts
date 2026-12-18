@@ -62,6 +62,21 @@ function toast(msg: string) {
   document.body.append(t);
   setTimeout(() => t.remove(), 2600);
 }
+/**
+ * In-page two-step confirmation, replacing window.confirm(): native confirm dialogs are
+ * auto-cancelled by some embedded browsers, which left actions behind them (e.g. the manual
+ * run dispatch) unreachable there. The first click arms the button and swaps its label; a
+ * second click within a few seconds runs the action, otherwise the button resets.
+ */
+function twoStep(el: HTMLElement, armedLabel: string, action: () => void | Promise<void>): void {
+  if (el.dataset.armed) { delete el.dataset.armed; void action(); return; }
+  el.dataset.armed = '1';
+  const original = el.textContent;
+  el.textContent = armedLabel;
+  setTimeout(() => {
+    if (el.isConnected && el.dataset.armed) { delete el.dataset.armed; el.textContent = original; }
+  }, 6000);
+}
 
 // ---------------------------------------------------------------- API
 /** Cloudflare Access session expired: the API answers with a redirect to the login page (or 401/403). */
@@ -415,9 +430,10 @@ async function automationPage() {
   const notifyEl = h('div', {}, h('p', { class: 'card small muted' }, '通知設定を確認中…'));
   const runsEl = h('div', { class: 'card small muted' }, '実行履歴を取得中…');
   const runBtn = a.dispatch.configured
-    ? h('button', { type: 'button', class: 'primary', disabled: !!a.dispatch.cooldownUntil || a.killSwitch === 'on', onclick: async () => {
-      if (!confirm('日次パイプラインを今すぐ実行しますか？（GitHub Actions の atlas-daily を起動。外部への連絡・購入などは行いません）')) return;
-      try { await api('/api/automation/run', {}); toast('実行を依頼しました。数分後に履歴に表示されます'); automationPage(); } catch (e) { toast(String(e instanceof Error ? e.message : e)); }
+    ? h('button', { type: 'button', class: 'primary', disabled: !!a.dispatch.cooldownUntil || a.killSwitch === 'on', onclick: (ev: Event) => {
+      twoStep(ev.currentTarget as HTMLElement, '本当に実行しますか？（もう一度クリックで実行）', async () => {
+        try { await api('/api/automation/run', {}); toast('実行を依頼しました。数分後に履歴に表示されます'); automationPage(); } catch (e) { toast(String(e instanceof Error ? e.message : e)); }
+      });
     } }, '今すぐ実行')
     : null;
   render(
@@ -559,18 +575,19 @@ async function reportsPage() {
 
 async function approvalsPage() {
   const d = await api<{ items: Row[]; actions: Record<string, string> }>('/api/approvals');
-  const decide = async (id: unknown, decision: string) => {
-    if (!confirm(decision === 'approved' ? 'この操作を承認しますか？（承認は1回の実行にのみ有効）' : '却下しますか？')) return;
-    await api(`/api/approvals/${id}`, { decision });
-    toast('記録しました');
-    approvalsPage();
+  const decide = (ev: Event, id: unknown, decision: string) => {
+    twoStep(ev.currentTarget as HTMLElement, decision === 'approved' ? '本当に承認しますか？（承認は1回の実行にのみ有効）' : '本当に却下しますか？', async () => {
+      await api(`/api/approvals/${id}`, { decision });
+      toast('記録しました');
+      approvalsPage();
+    });
   };
   render(h('h1', {}, '承認待ち案件'), h('p', { class: 'lead' }, '以下の操作はオーナーの明示的な承認なしに実行されません。AIは承認できません。'),
     h('details', {}, h('summary', {}, '承認ゲート対象の操作一覧'), h('ul', { class: 'small' }, Object.values(d.actions).map((a) => h('li', {}, a)))),
     h('ul', { class: 'list' }, d.items.length ? d.items.map((a) => h('li', { class: 'card' },
       h('div', { class: 'item' }, h('div', {}, h('span', { class: 'title' }, d.actions[String(a.action)] ?? str(a.action)), h('div', { class: 'sub' }, `対象: ${str(a.target)}`)), h('span', { class: `chip ${a.status === 'pending' ? 'warn' : a.status === 'approved' ? 'good' : ''}` }, APPROVAL_JA[String(a.status)] ?? str(a.status))),
       h('dl', { class: 'small' }, ...[['必要性', a.necessity], ['費用', a.cost], ['効果', a.effect], ['リスク', a.risk], ['代替案', a.alternatives]].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600' }, String(k)), h('dd', { style: 'margin:0 0 4px' }, str(v))])),
-      a.status === 'pending' ? h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => decide(a.id, 'approved') }, '承認'), h('button', { type: 'button', class: 'danger', onclick: () => decide(a.id, 'rejected') }, '却下')) : h('p', { class: 'small muted' }, `${str(a.decided_by)} ${str(a.decided_at)}`),
+      a.status === 'pending' ? h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: (ev: Event) => decide(ev, a.id, 'approved') }, '承認'), h('button', { type: 'button', class: 'danger', onclick: (ev: Event) => decide(ev, a.id, 'rejected') }, '却下')) : h('p', { class: 'small muted' }, `${str(a.decided_by)} ${str(a.decided_at)}`),
     )) : [h('li', { class: 'card muted' }, '承認待ちの案件はありません')]));
 }
 
@@ -584,7 +601,7 @@ async function sourcesPage() {
 
 async function auditPage() {
   const d = await api<{ items: Row[]; chain: { ok: boolean; count: number; brokenAt: number | null } }>('/api/audit');
-  render(h('h1', {}, '監査履歴'), h('p', { class: 'lead' }, 'ハッシュチェーンで改ざんを検出します。'),
+  render(h('h1', {}, '監査履歴'), h('p', { class: 'lead' }, 'ハッシュチェーンで改ざんを検出します。このログに記録されるのはダッシュボード上の操作（承認・却下、設定変更、手動実行の依頼など）のみです。GitHub Actions 側の実行や dispatch は記録されません（実行履歴は「自動化の状況」ページを見てください）。'),
     h('div', { class: d.chain.ok ? 'card' : 'notice' }, d.chain.ok ? `チェーン検証: 正常（${d.chain.count}件）` : `チェーン破損: #${d.chain.brokenAt}`),
     !d.items.length ? h('p', { class: 'card small muted', style: 'margin-top:10px' }, '記録はまだありません。') : h('div', { class: 'card table-wrap', style: 'margin-top:10px' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['日時', '実行者', '操作', '対象'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, d.items.map((a) => h('tr', {}, h('td', {}, fmtTime(a.at)), h('td', {}, str(a.actor)), h('td', {}, str(a.action)), h('td', {}, str(a.target))))))));
 }
@@ -596,7 +613,7 @@ async function settingsPage() {
   const budget = h('input', { type: 'number', min: '0', step: '1', value: get('budget_usd_month') || '0', 'aria-label': '月間予算（USD）', inputmode: 'decimal' }) as HTMLInputElement;
   render(h('h1', {}, '設定・費用管理'),
     h('section', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '停止スイッチ'), h('p', { class: 'small muted' }, kill ? '現在: 停止中。有効な間、全ての自動収集ジョブは開始時に停止します。' : '現在: 稼働中（停止していません）。有効にすると全ての自動収集ジョブが開始時に停止します。'),
-      h('button', { type: 'button', class: kill ? 'primary' : 'danger', onclick: async () => { if (!confirm(kill ? '停止スイッチを解除しますか？' : '全自動処理を停止しますか？')) return; await api('/api/settings', { key: 'kill_switch', value: kill ? 'off' : 'on' }); toast('更新しました'); settingsPage(); } }, kill ? '停止スイッチを解除' : '全自動処理を停止')),
+      h('button', { type: 'button', class: kill ? 'primary' : 'danger', onclick: (ev: Event) => { twoStep(ev.currentTarget as HTMLElement, kill ? '本当に解除しますか？' : '本当に停止しますか？', async () => { await api('/api/settings', { key: 'kill_switch', value: kill ? 'off' : 'on' }); toast('更新しました'); settingsPage(); }); } }, kill ? '停止スイッチを解除' : '全自動処理を停止')),
     h('section', { class: 'card', style: 'margin-top:12px' }, h('h2', { style: 'margin-top:0' }, '月間予算上限（USD）'), h('p', { class: 'small muted' }, '0 = 無料枠のみ。上限を超える有料処理は実行前に拒否されます。'),
       h('div', { class: 'toolbar' }, budget, h('button', { type: 'button', onclick: async () => { await api('/api/settings', { key: 'budget_usd_month', value: budget.value || '0' }); toast('保存しました'); } }, '保存'))),
     h('h2', {}, '費用・使用量'),

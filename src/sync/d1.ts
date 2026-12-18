@@ -77,6 +77,17 @@ const DECIDED = "('approved','rejected','done')";
 // FK order (parents first). Dashboard-owned tables are deliberately absent.
 export const PUSH_TABLES: TableSpec[] = [
   { name: 'sources', volatile: ['last_checked_at'] },
+  // Small, high-value run-state tables go immediately after sources, BEFORE every bulk table below:
+  // whatever sits behind the bulk tables is deferred to a later day once the daily statement cap
+  // (10,000) is exhausted — on 2026-12-18 reports / source_runs never reached D1 and the dashboard's
+  // last-run and latest-report labels stayed a day behind a successful run. (PR #26 described this
+  // move as already done, but in fact the three tables only sat after evaluations, still behind
+  // historical_evidence etc.; this ordering is the actual fix.)
+  // FK check (migrations/0001_init.sql): reports and cost_logs have no FK; source_runs references
+  // sources(id) (pushed first, above) and jobs(id) (not a pushed table).
+  { name: 'reports' },
+  { name: 'source_runs' },
+  { name: 'cost_logs' }, // recorded by every collector; without this /settings shows no usage at all
   { name: 'assets', volatile: ['last_checked_at'], keepOnUpdate: ['favorite', 'approval_state', 'first_seen_at'], onUpdate: { status: `CASE WHEN assets.status IN ${OWNER_STATUSES} THEN excluded.status ELSE assets.status END` } },
   { name: 'websites' },
   { name: 'businesses' },
@@ -90,14 +101,6 @@ export const PUSH_TABLES: TableSpec[] = [
   { name: 'market_signals' },
   { name: 'financial_claims' },
   { name: 'evaluations' },
-  // Small, high-value rows go immediately after evaluations, BEFORE the bulk tables below: on 2026-12-18 the
-  // daily cap (10,000 statements) was exhausted by historical_evidence etc. and reports / source_runs /
-  // cost_logs were deferred, leaving the dashboard's last-run and latest-report labels a day behind even
-  // though the run had succeeded. FK check (migrations/0001_init.sql): reports and cost_logs have no FK;
-  // source_runs references sources(id) (pushed first, above) and jobs(id) (not a pushed table).
-  { name: 'reports' },
-  { name: 'source_runs' },
-  { name: 'cost_logs' }, // recorded by every collector; without this /settings shows no usage at all
   { name: 'agent_reviews' },
   { name: 'portfolio_projects' },
   // the owner's decision (approved / rejected / done) made in the dashboard wins; the engine's states (proposed /

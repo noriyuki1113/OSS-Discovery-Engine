@@ -269,19 +269,46 @@ async function dashboard() {
   setBadge(s.pendingApprovals);
   const count = (t: string) => Number(s.counts.find((c) => c.asset_type === t)?.n ?? 0);
   const band = (b: string) => Number(s.bands.find((c) => c.band === b)?.n ?? 0);
+  // A案 (conclusion first): the top of the page answers "what should I look at today?" before any
+  // aggregate numbers. Counts, bands and the main-score ranking live in folded sections below.
+  const cands = s.treasure?.candidates ?? [];
+  const first = cands[0];
+  const firstT = first ? JSON.parse(String(first.treasure)) as Row : null;
+  const statusBits: string[] = [];
+  if (auto?.lastRunAt) statusBits.push(`最終実行 ${fmtTime(auto.lastRunAt)}${ago(auto.lastRunAt)}`);
+  if (s.latestReport) statusBits.push(`最新レポート ${str(s.latestReport.period)}`);
+  if (auto?.latestEvaluationAt) statusBits.push(`最新評価 ${fmtTime(auto.latestEvaluationAt)}`);
+  const conclusionCard = h('div', { class: 'card' },
+    h('p', { class: 'small muted', style: 'margin:0' }, '今日の結論'),
+    cands.length && first && firstT
+      ? h('p', { style: 'margin:4px 0' }, '今日のお宝 候補 ', h('b', {}, `${cands.length}件`), ' ／ まず見るのは ', link(`/asset/${first.id}`, h('b', {}, str(first.name))), `（お宝 ${str(firstT.score)}点）`)
+      : h('p', { style: 'margin:4px 0' }, h('b', {}, '今日の候補は0件です'), '。基準を満たす候補がありません（水増ししません）。'),
+    statusBits.length ? h('p', { class: 'small muted', style: 'margin:0' }, statusBits.join(' ・ ')) : null);
+  const treasureCard = (x: Row) => {
+    const t = JSON.parse(String(x.treasure)) as Row;
+    const rs = t.research as unknown as { verdict: string; verdictReason: string; routes: Array<{ method: string; cost: string; approval: string }>; uses: Array<{ target: string; how: string }>; unknowns: string[] } | null;
+    const dl = (rows: Array<[string, string]>) => h('dl', { class: 'small' }, ...rows.flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, k), h('dd', { style: 'margin:0' }, str(v))]));
+    return h('div', { class: 'card' },
+      link(`/asset/${x.id}`, h('span', { class: 'title' }, `${str(x.name)}（お宝 ${str(t.score)}点・★${Number(x.stars ?? 0).toLocaleString()}）`)),
+      h('div', { class: 'chips', style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' },
+        rs ? h('span', { class: `chip ${rs.verdict === '使える' ? 'good' : 'warn'}` }, rs.verdict) : null,
+        x.oss_class ? h('span', { class: 'chip' }, OSS_JA[str(x.oss_class)] ?? str(x.oss_class)) : null),
+      dl([['根拠', str(t.reason)], ['次の一手', str(t.nextStep)]]),
+      h('details', {}, h('summary', {}, '調査シートと詳細'),
+        dl([['権利', str(t.rights)], ['入口', str(t.entrance)], ['収益導線', str(t.revenueEvidence)], ['適合先', str(t.fit)], ['やめる条件', str(t.killCondition)], ['未計測', (t.unmeasured as string[]).join(' / ')],
+          ...(rs ? [['調査シート判定', `${rs.verdict} — ${rs.verdictReason}`], ['取得ルート', rs.routes.map((r) => `${r.method}（費用: ${r.cost}／承認: ${r.approval}）`).join(' ／ ')], ['活用方法', rs.uses.map((u) => `${u.target}: ${u.how}`).join(' ／ ')], ['未確認', rs.unknowns.join(' / ')]] as Array<[string, string]> : [])])));
+  };
   render(
     h('h1', {}, '全体状況'),
     h('p', { class: 'lead' }, 'スコアは優先順位付けの補助であり、成功確率ではありません。証拠信頼度とハードゲートを必ず併せて確認してください。'),
     s.killSwitch === 'on' ? h('div', { class: 'notice', role: 'alert' }, '停止スイッチが有効です。自動収集は停止しています（設定から解除）。') : null,
+    conclusionCard,
     s.newSince ? h('div', { class: 'card' }, h('p', { style: 'margin:0' }, `前回の表示（${fmtTime(s.newSince.since)}）以降の新規発見: `, h('b', {}, `${s.newSince.total}件`), '（うち経過観察以上 ', h('b', {}, `${s.newSince.notable}件`), '） ',
       s.newSince.total ? link(`/new?since=${encodeURIComponent(s.newSince.since)}`, '一覧を見る') : '')) : null,
 
     h('h2', {}, '今日見る価値があるお宝（最大3件）'),
     h('p', { class: 'small muted' }, '活動が止まっているのに需要の実測が残るものだけ（treasure:v2）。過去の注目は実績として数え、権利未確認と需要未計測は上位に入れません。収益の証拠は未計測です。各候補に調査シート（使えるか・取得ルート・活用方法・未確認）を付けます。'),
-    s.treasure?.candidates.length ? h('div', {}, s.treasure.candidates.map((x) => { const t = JSON.parse(String(x.treasure)) as Row; const rs = t.research as unknown as { verdict: string; verdictReason: string; routes: Array<{ method: string; cost: string; approval: string }>; uses: Array<{ target: string; how: string }>; unknowns: string[] } | null; return h('div', { class: 'card' },
-      link(`/asset/${x.id}`, h('span', { class: 'title' }, `${str(x.name)}（お宝 ${str(t.score)}点・★${Number(x.stars ?? 0).toLocaleString()}）`)),
-      h('dl', { class: 'small' }, ...[['なぜお宝か', t.reason], ['権利', t.rights], ['入口', t.entrance], ['収益導線', t.revenueEvidence], ['適合先', t.fit], ['次の一手', t.nextStep], ['やめる条件', t.killCondition], ['未計測', (t.unmeasured as string[]).join(' / ')],
-        ...(rs ? [['調査シート判定', `${rs.verdict} — ${rs.verdictReason}`], ['取得ルート', rs.routes.map((r) => `${r.method}（費用: ${r.cost}／承認: ${r.approval}）`).join(' ／ ')], ['活用方法', rs.uses.map((u) => `${u.target}: ${u.how}`).join(' ／ ')], ['未確認', rs.unknowns.join(' / ')]] as Array<[string, string]> : [])].flatMap(([k, v]) => [h('dt', { style: 'font-weight:600;margin-top:6px' }, String(k)), h('dd', { style: 'margin:0' }, str(v))]))); }))
+    cands.length ? h('div', {}, cands.map(treasureCard))
       : h('p', { class: 'card' }, '今日は0件です。基準を満たす候補がありません（水増ししません）。'),
     s.treasure?.rightsQueue.length ? h('p', { class: 'small muted' }, '権利確認の順番（上位候補ではない）: ', s.treasure.rightsQueue.map((x) => str(x.name)).join(' → ')) : null,
     s.applied ? h('h2', {}, '活用の成果') : null,
@@ -291,17 +318,20 @@ async function dashboard() {
     s.applied?.rights.length ? h('p', { class: 'small muted' }, '権利台帳: ', s.applied.rights.map((r) => `${RIGHT_STATUS_JA[r.status as keyof typeof RIGHT_STATUS_JA] ?? str(r.status)} ${String(r.n)}`).join(' / ')) : null,
     auto ? h('h2', {}, '自動化') : null,
     auto ? automationCard(auto) : null,
-    h('div', { class: 'grid' },
-      ...[['repository', 'リポジトリ', '/repositories'], ['website', 'Webサイト', '/websites'], ['dataset', 'データ/API', '/datasets'], ['business', '事業事例', '/businesses'], ['acquisition', '譲渡候補（低優先）', '/acquisitions'], ['domain', 'ドメイン（低優先）', '/domains']].map(([t, l, href]) => link(href!, h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(count(t!))), h('div', { class: 'l' }, l)))),
-      link('/approvals', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(s.pendingApprovals)), h('div', { class: 'l' }, '承認待ち'))),
-    ),
-    h('h2', {}, '評価区分'),
-    h('div', { class: 'card' }, h('div', { class: 'chips', style: 'display:flex;flex-wrap:wrap;gap:6px' }, ...['top', 'focus', 'candidate', 'watch', 'low', 'held'].map((b) => h('span', { class: 'chip' }, `${BAND_JA[b]} ${band(b)}`))),
-      h('p', { class: 'small muted' }, 'ゲート: ', s.gates.map((g) => `${GATE_JA[String(g.gate_status)] ?? g.gate_status} ${g.n}`).join(' / '))),
-    h('h2', {}, '本スコア上位（有名どころを含む参考）'), h('ul', { class: 'list' }, s.top.map(assetItem)),
-    h('h2', {}, 'OSS分類'), h('div', { class: 'card' }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, s.ossClasses.map((c) => link(`/repositories?state=${c.oss_class}`, h('span', { class: 'chip' }, `${OSS_JA[String(c.oss_class)] ?? c.oss_class} ${c.n}`))))),
-    h('h2', {}, '直近の収集'),
-    h('div', { class: 'card table-wrap' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['情報源', '開始', '状態', 'リクエスト', '取得', '新規'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.runs.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, fmtTime(r.started_at)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.requests)), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new))))))),
+    h('details', {}, h('summary', {}, '数字の内訳（収集件数・評価区分・OSS分類・直近の収集）'),
+      h('div', { class: 'grid' },
+        ...[['repository', 'リポジトリ', '/repositories'], ['website', 'Webサイト', '/websites'], ['dataset', 'データ/API', '/datasets'], ['business', '事業事例', '/businesses'], ['acquisition', '譲渡候補（低優先）', '/acquisitions'], ['domain', 'ドメイン（低優先）', '/domains']].map(([t, l, href]) => link(href!, h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(count(t!))), h('div', { class: 'l' }, l)))),
+        link('/approvals', h('div', { class: 'card stat' }, h('div', { class: 'n' }, String(s.pendingApprovals)), h('div', { class: 'l' }, '承認待ち'))),
+      ),
+      h('h3', {}, '評価区分'),
+      h('div', { class: 'card' }, h('div', { class: 'chips', style: 'display:flex;flex-wrap:wrap;gap:6px' }, ...['top', 'focus', 'candidate', 'watch', 'low', 'held'].map((b) => h('span', { class: 'chip' }, `${BAND_JA[b]} ${band(b)}`))),
+        h('p', { class: 'small muted' }, 'ゲート: ', s.gates.map((g) => `${GATE_JA[String(g.gate_status)] ?? g.gate_status} ${g.n}`).join(' / '))),
+      h('h3', {}, 'OSS分類'), h('div', { class: 'card' }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, s.ossClasses.map((c) => link(`/repositories?state=${c.oss_class}`, h('span', { class: 'chip' }, `${OSS_JA[String(c.oss_class)] ?? c.oss_class} ${c.n}`))))),
+      h('h3', {}, '直近の収集'),
+      h('div', { class: 'card table-wrap' }, h('table', { class: 'stack' }, h('thead', {}, h('tr', {}, ['情報源', '開始', '状態', 'リクエスト', '取得', '新規'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.runs.map((r) => h('tr', {}, h('td', {}, str(r.source_id)), h('td', {}, fmtTime(r.started_at)), h('td', {}, h('span', { class: `chip ${r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}` }, str(r.status))), h('td', {}, str(r.requests)), h('td', {}, str(r.items_fetched)), h('td', {}, str(r.items_new)))))))),
+    h('details', {}, h('summary', {}, '本スコア上位（本スコア順・お宝とは別）'),
+      h('p', { class: 'small muted' }, 'こちらは本スコア順の参考一覧です。有名どころを含み、お宝（treasure:v2）の候補とは別物です。'),
+      h('ul', { class: 'list' }, s.top.map(assetItem))),
     s.latestReport ? h('p', {}, link('/reports', `最新レポート: ${s.latestReport.period}`)) : null,
   );
 }

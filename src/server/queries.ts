@@ -155,7 +155,7 @@ export async function dashboardSummary(db: Db, since?: string): Promise<Record<s
   // Rights-unconfirmed repos never appear here; they are returned separately, ordered by the same
   // demand key so the next licence to read is obvious.
   const treasureRows = (status: string, order: string, limit: number) => db.all(
-    `SELECT a.id, a.name, a.url, a.summary, r.stars, r.license_spdx, json_extract(e.breakdown,'$.treasure') treasure
+    `SELECT a.id, a.name, a.url, a.summary, r.stars, r.license_spdx, r.oss_class, json_extract(e.breakdown,'$.treasure') treasure
      FROM assets a JOIN evaluations e ON e.id = (SELECT MAX(id) FROM evaluations WHERE asset_id=a.id) LEFT JOIN repositories r ON r.asset_id=a.id
      WHERE a.status <> 'REJECTED' AND json_extract(e.breakdown,'$.treasure.status') = ? ORDER BY ${order} DESC LIMIT ?`, [status, limit]).catch(() => []);
   const treasure = {

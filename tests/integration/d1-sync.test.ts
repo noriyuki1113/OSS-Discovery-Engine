@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { memDb } from '../helpers.ts';
 import type { Db } from '../../src/db/db.ts';
-import { pullFromD1, pushToD1, sqlLiteral, type D1Client } from '../../src/sync/d1.ts';
+import { pullFromD1, pushToD1, sqlLiteral, PUSH_TABLES, type D1Client } from '../../src/sync/d1.ts';
 import { upsertAsset, addEvidence } from '../../src/db/store.ts';
 
 function fakeD1(remote: Db): D1Client & { execCalls: number } {
@@ -25,6 +25,17 @@ async function seed(db: Db) {
 }
 
 describe('D1 sync', () => {
+  it('orders the small run-state tables immediately after sources, ahead of every bulk table', () => {
+    const names = PUSH_TABLES.map((t) => t.name);
+    // source_runs references sources(id), so sources must stay first; reports / cost_logs have no FK.
+    // The three small tables must precede the bulk tables so the daily statement cap can only ever
+    // defer bulk history, never the run state the dashboard's freshness labels depend on.
+    expect(names.slice(0, 4)).toEqual(['sources', 'reports', 'source_runs', 'cost_logs']);
+    for (const bulk of ['historical_evidence', 'license_records', 'evaluations', 'rights_records']) {
+      expect(names.indexOf('cost_logs')).toBeLessThan(names.indexOf(bulk));
+    }
+  });
+
   it('escapes literals', () => {
     expect(sqlLiteral("a'b")).toBe("'a''b'");
     expect(sqlLiteral(null)).toBe('NULL');

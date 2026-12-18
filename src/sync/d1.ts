@@ -90,20 +90,25 @@ export const PUSH_TABLES: TableSpec[] = [
   { name: 'market_signals' },
   { name: 'financial_claims' },
   { name: 'evaluations' },
+  // Small, high-value rows go immediately after evaluations, BEFORE the bulk tables below: on 2026-12-18 the
+  // daily cap (10,000 statements) was exhausted by historical_evidence etc. and reports / source_runs /
+  // cost_logs were deferred, leaving the dashboard's last-run and latest-report labels a day behind even
+  // though the run had succeeded. FK check (migrations/0001_init.sql): reports and cost_logs have no FK;
+  // source_runs references sources(id) (pushed first, above) and jobs(id) (not a pushed table).
+  { name: 'reports' },
+  { name: 'source_runs' },
+  { name: 'cost_logs' }, // recorded by every collector; without this /settings shows no usage at all
   { name: 'agent_reviews' },
   { name: 'portfolio_projects' },
   // the owner's decision (approved / rejected / done) made in the dashboard wins; the engine's states (proposed /
   // superseded / draft) follow the local DB so a replaced proposal disappears from the dashboard too
   { name: 'project_improvements', volatile: ['updated_at'], onUpdate: { status: `CASE WHEN project_improvements.status IN ${DECIDED} THEN project_improvements.status ELSE excluded.status END` } },
   { name: 'venture_proposals', volatile: ['updated_at'], onUpdate: { status: `CASE WHEN venture_proposals.status IN ${DECIDED} THEN venture_proposals.status ELSE excluded.status END` } },
-  { name: 'reports' },
-  { name: 'source_runs' },
   { name: 'asset_snapshots', where: "source_id='history'" }, // passport change history only; raw payloads stay in Actions
   { name: 'asset_links' },
   { name: 'domain_rebirth' },
   { name: 'site_rebirth' },
   { name: 'rights_records', volatile: ['updated_at'] },
-  { name: 'cost_logs' }, // recorded by every collector; without this /settings shows no usage at all
 ];
 
 async function tableColumns(db: Db, t: string): Promise<{ cols: string[]; pk: string[] }> {

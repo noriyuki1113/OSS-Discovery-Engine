@@ -77,7 +77,13 @@ export async function buildDailyReport(db: Db, now = new Date()): Promise<{ mark
   const impLine = (x: { title: string; priority: number; difficulty: string; estimated_cost: string; feature: string; current_issue: string; origin: string | null }) =>
     `**${x.title}**（${x.origin === 'apply:v1' ? '自動提案' : '調査'}・優先度${x.priority}・難易度${x.difficulty}・費用${x.estimated_cost}）\n   - ${x.feature}\n   - 現状: ${x.current_issue}`;
   L.push(`\n活用の成果: 自動改善提案 ${applied.n ?? 0}件（直近24時間の新規 ${applied.fresh ?? 0}件）。実装プロンプトはダッシュボードの「改善提案」から取得できます。期待効果は未検証の仮説です。`);
-  section('0. 今日見る価値があるお宝（最大3件）', treasure.map((x) => { const t = JSON.parse(x.treasure) as Record<string, unknown>; return `**${x.name}**（お宝 ${t.score}点・★${(x.stars ?? 0).toLocaleString()}）${x.url ? ` — ${x.url}` : ''}\n   - なぜ: ${t.reason}\n   - 権利: ${t.rights} / 入口: ${t.entrance} / 収益: ${t.revenueEvidence}\n   - 次の一手: ${t.nextStep}\n   - やめる条件: ${t.killCondition}`; }), 3, '今日は0件。基準を満たす候補なし（水増ししない）');
+  section('0. 今日見る価値があるお宝（最大3件）', treasure.map((x) => {
+    const t = JSON.parse(x.treasure) as Record<string, unknown>;
+    const rs = t.research as { verdict: string; verdictReason: string; routes: Array<{ method: string; cost: string; approval: string }>; uses: Array<{ target: string; how: string; validation: string }>; unknowns: string[] } | null;
+    const head = `**${x.name}**（お宝 ${t.score}点・★${(x.stars ?? 0).toLocaleString()}）${x.url ? ` — ${x.url}` : ''}\n   - なぜ: ${t.reason}\n   - 権利: ${t.rights} / 入口: ${t.entrance} / 収益: ${t.revenueEvidence}\n   - 次の一手: ${t.nextStep}\n   - やめる条件: ${t.killCondition}`;
+    if (!rs) return head;
+    return `${head}\n   - 調査シート（treasure-research:v1）判定: ${rs.verdict} — ${rs.verdictReason}\n   - 取得ルート: ${rs.routes.map((r) => `${r.method}（費用: ${r.cost}／承認: ${r.approval}）`).join(' ／ ')}\n   - 活用方法: ${rs.uses.map((u) => `${u.target}: ${u.how}（検証: ${u.validation}）`).join(' ／ ')}\n   - 未確認: ${rs.unknowns.join(' / ')}`;
+  }), 3, '今日は0件。基準を満たす候補なし（水増ししない）');
   section('1. OSSALT 改善提案 TOP3', ossalt.map(impLine), 3, '提案なし');
   section('2. KATACHI 改善提案 TOP3', katachi.map(impLine), 3, '提案なし');
   section('3. 新規事業候補 TOP5', ventures.map((v) => `${v.status === 'draft' ? '［下書き・未検証］' : ''}**${v.title}** — 顧客: ${v.customer} / 課題: ${v.problem} / 収益: ${v.revenue_model}\n   - 需要検証: ${v.validation}`), 5, '提案なし');

@@ -150,8 +150,10 @@ export async function dashboardSummary(db: Db, since?: string): Promise<Record<s
     ventures: (await db.get<{ n: number }>("SELECT COUNT(*) n FROM venture_proposals WHERE status IN ('proposed','approved','draft')").catch(() => null))?.n ?? 0,
     rights: await db.all('SELECT status, COUNT(*) n FROM rights_records GROUP BY status').catch(() => []),
   };
-  // treasure:v1 — at most three, and zero is a valid answer. Rights-unconfirmed repos never appear here;
-  // they are returned separately, ordered by the same asymmetry so the next licence to read is obvious.
+  // treasure:v2 — at most three, and zero is a valid answer. Only activity-stopped repos with measured
+  // demand appear here (candidates carry a treasure-research:v1 sheet in the breakdown JSON).
+  // Rights-unconfirmed repos never appear here; they are returned separately, ordered by the same
+  // demand key so the next licence to read is obvious.
   const treasureRows = (status: string, order: string, limit: number) => db.all(
     `SELECT a.id, a.name, a.url, a.summary, r.stars, r.license_spdx, json_extract(e.breakdown,'$.treasure') treasure
      FROM assets a JOIN evaluations e ON e.id = (SELECT MAX(id) FROM evaluations WHERE asset_id=a.id) LEFT JOIN repositories r ON r.asset_id=a.id

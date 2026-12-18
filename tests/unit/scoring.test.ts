@@ -197,25 +197,39 @@ describe('synergyMatches', () => {
   });
 });
 
-describe('お宝スコア (treasure:v1)', () => {
+describe('お宝スコア (treasure:v2)', () => {
   const small = (o: Partial<RepoFacts> = {}) => repo({
     fullName: 'acme/palette-tool', stars: 300, forks: 60, recentIssueActivity: 25,
     lastActivityAt: '2025-06-01T00:00:00Z', licenseSpdx: 'MIT', licenseFullText: true, ...o,
   });
   const tr = (r: RepoFacts) => scoreOss(r, portfolio, 'high', NOW).treasure!;
-  it('fame subtracts: the same measured demand ranks far lower at 95k stars than at 300', () => {
-    const quiet = tr(small());
-    const famous = tr(small({ stars: 95475, forks: 8942, recentIssueActivity: 100 }));
-    expect(quiet.status).toBe('candidate');
-    expect(famous.score!).toBeLessThan(quiet.score!);
-    expect(famous.status).toBe('below');
-    expect(famous.parts[0]!.points).toBeLessThan(quiet.parts[0]!.points);
+  it('active projects are never candidates, however large the measured demand (activity gate)', () => {
+    const active = tr(small({ ossClass: 'ACTIVE', ossFlags: ['ACTIVE'], lastActivityAt: '2026-11-20T00:00:00Z', recentIssueActivity: 100, stars: 95475, forks: 8942 }));
+    expect(active.status).toBe('below');
+    expect(active.status).not.toBe('candidate');
+    expect(active.reason).toContain('現役のため対象外');
+    expect(active.research).toBeNull();
+    const low = tr(small({ ossClass: 'LOW_ACTIVITY', ossFlags: ['LOW_ACTIVITY'], lastActivityAt: '2026-03-01T00:00:00Z' }));
+    expect(low.status).toBe('below');
+    expect(low.reason).toContain('現役のため対象外');
   });
-  it('unconfirmed rights never reach the top; they queue in asymmetry order', () => {
+  it('a dormant project can be a candidate even at 50k stars: past attention is a track record, not a cap', () => {
+    const famous = tr(small({ stars: 50000, forks: 7500, recentIssueActivity: 100, lastActivityAt: '2024-06-01T00:00:00Z' }));
+    expect(famous.status).toBe('candidate');
+    expect(famous.score!).toBeGreaterThanOrEqual(55);
+    expect(famous.parts[0]!.points).toBeGreaterThan(tr(small()).parts[0]!.points);
+    expect(tr(small()).status).toBe('candidate');
+  });
+  it('archived, maintainer-wanted and stable-complete (with demand) pass the activity gate', () => {
+    expect(tr(small({ archived: true, ossClass: 'ARCHIVED', ossFlags: ['ARCHIVED'] })).status).toBe('candidate');
+    expect(tr(small({ ossClass: 'LOW_ACTIVITY', ossFlags: ['LOW_ACTIVITY', 'MAINTAINER_WANTED'], lastActivityAt: '2026-03-01T00:00:00Z' })).status).toBe('candidate');
+    expect(tr(small({ ossClass: 'STABLE_COMPLETE', ossFlags: ['STABLE_COMPLETE'] })).status).toBe('candidate');
+  });
+  it('unconfirmed rights never reach the top; they queue in demand order', () => {
     expect(tr(small({ licenseCategory: 'unknown' })).status).toBe('rights_queue');
     expect(tr(small({ licenseFullText: false })).status).toBe('rights_queue');
     expect(tr(small({ licenseCategory: 'unknown' })).score).toBeNull();
-    expect(tr(small({ licenseCategory: 'unknown' })).queuePriority!).toBeGreaterThan(tr(small({ licenseCategory: 'unknown', stars: 50000 })).queuePriority!);
+    expect(tr(small({ licenseCategory: 'unknown', stars: 50000 })).queuePriority!).toBeGreaterThan(tr(small({ licenseCategory: 'unknown' })).queuePriority!);
     expect(tr(small({ licenseCategory: 'none' })).status).toBe('excluded');
   });
   it('missing demand is unmeasured, not zero and not a high score; revenue is never guessed', () => {
@@ -236,5 +250,27 @@ describe('お宝スコア (treasure:v1)', () => {
     expect(t.status).toBe('candidate');
     expect(t.entrance).toMatch(/npm/);
     expect(scoreOss(small(), portfolio, 'high', NOW).band).toBe(scoreOss(small({ licenseFullText: false }), portfolio, 'high', NOW).band);
+  });
+  it('candidates carry a research sheet: verdict, acquisition routes and uses (treasure-research:v1)', () => {
+    const t = tr(small({ packageRegistry: 'npm', packageName: 'palette-tool' }));
+    expect(t.status).toBe('candidate');
+    const rs = t.research!;
+    expect(rs).not.toBeNull();
+    expect(rs.verdict).toBe('使える');
+    expect(rs.routes.map((x) => x.method)).toContain('依存として使う');
+    expect(rs.routes.map((x) => x.method)).toContain('Forkして引き継ぐ');
+    const transfer = rs.routes.find((x) => x.method === 'メンテナー移管を打診する')!;
+    expect(transfer.approval).toContain('必要');
+    expect(transfer.cost).toContain('未確認'); // costs are never invented
+    expect(rs.uses[0]!.target).toBe('KATACHI');
+    expect(rs.uses[0]!.validation).toContain('30日');
+    expect(rs.unknowns.join(' ')).toContain('競合Fork');
+    expect(rs.unknowns.join(' ')).toContain('商標');
+  });
+  it('copyleft candidates are conditional in the research sheet', () => {
+    const t = tr(small({ licenseCategory: 'weak_copyleft', licenseSpdx: 'LGPL-3.0' }));
+    expect(t.status).toBe('candidate');
+    expect(t.research!.verdict).toBe('条件付きで使える');
+    expect(t.research!.verdictReason).toContain('LGPL-3.0');
   });
 });
